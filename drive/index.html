@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drive — cullenbond.com/drive (mock)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Roboto,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:#f4f7f9;color:#102a43}
+header{background:#0b2a4a;color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.logo{font-size:28px;font-weight:800;letter-spacing:.5px}.logo span{color:#2dd4bf}.badge{background:#f59e0b;color:#111;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+main{max-width:1120px;margin:auto;padding:24px 16px 64px}.hero{padding:28px 4px}.hero h1{font-size:42px;margin:0 0 8px}.hero p{font-size:18px;color:#486581;max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}.card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(16,42,67,.09)}
+h2{margin:0 0 14px;font-size:22px}label{display:block;font-size:13px;color:#486581;margin:12px 0 5px}input,select{width:100%;padding:12px;border:1px solid #bcccdc;border-radius:10px;font-size:16px}
+button{background:#0e7490;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}button:disabled{background:#9fb3c8;cursor:not-allowed}
+button.ghost{background:#e0f2fe;color:#075985}.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eef2f7}.big{font-size:34px;font-weight:800}
+.mut{color:#627d98;font-size:14px;line-height:1.5}.ok{color:#047857;font-weight:700}.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:14px}
+.seg{display:flex;gap:8px}.seg button{flex:1;background:#e2e8f0;color:#102a43}.seg button.on{background:#0e7490;color:#fff}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 6px;border-bottom:1px solid #eef2f7;text-align:left}canvas{background:#fff;border:1px solid #d9e2ec;border-radius:12px}
+.switch{display:flex;align-items:center;gap:10px;margin-top:14px}.switch input{width:auto;transform:scale(1.4)}
+footer{color:#627d98;font-size:13px;padding:24px;text-align:center;line-height:1.6}
+@media(max-width:560px){header{flex-direction:column;align-items:flex-start;gap:6px}.hero h1{font-size:32px}}
+</style></head><body>
+<header><div class="logo">Drive<span>.</span></div><div>cullenbond.com/drive &nbsp;<span class="badge">MOCK — no real money</span></div></header>
+<main>
+<section class="hero"><h1>I want to get from here to here.</h1>
+<p>Post a trip in the app. Manage it, navigate, and message in the app. Money lives here on the web: add balance, hold a deposit only when a driver confirms, and pay on arrival.</p></section>
+
+<div class="grid">
+<section class="card"><h2>🚗 Trip quote</h2>
+<label>From</label><input id="from" value="San Diego, CA"><label>To</label><input id="to" value="San Francisco, CA">
+<label>Route miles (OSRM/OpenStreetMap)</label><input id="miles" type="number" value="502">
+<label>Your bid: <b id="rateLab">$1.00/mi</b> <span class="mut">(suggested $0.85, or $1.25 with bags; trips over 30 min often need ~$2)</span></label>
+<input id="rate" type="range" min="0.75" max="5" step="0.05" value="1">
+<label>Bags</label><select id="bags"><option>Backpack</option><option>Duffel</option><option>Carry-on</option><option>Large suitcase</option></select>
+<div class="row"><span>Trip total</span><b id="total"></b></div>
+<div class="row"><span>App fee ($0.10/mi)</span><span id="fee"></span></div>
+<div class="row"><span>Driver receives</span><b id="driver"></b></div>
+<p class="mut">Deposit = trip total, held from your Drive balance only after a driver confirms. Half can release en route for gas; the rest on arrival, even if late.</p>
+</section>
+
+<section class="card"><h2>👛 Drive balance</h2>
+<div class="big" id="bal">$0.00</div><p class="mut">Your credit, shown per-user. Behind the scenes funds sit in one company account with a ledger per person — refunds back to balance are instant, no 3-day card wait or chargeback scramble.</p>
+<label>Add amount</label><input id="amt" type="number" value="502">
+<div class="seg"><button id="ach" class="on" onclick="pay('ach')">🏦 ACH bank<br><small>Free · 1–3 days</small></button>
+<button id="debit" onclick="pay('debit')">💳 Debit card<br><small>Fee shown below</small></button></div>
+<div class="row"><span>Processing fee</span><b id="proc">$0.00</b></div>
+<div class="row"><span>Balance after top-up</span><b id="after"></b></div>
+<button onclick="topup()">Add to balance (mock)</button>
+<p class="mut">Bank/card details go into hosted fields over HTTPS straight to the processor — Drive never sees or stores them.</p>
+<div id="ledger" class="mut"></div></section>
+
+<section class="card"><h2>✉️ Sign in — no password</h2>
+<label>Email</label><input id="email" placeholder="you@example.com">
+<button onclick="otp()">Email me a one-time code</button>
+<div id="otpBox" style="display:none"><label>Code (demo code shown for mock)</label><input id="code" placeholder="6-digit code">
+<button class="ghost" onclick="verify()">Verify</button> <span id="otpMsg"></span></div>
+<p class="mut">The app hands off to Safari for this step, then back to your trip. Same code flow for deposit/payment details.</p></section>
+
+<section class="card"><h2>📍 Drivers near you</h2>
+<label class="switch"><input type="checkbox" id="nodrv" onchange="drivers()"> Simulate: no drivers in area</label>
+<div id="drvOk"><p class="ok">✓ Driver available — deposit hold can be placed when they confirm.</p>
+<button id="holdBtn" onclick="hold()">Hold deposit from balance (mock)</button><p id="holdMsg" class="mut"></p></div>
+<div id="drvNo" class="warn" style="display:none"><b>No drivers in your area yet.</b><p class="mut">We won't take your deposit. Join the waitlist and we'll ping you when a driver is near — no money tied up, no refunds to chase.</p>
+<button onclick="this.textContent='✓ On waitlist — we will ping you'">Ping me when a driver is near</button></div></section>
+
+<section class="card"><h2>🔗 Share &amp; compare</h2>
+<p class="mut">Share sends the trip in the link/QR. A friend opens it, their My Garage car plugs in its MPG, and you compare side by side. No app yet? The link sends them to get it, then opens this trip.</p>
+<canvas id="qr" width="168" height="168"></canvas>
+<p class="mut" id="shareLink"></p><button class="ghost" onclick="copyLink()">Copy share link</button> <span id="copyMsg"></span>
+<table><tr><th>Vehicle</th><th>MPG</th><th>Fuel for trip*</th></tr>
+<tr><td>Your Sprinter van</td><td>22</td><td id="fuelA"></td></tr>
+<tr><td>Friend's Prius</td><td>50.8</td><td id="fuelB"></td></tr></table>
+<p class="mut">*At $4.50/gal, estimate only.</p></section>
+
+<section class="card"><h2>💸 Why payments are web-only</h2>
+<table><tr><th>Method</th><th>Cost</th><th>Notes</th></tr>
+<tr><td>ACH top-up</td><td>Free to you</td><td>Cheapest; balance model absorbs the wait</td></tr>
+<tr><td>Debit card</td><td>~2.9% + 30¢</td><td>Instant; fee shown before you pay</td></tr>
+<tr><td>App-store IAP</td><td>15–30%</td><td>Avoided: rides are managed in-app, paid on web</td></tr>
+<tr><td>Crypto</td><td>Network fee</td><td>Optional later; price swings + wallets</td></tr></table>
+<p class="mut">App = post, accept, navigate, trailing GPS, meet pin, ratings. Web = balance, deposits, payouts. Drivers are identity-verified before driving; initially the only driver is Cullen.</p></section>
+</div></main>
+<footer>Drive mock for cullenbond.com/drive · Estimates only, driver responsible for safe/legal driving · Personal insurance may not cover paid rides — insurance + lawyer-reviewed terms required before real trips · Map data © OpenStreetMap contributors</footer>
+<script>
+let balance=0,method='ach',demoCode='';
+const $=id=>document.getElementById(id),money=n=>'$'+n.toFixed(2);
+function quote(){const mi=+$('miles').value||0,r=+$('rate').value;$('rateLab').textContent=money(r)+'/mi';
+$('total').textContent=money(mi*r);$('fee').textContent=money(mi*.10);$('driver').textContent=money(mi*r-mi*.10);
+$('fuelA').textContent=money(mi/22*4.5);$('fuelB').textContent=money(mi/50.8*4.5);
+$('shareLink').textContent='cullenbond.com/drive?from='+encodeURIComponent($('from').value)+'&to='+encodeURIComponent($('to').value)+'&mi='+mi+'&rate='+r;drawQR()}
+function pay(m){method=m;$('ach').classList.toggle('on',m=='ach');$('debit').classList.toggle('on',m=='debit');calc()}
+function calc(){const a=+$('amt').value||0,f=method=='ach'?0:a*.029+.30;$('proc').textContent=money(f);$('after').textContent=money(balance+a)}
+function topup(){const a=+$('amt').value||0;balance+=a;$('bal').textContent=money(balance);
+$('ledger').innerHTML+='<div class="row"><span>'+(method=='ach'?'ACH':'Debit')+' top-up</span><b>+'+money(a)+'</b></div>';calc()}
+function otp(){demoCode=String(Math.floor(100000+Math.random()*900000));$('otpBox').style.display='block';
+$('otpMsg').textContent='Demo code: '+demoCode}
+function verify(){$('otpMsg').innerHTML=$('code').value==demoCode?'<span class="ok">✓ Signed in</span>':'Code does not match'}
+function drivers(){const no=$('nodrv').checked;$('drvOk').style.display=no?'none':'block';$('drvNo').style.display=no?'block':'none'}
+function hold(){const t=parseFloat($('total').textContent.slice(1));
+$('holdMsg').textContent=balance>=t?'✓ '+money(t)+' held from balance. Released en route / on arrival.':'Balance too low — top up '+money(t-balance)+' first.'}
+function copyLink(){navigator.clipboard&&navigator.clipboard.writeText('https://'+$('shareLink').textContent);$('copyMsg').textContent='Copied'}
+function drawQR(){const c=$('qr').getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,168,168);c.fillStyle='#102a43';
+let s=$('shareLink').textContent;for(let y=0;y<21;y++)for(let x=0;x<21;x++){let h=(s.charCodeAt((x*y+x)%s.length)*31+x*17+y*13)%7;if(h<3)c.fillRect(x*8,y*8,8,8)}
+[[0,0],[14,0],[0,14]].forEach(([x,y])=>{c.fillRect(x*8,y*8,56,56);c.fillStyle='#fff';c.fillRect(x*8+8,y*8+8,40,40);c.fillStyle='#102a43';c.fillRect(x*8+16,y*8+16,24,24)})}
+['miles','rate','from','to'].forEach(id=>$(id).addEventListener('input',quote));$('amt').addEventListener('input',calc);
+const q=new URLSearchParams(location.search);if(q.get('mi'))$('miles').value=q.get('mi');if(q.get('rate'))$('rate').value=q.get('rate');
+quote();calc();
+</script></body></html>
