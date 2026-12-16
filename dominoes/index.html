@@ -152,17 +152,17 @@
     <div class="row" style="margin-top:10px"><button id="leave-game" class="ghost small" type="button">Leave game</button></div>
   </section>
 
-  <section id="add-player-section">
+  <section id="add-player-section" hidden>
     <h2>Scoreboard players</h2>
     <form id="add-player-form" class="row">
       <input id="player-name" class="grow" type="text" maxlength="24" placeholder="Name" autocomplete="off" aria-label="Player name">
       <button id="add-player" class="gold" type="submit">Add</button>
     </form>
   </section>
-  <div id="players"></div>
-  <p id="no-players">No players yet — add the table above.</p>
+  <div id="players" hidden></div>
+  <p id="no-players" hidden>No players yet — add the table above.</p>
 
-  <section id="pot">
+  <section id="pot" hidden>
     <h2>Mock pot</h2>
     <div id="pot-start" class="row">
       <button id="pot-1" type="button">$1 pot</button>
@@ -180,7 +180,7 @@
     <p class="note">Mock money — no real money moves.</p>
   </section>
 
-  <div class="row" style="margin-bottom:16px">
+  <div class="row" style="margin-bottom:16px" hidden>
     <button id="undo" class="ghost" type="button">Undo</button>
     <button id="new-game" class="ghost" type="button">New game</button>
   </div>
@@ -193,7 +193,7 @@
       <div id="qr-placeholder">QR coming with the app publish</div>
     </div>
   </section>
-  <footer>Scores save on this phone.</footer>
+  <footer>Virtual dominoes — your hand stays on your phone.</footer>
 </main>
 <script src="logic.js"></script>
 <script src="game.js"></script>
