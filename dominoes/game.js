@@ -10,7 +10,13 @@ var exports = module.exports;
  *
  * Tiles are [a, b]. In a hand/boneyard a <= b. On the board a tile is
  * oriented so touching ends match: board[i][1] === board[i + 1][0].
- * Open ends are board[0][0] (left) and board[board.length - 1][1] (right).
+ * Cross board: the opening double is the center. THREE outs are open:
+ * left board[0][0], right board[last][1], and center — a branch arm off
+ * the center double (branch tiles oriented inner->outer, so the center
+ * out is branch[last][1], or the double's value while branch is empty).
+ * Phases: 'drawing' (each player taps the boneyard to draw their own
+ * hand) -> 'opening' (highest-double holder picks a double to start)
+ * -> 'playing' -> 'roundOver'.
  *
  * Every transition returns a NEW state and never mutates its input.
  * An illegal transition returns the input state unchanged (same reference),
@@ -69,6 +75,10 @@ function cloneState(state) {
     hands: hands,
     boneyard: copyTiles(state.boneyard || []),
     board: copyTiles(state.board || []),
+    branch: copyTiles(state.branch || []),
+    centerValue: state.centerValue != null ? state.centerValue : null,
+    paused: !!state.paused,
+    pauseRequestedBy: state.pauseRequestedBy || null,
     turn: state.turn,
     phase: state.phase,
     winnerId: state.winnerId != null ? state.winnerId : null,
@@ -86,20 +96,23 @@ function deal(players, scores, rand) {
     throw new Error('dealGame needs 2-4 players');
   }
   var deck = shuffle(createSet(), rand);
-  var draw = DRAW_COUNTS[players.length];
   var hands = {};
   var keptScores = {};
-  players.forEach(function (p, i) {
-    hands[p.id] = deck.slice(i * draw, (i + 1) * draw);
+  players.forEach(function (p) {
+    hands[p.id] = []; // players draw their own tiles from the boneyard
     keptScores[p.id] = scores && scores[p.id] ? scores[p.id] : 0;
   });
   return {
     players: copyPlayers(players),
     hands: hands,
-    boneyard: deck.slice(players.length * draw),
+    boneyard: deck,
     board: [],
+    branch: [],
+    centerValue: null,
+    paused: false,
+    pauseRequestedBy: null,
     turn: players[0].id,
-    phase: 'playing',
+    phase: 'drawing',
     winnerId: null,
     scores: keptScores,
     roundResult: null,
@@ -116,23 +129,97 @@ function startRound(state, rand) {
   return deal(state.players, state.scores, rand);
 }
 
-function openEnds(board) {
+function drawTarget(state) {
+  return DRAW_COUNTS[state.players.length];
+}
+
+function openEnds(board, branch, centerValue) {
   if (!board || board.length === 0) return null;
-  return { left: board[0][0], right: board[board.length - 1][1] };
+  var center = null;
+  if (centerValue != null) {
+    center = branch && branch.length ? branch[branch.length - 1][1] : centerValue;
+  }
+  return { left: board[0][0], right: board[board.length - 1][1], center: center };
+}
+
+function endsOf(state) {
+  return openEnds(state.board, state.branch, state.centerValue);
+}
+
+/** Tap the boneyard to draw your own tile (drawing phase). */
+function drawOwn(state, playerId) {
+  if (!state || state.phase !== 'drawing') return state;
+  if (!state.hands[playerId]) return state;
+  if (state.hands[playerId].length >= drawTarget(state)) return state;
+  if (state.boneyard.length === 0) return state;
+  var next = cloneState(state);
+  next.hands[playerId].push(next.boneyard.pop());
+  next.lastAction = 'drawOwn';
+  var allFull = next.players.every(function (p) {
+    return next.hands[p.id].length >= drawTarget(next);
+  });
+  if (allFull) {
+    next.phase = 'opening';
+    // Highest double holder picks the opening double; if nobody holds a
+    // double, first player draws from the boneyard until they do.
+    var best = null;
+    next.players.forEach(function (p) {
+      next.hands[p.id].forEach(function (t) {
+        if (t[0] === t[1] && (best === null || t[0] > best.value)) {
+          best = { id: p.id, value: t[0] };
+        }
+      });
+    });
+    next.turn = best ? best.id : next.players[0].id;
+  }
+  return next;
+}
+
+/** Bot helper: draw a full hand in one go. */
+function botDrawHand(state, playerId) {
+  var next = state;
+  while (next.phase === 'drawing' && next.hands[playerId] &&
+         next.hands[playerId].length < drawTarget(next)) {
+    var drawn = drawOwn(next, playerId);
+    if (drawn === next) break;
+    next = drawn;
+  }
+  return next;
+}
+
+/** Request / release a pause (turn timer). Any player, any live phase. */
+function togglePause(state, playerId) {
+  if (!state || state.phase === 'roundOver') return state;
+  if (!state.players.some(function (p) { return p.id === playerId; })) return state;
+  var next = cloneState(state);
+  next.paused = !state.paused;
+  next.pauseRequestedBy = next.paused ? playerId : null;
+  next.lastAction = next.paused ? 'pause' : 'resume';
+  return next;
 }
 
 function legalMoves(state, playerId) {
-  if (!state || state.phase !== 'playing' || state.turn !== playerId) return [];
+  if (!state || state.turn !== playerId) return [];
   var hand = state.hands[playerId] || [];
-  var ends = openEnds(state.board);
   var moves = [];
+  if (state.phase === 'opening') {
+    // Pick a double to start — only doubles are legal.
+    hand.forEach(function (tile, tileIndex) {
+      if (tile[0] === tile[1]) {
+        moves.push({ tileIndex: tileIndex, tile: [tile[0], tile[1]], ends: ['center'] });
+      }
+    });
+    return moves;
+  }
+  if (state.phase !== 'playing') return [];
+  var ends = endsOf(state);
   hand.forEach(function (tile, tileIndex) {
-    if (!ends) {
-      moves.push({ tileIndex: tileIndex, tile: [tile[0], tile[1]], ends: ['left'] });
-      return;
-    }
+    if (!ends) return;
     var playable = [];
     if (tile[0] === ends.left || tile[1] === ends.left) playable.push('left');
+    if (ends.center != null && (tile[0] === ends.center || tile[1] === ends.center)) {
+      playable.push('center');
+    }
     if (tile[0] === ends.right || tile[1] === ends.right) playable.push('right');
     if (playable.length) {
       moves.push({ tileIndex: tileIndex, tile: [tile[0], tile[1]], ends: playable });
@@ -162,9 +249,16 @@ function playTile(state, playerId, tileIndex, end) {
 
   var next = cloneState(state);
   var tile = next.hands[playerId].splice(tileIndex, 1)[0];
-  var ends = openEnds(next.board);
+  var ends = endsOf(next);
   if (!ends) {
+    // Opening double becomes the center of the cross.
     next.board = [[tile[0], tile[1]]];
+    next.centerValue = tile[0];
+    next.branch = [];
+    next.phase = 'playing';
+  } else if (end === 'center') {
+    // Branch arm off the center double, oriented inner -> outer.
+    next.branch.push(tile[0] === ends.center ? [tile[0], tile[1]] : [tile[1], tile[0]]);
   } else if (end === 'right') {
     // Touching side (left of placed tile) must equal the right open end.
     next.board.push(tile[0] === ends.right ? [tile[0], tile[1]] : [tile[1], tile[0]]);
@@ -187,7 +281,8 @@ function playTile(state, playerId, tileIndex, end) {
 }
 
 function drawTile(state, playerId) {
-  if (!state || state.phase !== 'playing' || state.turn !== playerId) return state;
+  if (!state || state.turn !== playerId) return state;
+  if (state.phase !== 'playing' && state.phase !== 'opening') return state;
   if (state.boneyard.length === 0) return state;
   if (legalMoves(state, playerId).length > 0) return state;
   var next = cloneState(state);
@@ -231,7 +326,9 @@ function passTurn(state, playerId) {
  * `rand` is accepted for API symmetry; the bot is deterministic.
  */
 function botTakeTurn(state, playerId, rand) { // eslint-disable-line no-unused-vars
-  if (!state || state.phase !== 'playing' || state.turn !== playerId) return state;
+  if (!state || state.turn !== playerId) return state;
+  if (state.phase === 'drawing') return botDrawHand(state, playerId);
+  if (state.phase !== 'playing' && state.phase !== 'opening') return state;
   var next = state;
   while (legalMoves(next, playerId).length === 0 && next.boneyard.length > 0) {
     var drawn = drawTile(next, playerId);
@@ -244,7 +341,9 @@ function botTakeTurn(state, playerId, rand) { // eslint-disable-line no-unused-v
   moves.forEach(function (m) {
     if (m.tile[0] + m.tile[1] > best.tile[0] + best.tile[1]) best = m;
   });
-  var end = best.ends.indexOf('right') !== -1 ? 'right' : 'left';
+  var end = best.ends.indexOf('center') !== -1 && state.phase === 'opening'
+    ? 'center'
+    : best.ends.indexOf('right') !== -1 ? 'right' : best.ends[0];
   return playTile(next, playerId, best.tileIndex, end);
 }
 
@@ -259,6 +358,11 @@ function publicState(state) {
   return {
     players: copyPlayers(state.players),
     board: copyTiles(state.board || []),
+    branch: copyTiles(state.branch || []),
+    centerValue: state.centerValue != null ? state.centerValue : null,
+    paused: !!state.paused,
+    pauseRequestedBy: state.pauseRequestedBy || null,
+    drawTarget: drawTarget(state),
     turn: state.turn,
     phase: state.phase,
     winnerId: state.winnerId != null ? state.winnerId : null,
@@ -308,10 +412,14 @@ function boardChain(board, perRow) {
 }
 
 /** Big end-cap labels, arrows pointing outward. Null on an empty board. */
-function endLabels(board) {
-  var ends = openEnds(board);
+function endLabels(board, branch, centerValue) {
+  var ends = openEnds(board, branch, centerValue);
   if (!ends) return null;
-  return { left: '◀ ' + ends.left, right: ends.right + ' ▶' };
+  return {
+    left: '◀ ' + ends.left,
+    right: ends.right + ' ▶',
+    center: ends.center != null ? '⬆ ' + ends.center : null,
+  };
 }
 
 /**
@@ -321,15 +429,36 @@ function endLabels(board) {
  */
 function turnHint(board, moves, opts) {
   var o = opts || {};
-  if (!o.isMyTurn || o.phase === 'roundOver') return '';
-  var ends = openEnds(board);
-  if (!ends) return 'Play any gold tile';
-  if (moves && moves.length > 0) {
-    return ends.left === ends.right
-      ? 'Play a gold tile — match ' + ends.left
-      : 'Play a gold tile — match ' + ends.left + ' or ' + ends.right;
+  if (o.phase === 'drawing') {
+    return o.handCount >= o.drawTarget
+      ? 'Waiting for everyone to draw…'
+      : 'Tap the boneyard to draw your dominoes (' +
+          (o.handCount || 0) + '/' + (o.drawTarget || '?') + ')';
   }
-  return o.boneyardCount > 0 ? 'No match — draw' : 'No match — pass';
+  if (!o.isMyTurn || o.phase === 'roundOver') return '';
+  if (o.phase === 'opening') {
+    return moves && moves.length > 0
+      ? 'Pick a double to start — it becomes the center'
+      : 'No double — draw from the boneyard';
+  }
+  var ends = openEnds(board, o.branch, o.centerValue);
+  if (!ends) return 'Pick a double to start';
+  if (moves && moves.length > 0) {
+    var outs = [ends.left, ends.center, ends.right].filter(function (v, i, a) {
+      return v != null && a.indexOf(v) === i;
+    });
+    return 'Play a gold tile — match ' + outs.join(', ') +
+      ' (left, center, right)';
+  }
+  return o.boneyardCount > 0 ? 'No match — tap the boneyard to draw' : 'No match — pass';
+}
+
+/** Turn timer: 60s, then beeping until a move or a requested pause. */
+var TURN_SECONDS = 60;
+function timerState(elapsedSeconds, paused) {
+  if (paused) return { secondsLeft: TURN_SECONDS, beeping: false, paused: true };
+  var left = Math.max(0, TURN_SECONDS - Math.floor(elapsedSeconds || 0));
+  return { secondsLeft: left, beeping: left === 0, paused: false };
 }
 
 module.exports = {
@@ -349,6 +478,13 @@ module.exports = {
   boardChain: boardChain,
   endLabels: endLabels,
   turnHint: turnHint,
+  drawOwn: drawOwn,
+  botDrawHand: botDrawHand,
+  drawTarget: drawTarget,
+  togglePause: togglePause,
+  endsOf: endsOf,
+  TURN_SECONDS: TURN_SECONDS,
+  timerState: timerState,
 };
 
 window.DominoGame = module.exports;

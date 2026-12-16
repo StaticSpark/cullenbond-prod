@@ -91,6 +91,10 @@
   #expo-qr{width:220px;height:220px;max-width:80vw;border-radius:14px;background:#fff;padding:10px}
   #qr-placeholder{border:2px dashed var(--card-edge);border-radius:14px;color:var(--muted);padding:44px 16px;font-size:16px;text-align:center}
   footer{text-align:center;color:var(--muted);font-size:14px;margin-top:8px}
+  .branch-row { align-items:center; gap:6px; }
+  .branch-label { color:#ffe27a; font-weight:800; }
+  .boneyard-btn { font-size:18px; font-weight:800; padding:12px 18px; border-radius:14px; }
+  #timer-line { font-size:20px; font-weight:800; text-align:center; }
 </style>
 </head>
 <body>
@@ -123,6 +127,8 @@
     <div id="opponents"></div>
     <p id="turn-line"></p>
     <p id="boneyard-line"></p>
+    <p id="timer-line"></p>
+    <div class="row"><button id="pause-btn" type="button" hidden>⏸ Request pause</button></div>
     <p id="hint-line"></p>
     <div id="board"></div>
     <div id="match-scores"></div>
@@ -135,6 +141,7 @@
     <div id="my-hand"></div>
     <div id="end-choice" hidden>
       <button id="play-left" class="gold" type="button">◀ Left</button>
+      <button id="play-center" class="gold" type="button">⬆ Center</button>
       <button id="play-right" class="gold" type="button">Right ▶</button>
     </div>
     <div class="row">

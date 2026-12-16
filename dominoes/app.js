@@ -136,7 +136,11 @@
     if (!s) return null;
     var players = s.players || [];
     return {
-      players: players, board: s.board || [], phase: s.phase || 'playing',
+      players: players, board: s.board || [], branch: s.branch || [],
+      centerValue: s.centerValue != null ? s.centerValue : null,
+      paused: !!s.paused, pauseRequestedBy: s.pauseRequestedBy || null,
+      drawTarget: s.drawTarget || (players.length === 2 ? 9 : players.length === 3 ? 7 : 5),
+      phase: s.phase || 'playing',
       turnId: turnIdOf(s), winnerId: s.winnerId || (s.roundResult && s.roundResult.winnerId) || null,
       roundResult: s.roundResult || null, boneyard: boneyardCount(s),
       counts: players.map(function (p, i) { return countOf(s, p, i); }),
@@ -144,31 +148,51 @@
       lobby: !!s.lobby
     };
   }
-  function endsOf(board) {
+  function endsOf(board, branch, centerValue) {
     if (!board.length) return null;
     if (G && G.openEnds) {
       try {
-        var e = G.openEnds(board);
-        if (Array.isArray(e)) return { left: e[0], right: e[1] };
-        if (e && e.left != null) return { left: e.left, right: e.right };
+        var e = G.openEnds(board, branch, centerValue);
+        if (e && e.left != null) return e;
       } catch (err) {}
     }
-    return { left: board[0][0], right: board[board.length - 1][1] };
+    return { left: board[0][0], right: board[board.length - 1][1], center: centerValue };
   }
   // Ends each hand tile can play on: {tileIndex: ['left','right']}
   function legalEnds(v) {
     var out = {};
-    if (!v || v.phase !== 'playing' || v.turnId !== myId) return out;
-    var ends = endsOf(v.board);
-    myHand.forEach(function (t, i) {
-      if (!ends) { out[i] = ['left']; return; }
-      var list = [];
-      if (t[0] === ends.left || t[1] === ends.left) list.push('left');
-      if (t[0] === ends.right || t[1] === ends.right) list.push('right');
-      if (list.length) out[i] = list;
-    });
+    if (!v || v.turnId !== myId) return out;
+    if (v.phase !== 'playing' && v.phase !== 'opening') return out;
+    if (G && G.legalMoves) {
+      var hands = {}; hands[myId] = myHand;
+      G.legalMoves({ players: v.players, hands: hands, board: v.board,
+        branch: v.branch, centerValue: v.centerValue, turn: v.turnId,
+        phase: v.phase }, myId).forEach(function (m) { out[m.tileIndex] = m.ends; });
+      return out;
+    }
     return out;
   }
+  // Turn timer: 60s then beeping (WebAudio) until move or requested pause.
+  var secondsLeft = 60, timerKey = '', beepCtx = null;
+  setInterval(function () {
+    var v = view();
+    if (!v || v.paused || (v.phase !== 'playing' && v.phase !== 'opening')) return;
+    var key = v.turnId + '-' + v.board.length + '-' + (v.branch || []).length + '-' + v.phase;
+    if (key !== timerKey) { timerKey = key; secondsLeft = 60; }
+    else if (secondsLeft > 0) secondsLeft -= 1;
+    if (secondsLeft === 0) {
+      try {
+        beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
+        var o = beepCtx.createOscillator(), g = beepCtx.createGain();
+        o.frequency.value = 880; g.gain.value = 0.08;
+        o.connect(g); g.connect(beepCtx.destination);
+        o.start(); o.stop(beepCtx.currentTime + 0.18);
+      } catch (e) {}
+    }
+    var tl = el('timer-line');
+    if (tl) tl.textContent = v.paused ? '⏸ Paused' :
+      secondsLeft === 0 ? '⏰ Time! Beeping…' : '⏱ ' + secondsLeft + 's';
+  }, 1000);
 
   var PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   function halfHtml(n) {
@@ -188,13 +212,22 @@
     var rows = (G && G.boardChain) ? G.boardChain(v.board, 4) : [{ direction: 'ltr', cells: v.board.map(function (t, i) {
       return { index: i, tile: t, double: t[0] === t[1] };
     }) }];
-    var labels = (G && G.endLabels) ? G.endLabels(v.board) : null;
+    var labels = (G && G.endLabels) ? G.endLabels(v.board, v.branch, v.centerValue) : null;
     function cap(end, row) {
       var label = end === 'left' ? (labels ? labels.left : '◀ ' + ends.left)
         : row.direction === 'rtl' ? '◀ ' + ends.right : (labels ? labels.right : ends.right + ' ▶');
       return '<button type="button" class="end-cap' + (myTurn ? ' active' : '') +
         '" data-end="' + end + '" aria-label="Play on the ' + end + ' end, match ' +
         (end === 'left' ? ends.left : ends.right) + '">' + label + '</button>';
+    }
+    var branchHtml = '';
+    if (v.centerValue != null) {
+      branchHtml = '<div class="chain-row branch-row"><span class="branch-label">⬆ center ' +
+        v.centerValue + '</span>' +
+        (v.branch || []).map(function (t) { return tileHtml(t, t[0] === t[1] ? 'double' : ''); }).join('') +
+        '<button type="button" class="end-cap' + (myTurn ? ' active' : '') +
+        '" data-end="center" aria-label="Play on the center branch, match ' + ends.center + '">' +
+        (labels && labels.center ? labels.center : '⬆ ' + ends.center) + '</button></div>';
     }
     return '<div class="chain">' + rows.map(function (row, ri) {
       var last = ri === rows.length - 1;
@@ -207,7 +240,7 @@
         cells +
         (last && row.direction === 'ltr' ? cap('right', row) : '') +
         '</div>';
-    }).join('') + '</div>';
+    }).join('') + branchHtml + '</div>';
   }
 
   function renderGame() {
@@ -238,19 +271,37 @@
       el('turn-line').textContent = 'Room ' + roomCode + ' — waiting to start';
     } else if (v.phase === 'roundOver') {
       el('turn-line').textContent = 'Round over';
+    } else if (v.phase === 'drawing') {
+      el('turn-line').textContent = 'Draw your dominoes';
+    } else if (v.phase === 'opening') {
+      el('turn-line').textContent = v.turnId === myId ? 'Pick a double to start' :
+        (turnPlayer ? turnPlayer.name : '…') + ' picks the opening double';
     } else if (v.turnId === myId) {
       el('turn-line').textContent = 'Your turn';
     } else {
       el('turn-line').textContent = (turnPlayer ? turnPlayer.name : '…') + "'s turn";
     }
-    var ends = endsOf(v.board);
+    var ends = endsOf(v.board, v.branch, v.centerValue);
     var legal = legalEnds(v);
-    var myTurn = v.phase === 'playing' && v.turnId === myId;
-    el('boneyard-line').textContent = v.lobby ? v.players.length + ' in the room' :
-      'Boneyard: ' + v.boneyard;
+    var myTurn = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId;
+    el('boneyard-line').innerHTML = v.lobby ? v.players.length + ' in the room' :
+      '<button type="button" id="boneyard-btn" class="boneyard-btn">🁢 Boneyard: ' + v.boneyard +
+      (v.phase === 'drawing' ? ' — tap to draw (' + myHand.length + '/' + v.drawTarget + ')' : '') +
+      '</button>';
+    var bb = el('boneyard-btn');
+    if (bb) bb.addEventListener('click', function () {
+      if (v.phase === 'drawing') doAction('drawOwn');
+      else if (v.phase === 'playing' && v.turnId === myId && !Object.keys(legalEnds(view())).length) doAction('draw');
+    });
+    el('timer-line').textContent = (v.phase === 'playing' || v.phase === 'opening')
+      ? (v.paused ? '⏸ Paused' : '⏱ ' + secondsLeft + 's') : '';
+    el('pause-btn').hidden = !(v.phase === 'playing' || v.phase === 'opening');
+    el('pause-btn').textContent = v.paused ? '▶ Resume' : '⏸ Request pause';
     el('hint-line').textContent = (G && G.turnHint && !v.lobby)
       ? G.turnHint(v.board, Object.keys(legal).map(function (k) { return { tileIndex: Number(k) }; }),
-          { isMyTurn: myTurn, phase: v.phase, boneyardCount: v.boneyard })
+          { isMyTurn: myTurn, phase: v.phase, boneyardCount: v.boneyard,
+            branch: v.branch, centerValue: v.centerValue,
+            handCount: myHand.length, drawTarget: v.drawTarget })
       : '';
     el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn)
       : '<span id="board-empty">' + (v.lobby ? 'Share the code, then Start game.' : 'No tiles yet — first tile goes here.') + '</span>';
@@ -276,9 +327,13 @@
       return '<button type="button" class="' + cls + '" data-tile="' + i + '" aria-label="Tile ' + t[0] + '-' + t[1] + '">' + tileHtml(t) + '</button>';
     }).join('') || '<span class="note">No tiles in hand yet.</span>';
     var selEnds = selected != null ? legal[selected] : null;
-    el('end-choice').hidden = !(selEnds && selEnds.length === 2 && ends && ends.left !== ends.right);
+    el('end-choice').hidden = !(selEnds && selEnds.length > 1);
     if (ends) {
+      el('play-left').hidden = !(selEnds && selEnds.indexOf('left') !== -1);
+      el('play-center').hidden = !(selEnds && selEnds.indexOf('center') !== -1);
+      el('play-right').hidden = !(selEnds && selEnds.indexOf('right') !== -1);
       el('play-left').textContent = '◀ Left ' + ends.left;
+      el('play-center').textContent = '⬆ Center ' + ends.center;
       el('play-right').textContent = 'Right ' + ends.right + ' ▶';
     }
     var stuck = v.phase === 'playing' && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
@@ -311,7 +366,18 @@
   function scheduleBots() {
     if (botTimer || mode === 'guest' || !gs || !G) return;
     var v = view();
-    if (!v || v.phase !== 'playing') return;
+    if (!v) return;
+    if (v.phase === 'drawing') {
+      var bot = v.players.filter(function (p, i) { return p.bot && v.counts[i] < v.drawTarget; })[0];
+      if (!bot) return;
+      botTimer = setTimeout(function () {
+        botTimer = null;
+        if (apply(function () { return G.drawOwn(gs, bot.id); })) afterHostChange();
+        else scheduleBots();
+      }, 350);
+      return;
+    }
+    if (v.phase !== 'playing' && v.phase !== 'opening') return;
     var turnPlayer = v.players.filter(function (p) { return p.id === v.turnId; })[0];
     if (!turnPlayer || !turnPlayer.bot) return;
     botTimer = setTimeout(function () {
@@ -330,6 +396,8 @@
     var ok = false;
     if (type === 'play') ok = apply(function () { return G.playTile(gs, myId, tileIndex, end); });
     else if (type === 'draw') ok = apply(function () { return G.drawTile(gs, myId); });
+    else if (type === 'drawOwn') ok = apply(function () { return G.drawOwn(gs, myId); });
+    else if (type === 'pause') ok = apply(function () { return G.togglePause(gs, myId); });
     else if (type === 'pass') ok = apply(function () { return G.passTurn(gs, myId); });
     if (ok) afterHostChange(); else { selected = null; renderGame(); }
   }
@@ -441,10 +509,13 @@
         var m = parseMsg(msg);
         if (!m || !m.token || !gs || gs.lobby) return;
         var pid = tokenToPlayer[m.token];
-        if (!pid || turnIdOf(gs) !== pid) return;
+        if (!pid) return;
+        if (turnIdOf(gs) !== pid && m.type !== 'drawOwn' && m.type !== 'pause') return;
         var ok = false;
         if (m.type === 'play') ok = apply(function () { return G.playTile(gs, pid, m.tileIndex, m.end); });
         else if (m.type === 'draw') ok = apply(function () { return G.drawTile(gs, pid); });
+        else if (m.type === 'drawOwn') ok = apply(function () { return G.drawOwn(gs, pid); });
+        else if (m.type === 'pause') ok = apply(function () { return G.togglePause(gs, pid); });
         else if (m.type === 'pass') ok = apply(function () { return G.passTurn(gs, pid); });
         if (ok) afterHostChange();
       });
@@ -510,8 +581,10 @@
     for (var seed = 1; seed < 200; seed++) {
       var rand = seededRand(seed * 7919);
       var s = G.dealGame([{ id: 'you', name: 'You', bot: false }, { id: 'bot1', name: 'Bot 1', bot: true }], rand);
+      s = G.botDrawHand(s, 'you'); s = G.botDrawHand(s, 'bot1');
       var guard = 0;
-      while (s && s.board && s.board.length < 8 && s.phase === 'playing' && guard++ < 60) {
+      while (s && s.board && s.board.length + (s.branch || []).length < 8 &&
+             (s.phase === 'playing' || s.phase === 'opening') && guard++ < 60) {
         var pid = turnIdOf(s), moved = false;
         try {
           var moves = G.legalMoves(s, pid) || [];
@@ -530,14 +603,14 @@
           } catch (e) { break; }
         }
       }
-      if (!s || s.phase !== 'playing' || !s.board || s.board.length < 7) continue;
+      if (!s || s.phase !== 'playing' || !s.board || s.board.length + (s.branch || []).length < 7) continue;
       if (turnIdOf(s) === 'bot1') {
         try { var rb = G.botTakeTurn(s, 'bot1', rand); if (rb && rb !== s) s = rb.state || rb; } catch (e) {}
       }
       if (s.phase !== 'playing' || turnIdOf(s) !== 'you') continue;
       gs = s; syncMyHand();
       var demoLegal = Object.keys(legalEnds(view())).length;
-      var demoEnds = endsOf(s.board);
+      var demoEnds = endsOf(s.board, s.branch, s.centerValue);
       if (demoLegal && demoLegal < myHand.length && demoEnds && demoEnds.left !== demoEnds.right) { renderGame(); return; }
     }
     gs = G.dealGame([{ id: 'you', name: 'You', bot: false }, { id: 'bot1', name: 'Bot 1', bot: true }], seededRand(42));
@@ -575,9 +648,8 @@
     var i = Number(btn.dataset.tile);
     var v = view(), legal = legalEnds(v);
     if (!legal[i]) { selected = null; renderGame(); return; }
-    var ends = endsOf(v.board);
-    if (legal[i].length === 2 && ends && ends.left !== ends.right) {
-      selected = i; renderGame(); // show Left / Right
+    if (legal[i].length > 1) {
+      selected = i; renderGame(); // show where to play: Left / Center / Right
     } else {
       doAction('play', i, legal[i][0]);
     }
@@ -591,6 +663,8 @@
     }
   });
   el('play-left').addEventListener('click', function () { if (selected != null) doAction('play', selected, 'left'); });
+  el('play-center').addEventListener('click', function () { if (selected != null) doAction('play', selected, 'center'); });
+  el('pause-btn').addEventListener('click', function () { doAction('pause'); });
   el('play-right').addEventListener('click', function () { if (selected != null) doAction('play', selected, 'right'); });
   el('draw-tile').addEventListener('click', function () { doAction('draw'); });
   el('pass-turn').addEventListener('click', function () { doAction('pass'); });
