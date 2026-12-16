@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Darts — 501 vs bots or the table</title>
+<meta name="description" content="Play 501/301 darts, solo vs bots or pass-and-play. Mock money. No real money moves.">
+<style>
+  :root{--felt:#123524;--felt-dark:#0b2418;--card:#1a4630;--card-edge:#2a5f42;--ink:#f4f1e6;--muted:#b9c9bc;--gold:#f2c14e;--gold-ink:#3a2a05;--chip:#f4f1e6;--chip-ink:#1c1c1c;--danger:#e07a5f}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{margin:0;padding:0}
+  body{background:radial-gradient(120% 90% at 50% 0%,var(--felt) 0%,var(--felt-dark) 70%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+  main{max-width:640px;margin:0 auto;padding:16px 12px 48px}
+  h1{margin:8px 0 2px;text-align:center;font-size:34px;letter-spacing:6px;font-weight:800}
+  h1 .pip{color:var(--gold)}
+  #tagline{text-align:center;color:var(--muted);font-size:16px;margin:0 0 14px}
+  section{background:var(--card);border:1px solid var(--card-edge);border-radius:18px;padding:16px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+  button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:56px;padding:12px 16px;cursor:pointer;background:var(--chip);color:var(--chip-ink);font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+  button:active{transform:scale(.98)} button:disabled{opacity:.4;cursor:default;transform:none}
+  button.gold{background:var(--gold);color:var(--gold-ink)}
+  button.ghost{background:transparent;color:var(--ink);border:2px solid var(--card-edge)}
+  button.small{min-height:44px;font-size:15px;padding:8px 12px;border-radius:12px}
+  button.out{background:transparent;color:var(--muted);border:2px solid var(--card-edge)}
+  input[type="text"]{font:inherit;font-size:18px;min-height:56px;width:100%;border-radius:14px;border:2px solid var(--card-edge);background:var(--felt-dark);color:var(--ink);padding:12px 14px}
+  input::placeholder{color:var(--muted)}
+  .row{display:flex;gap:10px}.row>*{flex:1}.row .grow{flex:2}
+  .note{color:var(--muted);font-size:14px;margin:12px 0 0;text-align:center}
+  .picker{display:flex;gap:10px;margin:10px 0}.picker button{flex:1}
+  #legs-picker button{font-size:16px;padding:12px 6px}
+  /* Board */
+  #board-wrap{text-align:center}
+  #board{width:min(92vw,520px);height:auto;touch-action:none;cursor:crosshair}
+  #banner{text-align:center;font-size:24px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:14px;margin:12px 0}
+  #banner.bust{background:var(--danger);color:#2a0f08}
+  #turn-line{text-align:center;font-size:26px;font-weight:800;margin:6px 0 2px}
+  #checkout-line{text-align:center;color:var(--gold);font-size:19px;font-weight:700;min-height:24px;margin:2px 0}
+  #turn-darts{display:flex;gap:10px;justify-content:center;margin:8px 0 12px}
+  .dart-chip{background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:12px;min-width:72px;padding:8px 10px;text-align:center;font-size:20px;font-weight:800}
+  .dart-chip.empty{color:var(--muted);border-style:dashed}
+  #throw{width:100%;min-height:72px;font-size:26px;letter-spacing:3px}
+  #aim-line{text-align:center;color:var(--muted);font-size:16px;margin:10px 0 0}
+  /* Players */
+  #players{display:flex;flex-wrap:wrap;gap:10px}
+  .player{flex:1 1 40%;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:16px;padding:12px;text-align:center}
+  .player.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+  .player-name{font-size:18px;font-weight:800;overflow-wrap:anywhere}
+  .player-remaining{font-size:52px;font-weight:800;line-height:1.1}
+  .player-legs{color:var(--gold);font-size:17px;letter-spacing:3px;min-height:21px}
+  .player-money{color:var(--muted);font-size:15px;margin:4px 0 10px}
+  .player-money b{color:var(--ink)}.player-money .low{color:var(--danger);font-weight:700}
+  .topup{width:100%}
+  /* Setup */
+  .setup-row{display:flex;gap:10px;margin-bottom:10px}
+  .setup-row input{flex:2}.setup-row button{flex:1}
+  /* Room */
+  #room-code{text-align:center;font-size:52px;font-weight:800;letter-spacing:12px;margin:4px 0 8px;color:var(--gold)}
+  #join-code{text-transform:uppercase;text-align:center;letter-spacing:6px;font-weight:700}
+  #room-note{text-align:center;color:var(--muted);font-size:15px;margin:10px 0 0}
+  /* Pot */
+  #pot-total{text-align:center;font-size:40px;font-weight:800;margin:2px 0}
+  #pot-sub{text-align:center;color:var(--muted);margin:0 0 14px;font-size:15px}
+  .toggle-grid,.winner-grid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .toggle-grid button,.winner-grid button{flex:1 1 40%}
+  .pot-label{color:var(--muted);font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:14px 0 8px}
+  #get-app ol{margin:0 0 14px;padding-left:24px;font-size:17px;line-height:1.7}
+  #qr-wrap{text-align:center}
+  #expo-qr{width:220px;height:220px;max-width:80vw;border-radius:14px;background:#fff;padding:10px}
+  #qr-placeholder{border:2px dashed var(--card-edge);border-radius:14px;color:var(--muted);padding:44px 16px;font-size:16px;text-align:center}
+  footer{text-align:center;color:var(--muted);font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>D<span class="pip">◎</span>RTS</h1>
+  <p id="tagline">501 · double out · first to 2 legs</p>
+
+  <section id="game">
+    <div id="board-wrap"><canvas id="board" width="720" height="720" aria-label="Dartboard. Drag to aim."></canvas></div>
+    <div id="banner" hidden></div>
+    <p id="turn-line"></p>
+    <p id="checkout-line"></p>
+    <div id="turn-darts"></div>
+    <button id="throw" class="gold" type="button">THROW</button>
+    <p id="aim-line">Aim, hold to steady, release.</p>
+    <div class="row" style="margin-top:12px">
+      <button id="next-leg" class="gold" type="button" hidden>Next leg</button>
+      <button id="rematch" class="gold" type="button" hidden>Rematch</button>
+    </div>
+  </section>
+
+  <section id="scoreboard">
+    <h2>Scores</h2>
+    <div id="players"></div>
+  </section>
+
+  <section id="setup">
+    <h2>Players</h2>
+    <div id="count-picker" class="picker" role="group" aria-label="How many players">
+      <button type="button" data-count="2" class="gold">2</button>
+      <button type="button" data-count="3" class="out">3</button>
+      <button type="button" data-count="4" class="out">4</button>
+    </div>
+    <div id="setup-rows"></div>
+    <div id="score-picker" class="picker" role="group" aria-label="Starting score">
+      <button type="button" data-score="301" class="out">301</button>
+      <button type="button" data-score="501" class="gold">501</button>
+    </div>
+    <div id="legs-picker" class="picker" role="group" aria-label="Legs to win the match">
+      <button type="button" data-legs="1" class="out">First to 1</button>
+      <button type="button" data-legs="2" class="gold">First to 2</button>
+      <button type="button" data-legs="3" class="out">First to 3</button>
+    </div>
+    <div class="row"><button id="start-match" class="gold" type="button">Start match</button></div>
+  </section>
+
+  <section id="room">
+    <h2>Room</h2>
+    <div id="room-code" hidden></div>
+    <div class="row"><button id="create-room" type="button">Create room</button></div>
+    <div class="row" style="margin-top:10px">
+      <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
+      <button id="join-room" type="button">Join</button>
+    </div>
+    <p id="room-note">Sync coming — host screen keeps score tonight.</p>
+  </section>
+
+  <section id="pot">
+    <h2>Mock pot</h2>
+    <div id="pot-start" class="row">
+      <button id="pot-1" type="button">$1 pot</button>
+      <button id="pot-5" class="gold" type="button">$5 pot</button>
+    </div>
+    <div id="pot-active" hidden>
+      <div id="pot-total">$0</div>
+      <p id="pot-sub"></p>
+      <p class="pot-label">Who's in?</p>
+      <div id="pot-toggles" class="toggle-grid"></div>
+      <p class="pot-label" id="winner-label">Winner takes it</p>
+      <div id="pot-winners" class="winner-grid"></div>
+      <button id="pot-cancel" class="ghost small" type="button" style="width:100%">Cancel pot</button>
+    </div>
+    <p class="note">Mock money — no real money moves.</p>
+  </section>
+
+  <div class="row" style="margin-bottom:16px">
+    <button id="new-game" class="ghost" type="button">New game</button>
+  </div>
+
+  <section id="get-app">
+    <h2>Get the app</h2>
+    <ol><li>Install <b>Expo Go</b> — App Store / Google Play</li><li>Scan the QR</li><li>Play</li></ol>
+    <div id="qr-wrap">
+      <img id="expo-qr" src="expo-qr.png" alt="Scan with Expo Go to open the darts app" hidden>
+      <div id="qr-placeholder">QR coming with the app publish</div>
+    </div>
+  </section>
+  <footer>Scores save on this phone.</footer>
+</main>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
