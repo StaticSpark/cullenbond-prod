@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dominoes — party scorekeeper</title>
+<meta name="description" content="Party dominoes scorekeeper with mock money. Big buttons, $1/$5 mock pot. No real money moves.">
+<style>
+  :root {
+    --felt: #123524;
+    --felt-dark: #0b2418;
+    --card: #1a4630;
+    --card-edge: #2a5f42;
+    --ink: #f4f1e6;
+    --muted: #b9c9bc;
+    --gold: #f2c14e;
+    --gold-ink: #3a2a05;
+    --chip: #f4f1e6;
+    --chip-ink: #1c1c1c;
+    --danger: #e07a5f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(120% 90% at 50% 0%, var(--felt) 0%, var(--felt-dark) 70%);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 {
+    margin: 8px 0 2px; text-align: center; font-size: 34px; letter-spacing: 4px;
+    font-weight: 800;
+  }
+  h1 .pip { color: var(--gold); }
+  #draw-line { text-align: center; color: var(--muted); font-size: 17px; margin: 0 0 18px; }
+  section {
+    background: var(--card); border: 1px solid var(--card-edge);
+    border-radius: 18px; padding: 16px; margin-bottom: 16px;
+  }
+  h2 { margin: 0 0 12px; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 14px;
+    min-height: 56px; padding: 12px 16px; cursor: pointer;
+    background: var(--chip); color: var(--chip-ink); font-size: 18px;
+  }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.4; cursor: default; transform: none; }
+  button.gold { background: var(--gold); color: var(--gold-ink); }
+  button.ghost { background: transparent; color: var(--ink); border: 2px solid var(--card-edge); }
+  button.small { min-height: 44px; font-size: 15px; padding: 8px 12px; border-radius: 12px; }
+  input[type="text"] {
+    font: inherit; font-size: 18px; min-height: 56px; width: 100%;
+    border-radius: 14px; border: 2px solid var(--card-edge);
+    background: var(--felt-dark); color: var(--ink); padding: 12px 14px;
+  }
+  input[type="text"]::placeholder { color: var(--muted); }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .row .grow { flex: 2; }
+  .note { color: var(--muted); font-size: 14px; margin: 12px 0 0; text-align: center; }
+
+  /* Room */
+  #room-code {
+    text-align: center; font-size: 44px; font-weight: 800; letter-spacing: 10px;
+    margin: 4px 0 12px; color: var(--gold);
+  }
+  #join-code { text-transform: uppercase; text-align: center; letter-spacing: 6px; font-weight: 700; }
+  #join-error { color: var(--danger); text-align: center; min-height: 20px; margin: 8px 0 0; font-size: 15px; }
+
+  /* Players */
+  .player {
+    background: var(--felt-dark); border: 2px solid var(--card-edge);
+    border-radius: 16px; padding: 14px; margin-bottom: 12px;
+  }
+  .player.leader { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; }
+  .player-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .player-name { font-size: 22px; font-weight: 800; overflow-wrap: anywhere; }
+  .player-name .crown { color: var(--gold); }
+  .player-total { font-size: 40px; font-weight: 800; line-height: 1; }
+  .player-money { color: var(--muted); font-size: 15px; margin: 4px 0 12px; }
+  .player-money b { color: var(--ink); }
+  .player-money .low { color: var(--danger); font-weight: 700; }
+  .score-btns { display: flex; gap: 10px; }
+  .score-btns button { flex: 1; font-size: 20px; }
+  .topup { margin-top: 10px; width: 100%; }
+  #no-players { text-align: center; color: var(--muted); font-size: 17px; margin: 6px 0; }
+
+  /* Pot */
+  #pot-total { text-align: center; font-size: 40px; font-weight: 800; margin: 2px 0; }
+  #pot-sub { text-align: center; color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+  .toggle-grid, .winner-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .toggle-grid button, .winner-grid button { flex: 1 1 40%; }
+  button.out { background: transparent; color: var(--muted); border: 2px solid var(--card-edge); }
+  .pot-label { color: var(--muted); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; margin: 14px 0 8px; }
+
+  /* Get the app */
+  #get-app ol { margin: 0 0 14px; padding-left: 24px; font-size: 17px; line-height: 1.7; }
+  #qr-wrap { text-align: center; }
+  #expo-qr { width: 220px; height: 220px; max-width: 80vw; border-radius: 14px; background: #fff; padding: 10px; }
+  #qr-placeholder {
+    border: 2px dashed var(--card-edge); border-radius: 14px; color: var(--muted);
+    padding: 44px 16px; font-size: 16px; text-align: center;
+  }
+  footer { text-align: center; color: var(--muted); font-size: 14px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>DOMIN<span class="pip">•</span>ES</h1>
+  <p id="draw-line">Add players to start</p>
+
+  <section id="room">
+    <h2>Party</h2>
+    <div id="room-code" hidden></div>
+    <div class="row">
+      <button id="create-party" class="gold" type="button">Create party</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE"
+             autocomplete="off" autocapitalize="characters" aria-label="Room code">
+      <button id="join-party" type="button">Join</button>
+    </div>
+    <p id="join-error" role="alert"></p>
+    <p class="note">Sync across phones is coming (Supabase next) — tonight, one screen keeps score.</p>
+  </section>
+
+  <section id="add-player-section">
+    <h2>Players</h2>
+    <form id="add-player-form" class="row">
+      <input id="player-name" class="grow" type="text" maxlength="24" placeholder="Name"
+             autocomplete="off" aria-label="Player name">
+      <button id="add-player" class="gold" type="submit">Add</button>
+    </form>
+  </section>
+
+  <div id="players"></div>
+  <p id="no-players">No players yet — add the table above.</p>
+
+  <section id="pot">
+    <h2>Mock pot</h2>
+    <div id="pot-start" class="row">
+      <button id="pot-1" type="button">$1 pot</button>
+      <button id="pot-5" class="gold" type="button">$5 pot</button>
+    </div>
+    <div id="pot-active" hidden>
+      <div id="pot-total">$0</div>
+      <p id="pot-sub"></p>
+      <p class="pot-label">Who's in?</p>
+      <div id="pot-toggles" class="toggle-grid"></div>
+      <p class="pot-label" id="winner-label">Winner takes it</p>
+      <div id="pot-winners" class="winner-grid"></div>
+      <button id="pot-cancel" class="ghost small" type="button" style="width:100%">Cancel pot</button>
+    </div>
+    <p class="note">Mock money — no real money moves.</p>
+  </section>
+
+  <div class="row" style="margin-bottom:16px">
+    <button id="undo" class="ghost" type="button">Undo</button>
+    <button id="new-game" class="ghost" type="button">New game</button>
+  </div>
+
+  <section id="get-app">
+    <h2>Get the app</h2>
+    <ol>
+      <li>Install <b>Expo Go</b> — App Store / Google Play</li>
+      <li>Scan the QR</li>
+      <li>Play</li>
+    </ol>
+    <div id="qr-wrap">
+      <!-- Drop the real expo-qr.png next to this file and it shows up here
+           automatically; until then the placeholder below stays. -->
+      <img id="expo-qr" src="expo-qr.png" alt="Scan with Expo Go to open the dominoes app" hidden>
+      <div id="qr-placeholder">QR coming with the app publish</div>
+    </div>
+  </section>
+
+  <footer>Scores save on this phone.</footer>
+</main>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
