@@ -29,6 +29,7 @@ main{max-width:1120px;margin:auto;padding:0 20px 72px}
 .mut{color:#93a9c4;font-size:14px;line-height:1.55}
 #deviceNote{font-weight:700;color:#2dd4bf}
 footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1.7}
+.steps{text-align:left;max-width:520px;margin:14px auto;line-height:1.55}
 </style>
 </head>
 <body>
@@ -49,14 +50,23 @@ footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1
 <section class="card" id="download">
 <h2>📱 Get the app</h2>
 <p id="deviceNote">Free while we're in early access.</p>
-<p>Drive is in early access through <b>Expo Go</b>, the free app that runs it on your phone. Install Expo Go, then open Drive:</p>
+<p><b>Android:</b> download the Drive APK straight from here — no app store needed.</p>
+<p><a class="btn" href="drive.apk" download>⬇ Download Drive for Android (.apk)</a></p>
+<ol class="steps">
+<li>Tap the download button above. If Chrome asks, tap <b>Download anyway</b>.</li>
+<li>Open the downloaded file (pull down notifications, or Files → Downloads → <b>drive.apk</b>).</li>
+<li>Android will ask to allow installs: tap <b>Settings</b> → turn on <b>Allow from this source</b> → back.</li>
+<li>Tap <b>Install</b>, then <b>Open</b>. Done — Drive is on your home screen like any app.</li>
+</ol>
+<p class="mut">That "allow" prompt is Android's normal gate for apps installed outside the Play Store. You only do it once.</p>
+<p><b>iPhone:</b> Apple doesn't allow direct file installs — Drive comes to iOS through TestFlight / the App Store (coming soon). Until then, use Expo Go:</p>
 <div>
 <a class="btn" id="btnExpo" href="exp://u.expo.dev/152cc931-1bea-4f3f-956c-9329016add2d?channel-name=main">▶ Open Drive in Expo Go</a>
 <a class="btn alt" href="https://expo.dev/go">Get Expo Go (free)</a>
 </div>
 <p style="margin-top:14px"><span class="btn soon">App Store — coming soon</span>
 <span class="btn soon">Google Play — coming soon</span></p>
-<p class="mut">No sideloading, no "untrusted developer" warnings — Expo Go now, the real stores next.</p>
+<p class="mut">Expo Go is the free app that runs Drive on your phone. The real stores are next.</p>
 </section>
 <section class="card qr">
 <h2>On a computer?</h2>
@@ -66,7 +76,8 @@ footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1
 <section class="card">
 <h2>🚌 The travel club</h2>
 <p>Skip the airport. Talk to your driver. Drive runs a private travel club — a party bus between <b>San Diego</b>, <b>San Francisco</b>, and <b>Las Vegas</b>, four seats at a time, dates set when the club fills.</p>
-<p>It's not rideshare. It's friend-share: you join the waitlist in the app, tell us how often you'd go, and when your loop opens we email you first. Members reserve with a deposit — <b>deposit details are sent by email</b>, no card needed.</p>
+<p>It's not rideshare and it's not a commercial service. It's a private friend-club: you join the waitlist in the app, tell us how often you'd go, and when your loop opens we email you first.</p>
+<p>How membership works: <b>join the club, sign the member waiver, then place your deposit</b> to reserve your seat. <b>Deposit details are sent by email</b> — no card needed. <b>Deposits are non-refundable. No refunds</b> — if you can't make your date, your seat goes back to the club.</p>
 <p class="mut">Whichever waitlist fills first becomes the loop we run.</p>
 </section>
 <section class="card">
