@@ -111,9 +111,9 @@ Routes, times and fuel costs are estimates.</footer>
 
 <script>
 (function(){
- var C='https://api.counterapi.dev/v1/slowdrive-waitlist/joins';
+ var C='https://countapi.mileshilliard.com/api/v1';
  function show(n){document.getElementById('wlCount').textContent=n+' van lifers on the waitlist';}
- fetch(C).then(r=>r.json()).then(d=>show(d.count||0)).catch(()=>{document.getElementById('wlCount').textContent='Waitlist open';});
+ fetch(C+'/get/slowdrive-waitlist-joins').then(r=>r.json()).then(d=>show(d.value||0)).catch(()=>{document.getElementById('wlCount').textContent='Waitlist open';});
  document.getElementById('wlForm').addEventListener('submit',function(e){
   e.preventDefault();var f=e.target,msg=document.getElementById('wlMsg');
   if(localStorage.getItem('slowdrive-waitlist')){msg.textContent='You are already on the list — check your inbox for confirmation.';return;}
@@ -121,7 +121,7 @@ Routes, times and fuel costs are estimates.</footer>
   fetch('https://formsubmit.co/ajax/codehappy07@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({email:f.email.value,_subject:'Slow Drive waitlist signup',_autoresponse:'You are on the Slow Drive waitlist. Production is estimated January 1, 2027. We will email you at launch. If you did not sign up, ignore this email.',message:'Slow Drive van-lifer waitlist signup: '+f.email.value})})
   .then(r=>r.json()).then(d=>{
     if(d.success==='true'||d.success===true){localStorage.setItem('slowdrive-waitlist','1');msg.textContent='✅ You are on the list — check your inbox for the confirmation email.';
-      fetch(C+'/up').then(r=>r.json()).then(d=>show(d.count)).catch(()=>{});}
+      fetch(C+'/hit/slowdrive-waitlist-joins').then(r=>r.json()).then(d=>show(d.value)).catch(()=>{});}
     else msg.textContent='Signup needs activation — please try again shortly.';
   }).catch(()=>msg.textContent='Could not join — check connection and retry.');
  });
