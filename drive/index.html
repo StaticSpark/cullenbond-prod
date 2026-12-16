@@ -50,13 +50,25 @@ footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1
 <li>Install <b>Expo Go</b> — the free app that runs Slow Drive — from the button above.</li>
 <li>Come back here and tap <b>Open Slow Drive</b>. That's it.</li>
 </ol>
-<p class="mut">Works on iPhone and Android. App Store and Google Play versions are coming soon — this page will link them when they land.</p>
+<p class="mut">Works on iPhone and Android. App Store and Google Play versions are estimated for production <b>January 1, 2027</b> — join the waitlist below and we'll email you at launch.</p>
 <div class="qr">
 <img src="img/qr.png" alt="QR code to open Slow Drive in Expo Go">
 <p class="mut">On a computer? Point your phone camera at this code.</p>
 </div>
 </section>
 
+
+<section class="get" id="waitlist">
+<h2>🚐 Van lifers: join the waitlist</h2>
+<p class="mut">For van lifers and big-truck drivers who want shorter, cheaper routes. Production estimated <b>January 1, 2027</b>. Join with your email — you'll get a confirmation email to verify you're real, and one launch email. No spam.</p>
+<p id="wlCount" style="font-weight:800;color:#2dd4bf">Loading waitlist count…</p>
+<form id="wlForm">
+<input type="email" name="email" required placeholder="you@email.com" style="width:100%;max-width:440px;padding:15px;border-radius:999px;border:1px solid #1e3a5f;background:#0b1f3a;color:#eef4fb;font-size:17px;text-align:center">
+<input type="text" name="_honey" style="display:none">
+<button class="btn" type="submit" style="border:0;cursor:pointer;width:100%">Join the waitlist</button>
+</form>
+<p class="mut" id="wlMsg"></p>
+</section>
 <div class="shots">
 <figure><img src="img/routes.jpg" alt="Routes on the map with fuel cost each"><figcaption>Every route, priced in fuel</figcaption></figure>
 <figure><img src="img/driving.jpg" alt="Turn-by-turn driving view with map"><figcaption>Turn-by-turn, map always up</figcaption></figure>
@@ -94,6 +106,25 @@ Routes, times and fuel costs are estimates.</footer>
   } else {
     note.textContent = 'Scan the QR code with your phone, or open Slow Drive below.';
   }
+})();
+</script>
+
+<script>
+(function(){
+ var C='https://api.counterapi.dev/v1/slowdrive-waitlist/joins';
+ function show(n){document.getElementById('wlCount').textContent=n+' van lifers on the waitlist';}
+ fetch(C).then(r=>r.json()).then(d=>show(d.count||0)).catch(()=>{document.getElementById('wlCount').textContent='Waitlist open';});
+ document.getElementById('wlForm').addEventListener('submit',function(e){
+  e.preventDefault();var f=e.target,msg=document.getElementById('wlMsg');
+  if(localStorage.getItem('slowdrive-waitlist')){msg.textContent='You are already on the list — check your inbox for confirmation.';return;}
+  msg.textContent='Joining…';
+  fetch('https://formsubmit.co/ajax/codehappy07@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({email:f.email.value,_subject:'Slow Drive waitlist signup',_autoresponse:'You are on the Slow Drive waitlist. Production is estimated January 1, 2027. We will email you at launch. If you did not sign up, ignore this email.',message:'Slow Drive van-lifer waitlist signup: '+f.email.value})})
+  .then(r=>r.json()).then(d=>{
+    if(d.success==='true'||d.success===true){localStorage.setItem('slowdrive-waitlist','1');msg.textContent='✅ You are on the list — check your inbox for the confirmation email.';
+      fetch(C+'/up').then(r=>r.json()).then(d=>show(d.count)).catch(()=>{});}
+    else msg.textContent='Signup needs activation — please try again shortly.';
+  }).catch(()=>msg.textContent='Could not join — check connection and retry.');
+ });
 })();
 </script>
 </body>
