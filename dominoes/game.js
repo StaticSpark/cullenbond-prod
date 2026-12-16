@@ -4,33 +4,59 @@ var module = { exports: {} };
 var exports = module.exports;
 'use strict';
 /**
- * Pure dominoes game logic (double-six, draw game, virtual hands).
+ * Pure dominoes game logic (double-6/9/12, draw game, virtual hands).
  * CommonJS, no Node-only APIs: works with `node --test`, React Native
  * (Babel interop), and in a browser behind a tiny `module` wrapper.
  *
  * Tiles are [a, b]. In a hand/boneyard a <= b. On the board a tile is
  * oriented so touching ends match: board[i][1] === board[i + 1][0].
- * Cross board: the opening double is the center. THREE outs are open:
- * left board[0][0], right board[last][1], and center — a branch arm off
- * the center double (branch tiles oriented inner->outer, so the center
- * out is branch[last][1], or the double's value while branch is empty).
+ * Cross board (All Fives spinner): the opening double is the center
+ * spinner. Two outs at first — left board[0][0] and right
+ * board[last][1]. Once BOTH sides of the spinner have been played on,
+ * the 3rd and 4th outs open: the up arm ('center', branch tiles
+ * oriented inner->outer) and the down arm ('down', branchDown). An
+ * empty arm's out is the spinner's value.
+ * Scoring (auto, in-play All Fives): after every play the open ends
+ * are added up; a total that is a multiple of 5 scores that many
+ * points for the player who just played. A double sitting on an open
+ * end counts BOTH halves (5-5 on an end = 10); once it is played on
+ * it stops counting and only the new end counts. The spinner counts
+ * both halves until both its sides are covered, then counts nothing
+ * (empty arms count nothing until a tile is played on them).
+ * Round end still scores exact leftover pips (house rule).
+ * Who starts: round 1 the highest-double holder picks the opening
+ * double; later rounds the winner of the last round picks/plays first
+ * (drawing from the boneyard until they hold a double, if needed).
  * Phases: 'drawing' (each player taps the boneyard to draw their own
- * hand) -> 'opening' (highest-double holder picks a double to start)
- * -> 'playing' -> 'roundOver'.
+ * hand) -> 'opening' (starter picks a double) -> 'playing'
+ * -> 'roundOver'.
  *
  * Every transition returns a NEW state and never mutates its input.
  * An illegal transition returns the input state unchanged (same reference),
  * so callers can check `next === state` to detect rejection.
  */
 
-var DRAW_COUNTS = { 2: 9, 3: 7, 4: 5 };
+var SET_SIZES = [6, 9, 12];
+var DRAW_COUNTS = {
+  6: { 2: 9, 3: 7, 4: 5 },
+  9: { 2: 12, 3: 10, 4: 8 },
+  12: { 2: 15, 3: 12, 4: 10 },
+};
+function normalizeSetSize(v){ return SET_SIZES.indexOf(Number(v))>=0 ? Number(v) : 6; }
+function drawCountFor(setSize, playerCount){ return DRAW_COUNTS[normalizeSetSize(setSize)][playerCount] || null; }
+function setTileCount(setSize){ var n=normalizeSetSize(setSize); return (n+1)*(n+2)/2; }
 
-function createSet() {
+// The one-line rule shown in-game.
+var RULE_LINE =
+  'Ends add to 5, 10, 15\u2026 to score \u00b7 double = both halves';
+
+function createSet(setSize) {
+  var max = normalizeSetSize(setSize);
   var tiles = [];
-  for (var a = 0; a <= 6; a++) {
-    for (var b = a; b <= 6; b++) tiles.push([a, b]);
+  for (var a = 0; a <= max; a++) {
+    for (var b = a; b <= max; b++) tiles.push([a, b]);
   }
-  return tiles; // 28 tiles
+  return tiles; // double-6:28, double-9:55, double-12:91
 }
 
 function shuffle(tiles, rand) {
@@ -71,12 +97,21 @@ function cloneState(state) {
   var scores = {};
   state.players.forEach(function (p) { scores[p.id] = state.scores[p.id] || 0; });
   return {
+    setSize: normalizeSetSize(state.setSize),
     players: copyPlayers(state.players),
     hands: hands,
     boneyard: copyTiles(state.boneyard || []),
     board: copyTiles(state.board || []),
     branch: copyTiles(state.branch || []),
+    branchDown: copyTiles(state.branchDown || []),
     centerValue: state.centerValue != null ? state.centerValue : null,
+    centerIndex: centerIndexOf(state.board, state.centerValue, state.centerIndex),
+    openingLeaderId: state.openingLeaderId || null,
+    openingReason: state.openingReason || null,
+    openingDouble: state.openingDouble != null ? state.openingDouble : null,
+    lastScore: state.lastScore
+      ? { playerId: state.lastScore.playerId, points: state.lastScore.points, total: state.lastScore.total }
+      : null,
     paused: !!state.paused,
     pauseRequestedBy: state.pauseRequestedBy || null,
     turn: state.turn,
@@ -84,18 +119,39 @@ function cloneState(state) {
     winnerId: state.winnerId != null ? state.winnerId : null,
     scores: scores,
     roundResult: state.roundResult
-      ? { winnerId: state.roundResult.winnerId, points: state.roundResult.points, blocked: !!state.roundResult.blocked }
+      ? {
+          winnerId: state.roundResult.winnerId,
+          points: state.roundResult.points,
+          blocked: !!state.roundResult.blocked,
+          fivesPoints: state.roundResult.fivesPoints || 0,
+        }
       : null,
     passStreak: state.passStreak || 0,
     lastAction: state.lastAction || null,
   };
 }
 
-function deal(players, scores, rand) {
+// Index of the spinner (opening double) inside board. Stored on state
+// and shifted when tiles are prepended; inferred for older/manual
+// states by finding the unique [d, d] tile.
+function centerIndexOf(board, centerValue, stored) {
+  if (!board || board.length === 0 || centerValue == null) return null;
+  if (stored != null && board[stored] &&
+      board[stored][0] === centerValue && board[stored][1] === centerValue) {
+    return stored;
+  }
+  for (var i = 0; i < board.length; i++) {
+    if (board[i][0] === centerValue && board[i][1] === centerValue) return i;
+  }
+  return null;
+}
+
+function deal(players, scores, rand, opening, options) {
+  var setSize = normalizeSetSize(options && options.setSize);
   if (!players || players.length < 2 || players.length > 4) {
     throw new Error('dealGame needs 2-4 players');
   }
-  var deck = shuffle(createSet(), rand);
+  var deck = shuffle(createSet(setSize), rand);
   var hands = {};
   var keptScores = {};
   players.forEach(function (p) {
@@ -103,15 +159,22 @@ function deal(players, scores, rand) {
     keptScores[p.id] = scores && scores[p.id] ? scores[p.id] : 0;
   });
   return {
+    setSize: setSize,
     players: copyPlayers(players),
     hands: hands,
     boneyard: deck,
     board: [],
     branch: [],
+    branchDown: [],
     centerValue: null,
+    centerIndex: null,
+    openingLeaderId: opening && opening.leaderId ? opening.leaderId : null,
+    openingReason: opening && opening.reason ? opening.reason : null,
+    openingDouble: null,
+    lastScore: null,
     paused: false,
     pauseRequestedBy: null,
-    turn: players[0].id,
+    turn: opening && opening.leaderId ? opening.leaderId : players[0].id,
     phase: 'drawing',
     winnerId: null,
     scores: keptScores,
@@ -121,29 +184,174 @@ function deal(players, scores, rand) {
   };
 }
 
-function dealGame(players, rand) {
-  return deal(players, null, rand);
+function dealGame(players, rand, options) {
+  if (rand && typeof rand === 'object') { options = rand; rand = null; }
+  return deal(players, null, rand, null, options);
 }
 
 function startRound(state, rand) {
-  return deal(state.players, state.scores, rand);
+  // Winner of the last round plays first next round (picks the opening
+  // double). No winner yet (fresh match): highest double starts.
+  var opening = state.winnerId
+    ? { leaderId: state.winnerId, reason: 'winner' }
+    : null;
+  return deal(state.players, state.scores, rand, opening, { setSize: state.setSize });
+}
+
+/** Highest double in any hand: { id, value } or null if nobody has one. */
+function highestDoubleHolder(state) {
+  var best = null;
+  state.players.forEach(function (p) {
+    (state.hands[p.id] || []).forEach(function (t) {
+      if (t[0] === t[1] && (best === null || t[0] > best.value)) {
+        best = { id: p.id, value: t[0] };
+      }
+    });
+  });
+  return best;
 }
 
 function drawTarget(state) {
-  return DRAW_COUNTS[state.players.length];
+  return drawCountFor(state.setSize, state.players.length);
 }
 
-function openEnds(board, branch, centerValue) {
+/**
+ * Are the spinner's up/down arms open? Classic All Fives: only after
+ * tiles have been played on BOTH long sides of the spinner. (A branch
+ * that already has tiles proves the arms opened.)
+ */
+function armsOpen(board, branch, centerValue, branchDown, centerIndex) {
+  if (centerValue == null || !board || board.length === 0) return false;
+  if ((branch && branch.length) || (branchDown && branchDown.length)) return true;
+  var idx = centerIndexOf(board, centerValue, centerIndex);
+  if (idx == null) return false;
+  return idx > 0 && idx < board.length - 1;
+}
+
+function openEnds(board, branch, centerValue, branchDown, centerIndex) {
   if (!board || board.length === 0) return null;
+  var open = armsOpen(board, branch, centerValue, branchDown, centerIndex);
   var center = null;
-  if (centerValue != null) {
+  var down = null;
+  if (open) {
     center = branch && branch.length ? branch[branch.length - 1][1] : centerValue;
+    down = branchDown && branchDown.length
+      ? branchDown[branchDown.length - 1][1]
+      : centerValue;
   }
-  return { left: board[0][0], right: board[board.length - 1][1], center: center };
+  return {
+    left: board[0][0],
+    right: board[board.length - 1][1],
+    center: center, // up arm (3rd out), null while locked
+    down: down, // down arm (4th out), null while locked
+    armsOpen: open,
+  };
 }
 
 function endsOf(state) {
-  return openEnds(state.board, state.branch, state.centerValue);
+  return openEnds(
+    state.board, state.branch, state.centerValue, state.branchDown, state.centerIndex
+  );
+}
+
+// What one open end contributes to the count: a double on the end
+// counts both halves, any other tile only its outer half.
+function endPart(end, tile, outer) {
+  var isDouble = tile[0] === tile[1];
+  return {
+    end: end,
+    outer: outer,
+    double: isDouble,
+    value: isDouble ? outer * 2 : outer,
+  };
+}
+
+/**
+ * All Fives count of the layout: { total, points, parts }.
+ * points = total when total is a positive multiple of 5, else 0.
+ * parts lists each counted end so the UI can show the addition.
+ */
+function countEnds(board, branch, centerValue, branchDown, centerIndex) {
+  if (!board || board.length === 0) return { total: 0, points: 0, parts: [] };
+  var parts = [];
+  var leftTile = board[0];
+  var rightTile = board[board.length - 1];
+  if (board.length === 1) {
+    // Lone tile (the spinner, or a manual lead): both halves count.
+    parts.push({
+      end: centerValue != null ? 'spinner' : 'lead',
+      outer: leftTile[0],
+      double: leftTile[0] === leftTile[1],
+      value: leftTile[0] + leftTile[1],
+    });
+  } else if (centerValue == null) {
+    // Plain line, no spinner.
+    parts.push(endPart('left', leftTile, leftTile[0]));
+    parts.push(endPart('right', rightTile, rightTile[1]));
+  } else {
+    var idx = centerIndexOf(board, centerValue, centerIndex);
+    var leftCovered = idx != null && idx > 0;
+    var rightCovered = idx != null && idx < board.length - 1;
+    if (leftCovered && rightCovered) {
+      // Spinner is inside the chain: it counts nothing. Empty arms
+      // count nothing until a tile is played on them.
+      parts.push(endPart('left', leftTile, leftTile[0]));
+      parts.push(endPart('right', rightTile, rightTile[1]));
+      if (branch && branch.length) {
+        parts.push(endPart('center', branch[branch.length - 1], branch[branch.length - 1][1]));
+      }
+      if (branchDown && branchDown.length) {
+        parts.push(endPart('down', branchDown[branchDown.length - 1], branchDown[branchDown.length - 1][1]));
+      }
+    } else {
+      // Spinner still on an end: both halves count (once), plus the
+      // far end of whichever side has been played on.
+      parts.push({
+        end: 'spinner', outer: centerValue, double: true, value: centerValue * 2,
+      });
+      if (leftCovered) parts.push(endPart('left', leftTile, leftTile[0]));
+      if (rightCovered) parts.push(endPart('right', rightTile, rightTile[1]));
+    }
+  }
+  var total = parts.reduce(function (sum, part) { return sum + part.value; }, 0);
+  return {
+    total: total,
+    points: total > 0 && total % 5 === 0 ? total : 0,
+    parts: parts,
+  };
+}
+
+function countOf(state) {
+  return countEnds(
+    state.board, state.branch, state.centerValue, state.branchDown, state.centerIndex
+  );
+}
+
+function partLabel(part) {
+  var arrow = part.end === 'center' ? '↑' : part.end === 'down' ? '↓' : '';
+  if (part.end === 'spinner') return '(' + part.outer + '+' + part.outer + ' center)';
+  if (part.double) return arrow + '(' + part.outer + '+' + part.outer + ')';
+  return arrow + part.outer;
+}
+
+/**
+ * One line explaining the auto-score, e.g.
+ * "Count 3 + (5+5) = 13 \u00b7 double = both halves" or
+ * "Count 3 + 2 = 5 → +5 \u00b7 double = both halves".
+ */
+function scoreLine(state) {
+  if (!state || !state.board || state.board.length === 0) return RULE_LINE;
+  var count = countOf(state);
+  var sum = count.parts.map(partLabel).join(' + ');
+  var scored = state.lastScore && state.lastScore.points > 0 &&
+    state.lastScore.total === count.total;
+  var tail = scored
+    ? ' → +' + state.lastScore.points
+    : count.points > 0
+      ? ' → scores ' + count.points
+      : '';
+  return 'Count ' + sum + ' = ' + count.total + tail +
+    ' \u00b7 double = both halves';
 }
 
 /** Tap the boneyard to draw your own tile (drawing phase). */
@@ -160,17 +368,19 @@ function drawOwn(state, playerId) {
   });
   if (allFull) {
     next.phase = 'opening';
-    // Highest double holder picks the opening double; if nobody holds a
-    // double, first player draws from the boneyard until they do.
-    var best = null;
-    next.players.forEach(function (p) {
-      next.hands[p.id].forEach(function (t) {
-        if (t[0] === t[1] && (best === null || t[0] > best.value)) {
-          best = { id: p.id, value: t[0] };
-        }
-      });
-    });
-    next.turn = best ? best.id : next.players[0].id;
+    if (next.openingLeaderId) {
+      // Winner of the last round plays first: they pick the opening
+      // double (drawing until they hold one, if they have none).
+      next.turn = next.openingLeaderId;
+    } else {
+      // Round 1: highest-double holder picks/starts. If nobody holds a
+      // double, first player draws from the boneyard until they do.
+      var best = highestDoubleHolder(next);
+      next.openingLeaderId = best ? best.id : next.players[0].id;
+      next.openingReason = 'highestDouble';
+      next.openingDouble = best ? best.value : null;
+      next.turn = next.openingLeaderId;
+    }
   }
   return next;
 }
@@ -218,7 +428,10 @@ function legalMoves(state, playerId) {
     var playable = [];
     if (tile[0] === ends.left || tile[1] === ends.left) playable.push('left');
     if (ends.center != null && (tile[0] === ends.center || tile[1] === ends.center)) {
-      playable.push('center');
+      playable.push('center'); // up arm, 3rd out
+    }
+    if (ends.down != null && (tile[0] === ends.down || tile[1] === ends.down)) {
+      playable.push('down'); // down arm, 4th out
     }
     if (tile[0] === ends.right || tile[1] === ends.right) playable.push('right');
     if (playable.length) {
@@ -228,16 +441,21 @@ function legalMoves(state, playerId) {
   return moves;
 }
 
+/** Available moves for UI highlighting (gold tiles + which ends). */
+function availableMoves(state, playerId) { return legalMoves(state, playerId); }
 function nextPlayerId(state, playerId) {
   var idx = state.players.findIndex(function (p) { return p.id === playerId; });
   return state.players[(idx + 1) % state.players.length].id;
 }
 
-function endRound(state, winnerId, points, blocked) {
+function endRound(state, winnerId, points, blocked, fivesPoints) {
   state.phase = 'roundOver';
   state.winnerId = winnerId;
   state.scores[winnerId] = (state.scores[winnerId] || 0) + points;
-  state.roundResult = { winnerId: winnerId, points: points, blocked: blocked };
+  state.roundResult = {
+    winnerId: winnerId, points: points, blocked: blocked,
+    fivesPoints: fivesPoints || 0,
+  };
   return state;
 }
 
@@ -251,30 +469,47 @@ function playTile(state, playerId, tileIndex, end) {
   var tile = next.hands[playerId].splice(tileIndex, 1)[0];
   var ends = endsOf(next);
   if (!ends) {
-    // Opening double becomes the center of the cross.
+    // Opening double becomes the center spinner of the cross.
     next.board = [[tile[0], tile[1]]];
     next.centerValue = tile[0];
+    next.centerIndex = 0;
     next.branch = [];
+    next.branchDown = [];
     next.phase = 'playing';
   } else if (end === 'center') {
-    // Branch arm off the center double, oriented inner -> outer.
+    // Up arm off the spinner, oriented inner -> outer.
     next.branch.push(tile[0] === ends.center ? [tile[0], tile[1]] : [tile[1], tile[0]]);
+  } else if (end === 'down') {
+    // Down arm off the spinner, oriented inner -> outer.
+    next.branchDown.push(tile[0] === ends.down ? [tile[0], tile[1]] : [tile[1], tile[0]]);
   } else if (end === 'right') {
     // Touching side (left of placed tile) must equal the right open end.
     next.board.push(tile[0] === ends.right ? [tile[0], tile[1]] : [tile[1], tile[0]]);
   } else {
     // Touching side (right of placed tile) must equal the left open end.
     next.board.unshift(tile[1] === ends.left ? [tile[0], tile[1]] : [tile[1], tile[0]]);
+    if (next.centerIndex != null) next.centerIndex += 1;
   }
   next.passStreak = 0;
   next.lastAction = 'play';
+
+  // Auto-score (All Fives): open ends adding to a multiple of 5 score
+  // immediately for the player who just played. A double on an end
+  // counts both halves; played on, it stops counting (see countEnds).
+  var count = countOf(next);
+  next.lastScore = count.points > 0
+    ? { playerId: playerId, points: count.points, total: count.total }
+    : null;
+  if (count.points > 0) {
+    next.scores[playerId] = (next.scores[playerId] || 0) + count.points;
+  }
 
   if (next.hands[playerId].length === 0) {
     var points = 0;
     next.players.forEach(function (p) {
       if (p.id !== playerId) points += pipCount(next.hands[p.id]);
     });
-    return endRound(next, playerId, points, false); // turn stays on winner
+    return endRound(next, playerId, points, false, count.points); // turn stays on winner
   }
   next.turn = nextPlayerId(next, playerId);
   return next;
@@ -287,6 +522,7 @@ function drawTile(state, playerId) {
   if (legalMoves(state, playerId).length > 0) return state;
   var next = cloneState(state);
   next.hands[playerId].push(next.boneyard.pop());
+  next.lastScore = null;
   next.lastAction = 'draw'; // turn stays with the drawer
   return next;
 }
@@ -298,6 +534,7 @@ function passTurn(state, playerId) {
 
   var next = cloneState(state);
   next.passStreak = (state.passStreak || 0) + 1;
+  next.lastScore = null;
   next.lastAction = 'pass';
 
   if (next.passStreak >= next.players.length) {
@@ -320,8 +557,9 @@ function passTurn(state, playerId) {
 
 /**
  * One full bot turn: draw until playable (or boneyard empties), then play
- * the highest-pip legal tile (ties: lowest tileIndex; end: 'right' if
- * playable there, else 'left'), or pass if still stuck. Always terminates:
+ * the move that scores the most All Fives points, breaking ties with the
+ * highest-pip tile (then lowest tileIndex / first end), or pass if still
+ * stuck. Always terminates:
  * each draw shrinks the boneyard, then exactly one play or pass happens.
  * `rand` is accepted for API symmetry; the bot is deterministic.
  */
@@ -337,14 +575,19 @@ function botTakeTurn(state, playerId, rand) { // eslint-disable-line no-unused-v
   }
   var moves = legalMoves(next, playerId);
   if (moves.length === 0) return passTurn(next, playerId);
-  var best = moves[0];
+  var best = null;
   moves.forEach(function (m) {
-    if (m.tile[0] + m.tile[1] > best.tile[0] + best.tile[1]) best = m;
+    m.ends.forEach(function (end) {
+      var trial = playTile(next, playerId, m.tileIndex, end);
+      var scored = trial.lastScore ? trial.lastScore.points : 0;
+      var pips = m.tile[0] + m.tile[1];
+      if (!best || scored > best.scored ||
+          (scored === best.scored && pips > best.pips)) {
+        best = { tileIndex: m.tileIndex, end: end, scored: scored, pips: pips };
+      }
+    });
   });
-  var end = best.ends.indexOf('center') !== -1 && state.phase === 'opening'
-    ? 'center'
-    : best.ends.indexOf('right') !== -1 ? 'right' : best.ends[0];
-  return playTile(next, playerId, best.tileIndex, end);
+  return playTile(next, playerId, best.tileIndex, best.end);
 }
 
 /** Everything every player may see. No hand faces, no boneyard faces. */
@@ -356,10 +599,20 @@ function publicState(state) {
     scores[p.id] = state.scores[p.id] || 0;
   });
   return {
+    setSize: normalizeSetSize(state.setSize),
     players: copyPlayers(state.players),
     board: copyTiles(state.board || []),
     branch: copyTiles(state.branch || []),
+    branchDown: copyTiles(state.branchDown || []),
     centerValue: state.centerValue != null ? state.centerValue : null,
+    centerIndex: centerIndexOf(state.board, state.centerValue, state.centerIndex),
+    openingLeaderId: state.openingLeaderId || null,
+    openingReason: state.openingReason || null,
+    openingDouble: state.openingDouble != null ? state.openingDouble : null,
+    lastScore: state.lastScore
+      ? { playerId: state.lastScore.playerId, points: state.lastScore.points, total: state.lastScore.total }
+      : null,
+    count: countOf(state),
     paused: !!state.paused,
     pauseRequestedBy: state.pauseRequestedBy || null,
     drawTarget: drawTarget(state),
@@ -367,7 +620,12 @@ function publicState(state) {
     phase: state.phase,
     winnerId: state.winnerId != null ? state.winnerId : null,
     roundResult: state.roundResult
-      ? { winnerId: state.roundResult.winnerId, points: state.roundResult.points, blocked: !!state.roundResult.blocked }
+      ? {
+          winnerId: state.roundResult.winnerId,
+          points: state.roundResult.points,
+          blocked: !!state.roundResult.blocked,
+          fivesPoints: state.roundResult.fivesPoints || 0,
+        }
       : null,
     scores: scores,
     boneyardCount: (state.boneyard || []).length,
@@ -412,13 +670,15 @@ function boardChain(board, perRow) {
 }
 
 /** Big end-cap labels, arrows pointing outward. Null on an empty board. */
-function endLabels(board, branch, centerValue) {
-  var ends = openEnds(board, branch, centerValue);
+function endLabels(board, branch, centerValue, branchDown, centerIndex) {
+  var ends = openEnds(board, branch, centerValue, branchDown, centerIndex);
   if (!ends) return null;
   return {
-    left: '◀ ' + ends.left,
-    right: ends.right + ' ▶',
-    center: ends.center != null ? '⬆ ' + ends.center : null,
+    left: '← ' + ends.left,
+    right: ends.right + ' →',
+    center: ends.center != null ? '↑ ' + ends.center : null,
+    down: ends.down != null ? '↓ ' + ends.down : null,
+    armsOpen: ends.armsOpen,
   };
 }
 
@@ -437,18 +697,22 @@ function turnHint(board, moves, opts) {
   }
   if (!o.isMyTurn || o.phase === 'roundOver') return '';
   if (o.phase === 'opening') {
+    var why = o.openingReason === 'winner'
+      ? 'Winner starts'
+      : o.openingDouble != null
+        ? 'Highest double ' + o.openingDouble + '-' + o.openingDouble + ' starts'
+        : 'Highest double starts';
     return moves && moves.length > 0
-      ? 'Pick a double to start — it becomes the center'
-      : 'No double — draw from the boneyard';
+      ? why + ' — pick a double for the center'
+      : why + ' — no double, draw from the boneyard';
   }
-  var ends = openEnds(board, o.branch, o.centerValue);
+  var ends = openEnds(board, o.branch, o.centerValue, o.branchDown, o.centerIndex);
   if (!ends) return 'Pick a double to start';
   if (moves && moves.length > 0) {
-    var outs = [ends.left, ends.center, ends.right].filter(function (v, i, a) {
+    var outs = [ends.left, ends.center, ends.down, ends.right].filter(function (v, i, a) {
       return v != null && a.indexOf(v) === i;
     });
-    return 'Play a gold tile — match ' + outs.join(', ') +
-      ' (left, center, right)';
+    return 'Play a gold tile — match ' + outs.join(', ');
   }
   return o.boneyardCount > 0 ? 'No match — tap the boneyard to draw' : 'No match — pass';
 }
@@ -468,6 +732,11 @@ module.exports = {
   startRound: startRound,
   openEnds: openEnds,
   legalMoves: legalMoves,
+  availableMoves: availableMoves,
+  SET_SIZES: SET_SIZES,
+  normalizeSetSize: normalizeSetSize,
+  drawCountFor: drawCountFor,
+  setTileCount: setTileCount,
   playTile: playTile,
   drawTile: drawTile,
   passTurn: passTurn,
@@ -483,6 +752,12 @@ module.exports = {
   drawTarget: drawTarget,
   togglePause: togglePause,
   endsOf: endsOf,
+  armsOpen: armsOpen,
+  countEnds: countEnds,
+  countOf: countOf,
+  scoreLine: scoreLine,
+  highestDoubleHolder: highestDoubleHolder,
+  RULE_LINE: RULE_LINE,
   TURN_SECONDS: TURN_SECONDS,
   timerState: timerState,
 };

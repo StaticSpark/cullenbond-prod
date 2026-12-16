@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dominoes — play with virtual hands</title>
-<meta name="description" content="Play dominoes with virtual hands, solo vs bots or party room. Mock money. No real money moves.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dominoes — play with virtual hands">
+<meta name="description" content="Play dominoes with virtual hands, solo vs bots or party room. Scores count themselves.">
 <style>
   :root{--felt:#123524;--felt-dark:#0b2418;--card:#1a4630;--card-edge:#2a5f42;--ink:#f4f1e6;--muted:#b9c9bc;--gold:#f2c14e;--gold-ink:#3a2a05;--chip:#f4f1e6;--chip-ink:#1c1c1c;--danger:#e07a5f}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -14,7 +16,6 @@
   main{max-width:640px;margin:0 auto;padding:16px 12px 48px}
   h1{margin:8px 0 2px;text-align:center;font-size:34px;letter-spacing:4px;font-weight:800}
   h1 .pip{color:var(--gold)}
-  #draw-line{text-align:center;color:var(--muted);font-size:16px;margin:0 0 14px}
   section{background:var(--card);border:1px solid var(--card-edge);border-radius:18px;padding:16px;margin-bottom:16px}
   h2{margin:0 0 12px;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
   button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:56px;padding:12px 16px;cursor:pointer;background:var(--chip);color:var(--chip-ink);font-size:18px}
@@ -31,7 +32,7 @@
   #join-code{text-transform:uppercase;text-align:center;letter-spacing:6px;font-weight:700}
   #join-error{color:var(--danger);text-align:center;min-height:20px;margin:8px 0 0;font-size:15px}
   #net-status,#game-loading{text-align:center;color:var(--muted);font-size:15px;margin:8px 0 0}
-  #bot-picker{display:flex;gap:10px;margin:10px 0}#bot-picker button{flex:1}
+  #bot-picker,#set-picker{display:flex;gap:10px;margin:10px 0}#bot-picker button,#set-picker button{flex:1}.half .num{grid-column:1/4;grid-row:1/4;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#111}
   /* Game */
   #turn-line{text-align:center;font-size:26px;font-weight:800;margin:4px 0}
   #boneyard-line{text-align:center;color:var(--muted);font-size:16px;margin:0 0 10px}
@@ -70,22 +71,6 @@
   #round-over{text-align:center;font-size:24px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:16px;margin:12px 0}
   #match-scores{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
   .score-chip{background:var(--felt-dark);border:1px solid var(--card-edge);border-radius:999px;padding:8px 14px;font-weight:700}
-  /* Scoreboard / pot (existing) */
-  .player{background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:16px;padding:14px;margin-bottom:12px}
-  .player.leader{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
-  .player-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-  .player-name{font-size:22px;font-weight:800;overflow-wrap:anywhere}.player-name .crown{color:var(--gold)}
-  .player-total{font-size:40px;font-weight:800;line-height:1}
-  .player-money{color:var(--muted);font-size:15px;margin:4px 0 12px}
-  .player-money b{color:var(--ink)}.player-money .low{color:var(--danger);font-weight:700}
-  .score-btns{display:flex;gap:10px}.score-btns button{flex:1;font-size:20px}
-  .topup{margin-top:10px;width:100%}
-  #no-players{text-align:center;color:var(--muted);font-size:17px;margin:6px 0}
-  #pot-total{text-align:center;font-size:40px;font-weight:800;margin:2px 0}
-  #pot-sub{text-align:center;color:var(--muted);margin:0 0 14px;font-size:15px}
-  .toggle-grid,.winner-grid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-  .toggle-grid button,.winner-grid button{flex:1 1 40%}
-  .pot-label{color:var(--muted);font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:14px 0 8px}
   #get-app ol{margin:0 0 14px;padding-left:24px;font-size:17px;line-height:1.7}
   #qr-wrap{text-align:center}
   #expo-qr{width:220px;height:220px;max-width:80vw;border-radius:14px;background:#fff;padding:10px}
@@ -95,12 +80,55 @@
   .branch-label { color:#ffe27a; font-weight:800; }
   .boneyard-btn { font-size:18px; font-weight:800; padding:12px 18px; border-radius:14px; }
   #timer-line { font-size:20px; font-weight:800; text-align:center; }
+  /* One-screen game: while playing, lobby/marketing sections hide and
+     #game fills the viewport — compact header, board flexes, hand pinned
+     in a single row at the bottom. No scrolling to reach your tiles. */
+  body.playing h1,body.playing main>.note,body.playing #play,body.playing #get-app,
+  body.playing footer,body.playing #match-scores{display:none!important}
+  body.playing main{height:100dvh;display:flex;flex-direction:column;padding:8px}
+  body.playing #game{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:10px;gap:6px}
+  #game-top{display:flex;align-items:center;gap:10px;min-height:36px}
+  #game-top #turn-line{flex:1;font-size:19px;margin:0;text-align:center}
+  #game-top #timer-line{font-size:16px;margin:0;min-width:44px;text-align:right}
+  #pause-btn{min-height:36px;font-size:15px;padding:6px 14px;border-radius:999px}
+  #leave-game{min-height:36px;padding:6px 4px}
+  #game-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #game-strip #opponents{flex-wrap:wrap;gap:8px;margin:0;justify-content:flex-start}
+  .opp{min-width:0;padding:5px 10px;text-align:left}
+  .opp-name{font-size:14px}
+  .opp-tiles{justify-content:flex-start;margin-top:3px}
+  .facedown{width:10px;height:17px}
+  #boneyard-line{margin:0 0 0 auto;display:flex}
+  .boneyard-btn{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 10px;min-height:0}
+  .boneyard-btn .facedown{margin-left:-6px}.boneyard-btn .facedown:first-child{margin-left:0}
+  #hint-line{font-size:15px;min-height:19px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #score-line{font-size:12px;min-height:15px;margin:0;text-align:center;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .branch-locked{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
+  body.playing #board{flex:1;min-height:0;margin:0;padding:8px 4px;overflow:hidden}
+  #board .tile .half{width:calc(var(--bu,34px)*.75);height:var(--bu,34px)}
+  #board .tile.double .half{width:calc(var(--bu,34px)*.95);height:calc(var(--bu,34px)*.72)}
+  .branch-row{flex-wrap:nowrap}
+  .branch-row .tile .half{width:calc(var(--bu,34px)*.6);height:calc(var(--bu,34px)*.8)}
+  .branch-label{white-space:nowrap}
+  .end-cap{min-height:38px;min-width:48px;font-size:17px;padding:4px 8px;white-space:nowrap}
+  #hand-head{display:flex;align-items:center;gap:8px;min-height:34px}
+  #hand-head h2{flex:1;margin:0;text-align:left}
+  #end-choice{margin:0;gap:8px}
+  #end-choice button{flex:none;min-height:36px;font-size:16px;padding:6px 14px;border-radius:999px}
+  #hand-actions{display:flex;gap:8px}
+  #hand-actions button{min-height:36px;font-size:16px;padding:6px 14px;border-radius:999px}
+  #my-hand{flex-wrap:nowrap;gap:6px;margin:0;padding-top:8px}
+  #my-hand .tile{flex-direction:column}
+  #my-hand .tile .half{width:var(--hh,36px);height:calc(var(--hh,36px)*.78)}
+  #my-hand .tile .half+.half{border-left:0;border-top:2px solid #bbb}
+  #my-hand .tile .dot{width:calc(var(--hh,36px)*.22);height:calc(var(--hh,36px)*.22)}
+  #round-over{font-size:19px;padding:10px;margin:0}
 </style>
 </head>
 <body>
 <main>
   <h1>DOMIN<span class="pip">•</span>ES</h1>
-  <p id="draw-line">Add players to start</p>
+  <p class="note" style="margin:0 0 14px">Draw your tiles · play a gold tile · ends add to 5, 10, 15… to score — a double on an end counts both halves</p>
 
   <section id="play">
     <h2>Play</h2>
@@ -109,6 +137,11 @@
       <button type="button" data-bots="1" class="gold">1 bot</button>
       <button type="button" data-bots="2" class="out">2 bots</button>
       <button type="button" data-bots="3" class="out">3 bots</button>
+    </div>
+    <div id="set-picker" role="group" aria-label="Domino set size">
+      <button type="button" data-set="6" class="gold">Double-6 · 28</button>
+      <button type="button" data-set="9" class="out">Double-9 · 55</button>
+      <button type="button" data-set="12" class="out">Double-12 · 91</button>
     </div>
     <div class="row"><button id="solo-start" class="gold" type="button">Solo vs bots</button></div>
     <div id="room-code" hidden></div>
@@ -125,12 +158,18 @@
   </section>
 
   <section id="game" hidden>
-    <div id="opponents"></div>
-    <p id="turn-line"></p>
-    <p id="boneyard-line"></p>
-    <p id="timer-line"></p>
-    <div class="row"><button id="pause-btn" type="button" hidden>⏸ Request pause</button></div>
+    <div id="game-top">
+      <p id="turn-line"></p>
+      <p id="timer-line"></p>
+      <button id="pause-btn" type="button" hidden>Request pause</button>
+      <button id="leave-game" class="ghost small" type="button">Leave</button>
+    </div>
+    <div id="game-strip">
+      <div id="opponents"></div>
+      <p id="boneyard-line"></p>
+    </div>
     <p id="hint-line"></p>
+    <p id="score-line"></p>
     <div id="board"></div>
     <div id="match-scores"></div>
     <div id="round-over" hidden></div>
@@ -139,53 +178,22 @@
       <button id="add-bot" type="button">Add bot</button>
       <button id="start-party" class="gold" type="button">Start game</button>
     </div>
-    <h2 style="text-align:center;margin-top:14px">Your hand</h2>
+    <div id="hand-head">
+      <h2 id="hand-title">Your hand</h2>
+      <div id="end-choice" hidden>
+        <button id="play-left" class="gold" type="button">← Left</button>
+        <button id="play-center" class="gold" type="button">↑ Up</button>
+        <button id="play-down" class="gold" type="button">↓ Down</button>
+        <button id="play-right" class="gold" type="button">Right →</button>
+      </div>
+      <div id="hand-actions">
+        <button id="draw-tile" type="button" hidden>Draw</button>
+        <button id="pass-turn" type="button" hidden>Pass</button>
+        <button id="next-round" class="gold" type="button" hidden>Next round</button>
+      </div>
+    </div>
     <div id="my-hand"></div>
-    <div id="end-choice" hidden>
-      <button id="play-left" class="gold" type="button">◀ Left</button>
-      <button id="play-center" class="gold" type="button">⬆ Center</button>
-      <button id="play-right" class="gold" type="button">Right ▶</button>
-    </div>
-    <div class="row">
-      <button id="draw-tile" type="button" hidden>Draw</button>
-      <button id="pass-turn" type="button" hidden>Pass</button>
-      <button id="next-round" class="gold" type="button" hidden>Next round</button>
-    </div>
-    <div class="row" style="margin-top:10px"><button id="leave-game" class="ghost small" type="button">Leave game</button></div>
   </section>
-
-  <section id="add-player-section" hidden>
-    <h2>Scoreboard players</h2>
-    <form id="add-player-form" class="row">
-      <input id="player-name" class="grow" type="text" maxlength="24" placeholder="Name" autocomplete="off" aria-label="Player name">
-      <button id="add-player" class="gold" type="submit">Add</button>
-    </form>
-  </section>
-  <div id="players" hidden></div>
-  <p id="no-players" hidden>No players yet — add the table above.</p>
-
-  <section id="pot" hidden>
-    <h2>Mock pot</h2>
-    <div id="pot-start" class="row">
-      <button id="pot-1" type="button">$1 pot</button>
-      <button id="pot-5" class="gold" type="button">$5 pot</button>
-    </div>
-    <div id="pot-active" hidden>
-      <div id="pot-total">$0</div>
-      <p id="pot-sub"></p>
-      <p class="pot-label">Who's in?</p>
-      <div id="pot-toggles" class="toggle-grid"></div>
-      <p class="pot-label" id="winner-label">Winner takes it</p>
-      <div id="pot-winners" class="winner-grid"></div>
-      <button id="pot-cancel" class="ghost small" type="button" style="width:100%">Cancel pot</button>
-    </div>
-    <p class="note">Mock money — no real money moves.</p>
-  </section>
-
-  <div class="row" style="margin-bottom:16px" hidden>
-    <button id="undo" class="ghost" type="button">Undo</button>
-    <button id="new-game" class="ghost" type="button">New game</button>
-  </div>
 
   <section id="get-app">
     <h2>Get the app</h2>
@@ -196,6 +204,7 @@
     </div>
   </section>
   <footer>Virtual dominoes — your hand stays on your phone.</footer>
+<!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
 <script src="logic.js"></script>
 <script src="game.js"></script>
