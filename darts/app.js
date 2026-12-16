@@ -5,8 +5,14 @@
 (function () {
   'use strict';
   var L = window.DartsLogic;
+  var Cr = window.DartsCredits;
+  var R = window.DartsRoom;
+  var Net = window.DartsNet;
   var STORAGE_KEY = 'darts-web-v1';
+  var WALLET_KEY = 'darts-credits-v1';
   var isDemo = /[?&]demo=1\b/.test(window.location.search);
+  var isCreditsDemo = /[?&]credits=1\b/.test(window.location.search);
+  var isEphemeral = isDemo || isCreditsDemo; // demos never touch saved state
   function el(id) { return document.getElementById(id); }
   function esc(t) {
     return String(t).replace(/[&<>"]/g, function (c) {
@@ -43,15 +49,111 @@
       if (!s.topUps || typeof s.topUps !== 'object') s.topUps = {};
       if (!Array.isArray(s.turnDarts)) s.turnDarts = [];
       if (!('pot' in s)) s.pot = null;
-      if (!('roomCode' in s)) s.roomCode = null;
+      s.roomCode = null; // rooms never survive a reload — rejoin live
       if (!('lastTurn' in s)) s.lastTurn = null;
       return s;
     } catch (e) { return L.createInitialState(); }
   }
-  var state = isDemo ? demoState() : loadState();
+  var state = isEphemeral ? demoState() : loadState();
+  if (isCreditsDemo) {
+    state.phase = 'matchOver';
+    state.matchWinnerId = state.players[0].id;
+    state.legsWon[state.players[0].id] = 2;
+  }
+  // ---------- room sync (host-authoritative MQTT, same wire as app) ----------
+  var role = null; // null=local | 'host' | 'guest'
+  var roomNet = null, roomTopics = null, netReady = false;
+  var roster = []; // host only: [{id,name,type,token}]
+  var lobby = null; // {players,mode,legsToWin,started}
+  var roomStarted = false;
+  var myToken = null, myPlayerId = null;
+  var pendingThrow = false, joinTimer = 0, prevGuestPhase = null;
+  var roomStatus = '';
   function save() {
-    if (isDemo) return;
+    if (isEphemeral || role !== null) return; // room state lives on the host
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // ---------- credits wallet (local, mock store, no cashout) ----------
+  function loadWallet() {
+    if (isCreditsDemo) {
+      var w = Cr.declareAge(Cr.createWallet(), true);
+      w = Cr.chargeForGame(w, { synced: true }).wallet; // 175
+      return Cr.awardWin(w, { eligible: true }).wallet; // free game + spin
+    }
+    if (isDemo) return Cr.declareAge(Cr.createWallet(), true);
+    try {
+      var raw = window.localStorage.getItem(WALLET_KEY);
+      return Cr.normalizeWallet(raw ? JSON.parse(raw) : null);
+    } catch (e) { return Cr.createWallet(); }
+  }
+  var wallet = loadWallet();
+  var lastAward = isCreditsDemo;
+  var creditsNote = '';
+  function saveWallet() {
+    if (isEphemeral) return;
+    try { window.localStorage.setItem(WALLET_KEY, JSON.stringify(wallet)); } catch (e) {}
+  }
+  // Local games and live-synced room games (host recomputes every
+  // score) charge 25 and earn winner rewards. A room that never
+  // connected is never charged: host start is blocked until netReady,
+  // and guests charge only when the host's match actually starts.
+  function gameSynced() { return role === null || netReady; }
+  function tryCharge() {
+    if (isEphemeral) return true;
+    var r = Cr.chargeForGame(wallet, { synced: gameSynced() });
+    if (r.ok) {
+      wallet = r.wallet; lastAward = false; creditsNote = '';
+      saveWallet();
+      return true;
+    }
+    creditsNote = r.reason === 'insufficient'
+      ? 'Not enough credits — a match costs ' + Cr.GAME_COST + '. Grab a pack (mock, $0 charged) or win a free game.'
+      : 'Confirm your age to use credits.';
+    renderCredits();
+    el('credits').scrollIntoView({ behavior: 'smooth' });
+    return false;
+  }
+  function renderCredits() {
+    var gate = el('age-gate');
+    gate.hidden = isEphemeral || wallet.age !== 'unknown';
+    var bal = el('credits-balance');
+    var note = el('credits-note');
+    if (wallet.age === 'minor') {
+      bal.textContent = 'Free play';
+      note.textContent = 'Credits and the store are 18+. You can keep playing free.';
+    } else if (wallet.age === 'adult') {
+      bal.textContent = '🪙 ' + wallet.balance + ' credits' +
+        (wallet.freeGames > 0 ? ' · ' + wallet.freeGames + ' free game' + (wallet.freeGames > 1 ? 's' : '') : '') +
+        (wallet.wheelSpins > 0 ? ' · 🎡 ' + wallet.wheelSpins + ' spin' + (wallet.wheelSpins > 1 ? 's' : '') : '');
+      note.textContent = creditsNote ||
+        ('A match costs ' + Cr.GAME_COST + ' credits · winner plays free + spins the wheel' +
+         (role ? ' · room match, scores sync live' : ''));
+    } else {
+      bal.textContent = '200 free credits on join';
+      note.textContent = '18+ for credits. No cash value, no cashout.';
+    }
+    note.className = creditsNote ? 'warn' : '';
+    el('store-details').hidden = wallet.age !== 'adult';
+    if (isCreditsDemo) el('store-details').open = true;
+    el('mock-note').hidden = wallet.age !== 'adult';
+    el('age-redeclare').hidden = wallet.age !== 'minor';
+    el('credits-ledger').innerHTML = (wallet.ledger || []).slice(-8).reverse().map(function (e) {
+      return '<div class="ledger-row"><span>' + esc(e.note || e.type) + '</span><b>' +
+        (e.amount > 0 ? '+' + e.amount : e.amount) + ' · ' + e.balanceAfter + '</b></div>';
+    }).join('') || '<p class="note">No credit activity yet.</p>';
+    // winner panel + wheel
+    var showWinner = state.phase === 'matchOver' && (lastAward || wallet.wheelSpins > 0);
+    el('winner-panel').hidden = !showWinner;
+    if (showWinner) {
+      el('winner-line').textContent = '🏆 Winner plays free!';
+      el('spin-wheel').hidden = wallet.wheelSpins < 1;
+      el('spin-wheel').textContent = '🎡 Spin the wheel (' + wallet.wheelSpins + ')';
+    }
+    var cost = wallet.age !== 'adult' ? '' :
+      wallet.freeGames > 0 ? ' · FREE game' : ' · ' + Cr.GAME_COST + ' credits';
+    el('start-match').textContent = 'Start match' + cost;
+    el('rematch').textContent = 'Rematch' + cost;
   }
 
   // Aim point in logic coords; default is the T20 bed.
@@ -66,8 +168,9 @@
     return z === 'sweet' ? '#4ade80' : z === 'wild' ? '#e07a5f' : '#f2c14e';
   }
   function canThrow() {
-    return state.phase === 'playing' && !flying &&
-      L.currentPlayer(state) && L.currentPlayer(state).type === 'human';
+    var cur = L.currentPlayer(state);
+    return state.phase === 'playing' && !flying && !pendingThrow && cur &&
+      cur.type === 'human' && (role === null || cur.id === myPlayerId);
   }
 
   // ---------- board drawing ----------
@@ -256,7 +359,9 @@
     return p ? p.name : '';
   }
   function render() {
-    el('tagline').textContent = state.startScore + ' · double out · first to ' +
+    el('tagline').textContent = (state.startScore === 'cricket'
+      ? 'Cricket · close 20–15 + bull'
+      : state.startScore + ' · double out') + ' · first to ' +
       state.legsToWin + (state.legsToWin === 1 ? ' leg' : ' legs');
     drawBoard();
 
@@ -265,7 +370,8 @@
     banner.className = '';
     if (state.phase === 'matchOver') {
       banner.hidden = false;
-      banner.textContent = playerName(state.matchWinnerId) + ' wins the match!';
+      var wn = playerName(state.matchWinnerId);
+      banner.textContent = wn + (wn === 'You' ? ' win' : ' wins') + ' the match!';
     } else if (state.phase === 'legOver') {
       banner.hidden = false;
       banner.textContent = playerName(state.legWinnerId) + ' wins the leg!';
@@ -278,21 +384,27 @@
       banner.hidden = true;
       banner.textContent = '';
     }
-    el('next-leg').hidden = state.phase !== 'legOver';
-    el('rematch').hidden = state.phase !== 'matchOver';
+    el('next-leg').hidden = state.phase !== 'legOver' || role === 'guest';
+    el('rematch').hidden = state.phase !== 'matchOver' || role === 'guest';
 
     // turn line + checkout hint / last-turn summary
     var cur = L.currentPlayer(state);
-    if (state.phase === 'setup') {
+    if (role === 'guest' && !roomStarted) {
+      el('turn-line').textContent = myPlayerId
+        ? 'In the room — waiting for host to start…'
+        : 'Joining room — waiting for host…';
+    } else if (role === 'host' && !roomStarted) {
+      el('turn-line').textContent = 'Share the QR, then Start room match';
+    } else if (state.phase === 'setup') {
       el('turn-line').textContent = 'Set up below, then Start match';
     } else if (state.phase === 'playing' && cur) {
       el('turn-line').textContent = cur.type === 'bot'
         ? cur.name + ' throwing…'
-        : cur.name + ' to throw';
+        : (role !== null && cur.id === myPlayerId ? 'Your throw' : cur.name + ' to throw');
     } else {
       el('turn-line').textContent = 'Leg ' + state.legNumber;
     }
-    var hint = state.phase === 'playing' && cur
+    var hint = state.phase === 'playing' && cur && state.startScore !== 'cricket'
       ? L.checkoutHint(state.remaining[cur.id], L.dartsLeft(state))
       : null;
     if (hint) {
@@ -324,7 +436,14 @@
       var turn = state.phase === 'playing' && i === state.currentIdx;
       return '<div class="player' + (turn ? ' turn' : '') + '">' +
         '<div class="player-name">' + esc(p.name) + (p.type === 'bot' ? ' 🤖' : '') + '</div>' +
-        '<div class="player-remaining">' + state.remaining[p.id] + '</div>' +
+        '<div class="player-remaining">' +
+          (state.startScore === 'cricket' ? ((state.points || {})[p.id] || 0) : state.remaining[p.id]) +
+        '</div>' +
+        (state.startScore === 'cricket'
+          ? '<div class="player-legs">' + L.CRICKET_NUMBERS.map(function (n) {
+              return (n === 25 ? 'B' : n) + L.markSymbol(((state.marks || {})[p.id] || {})[n] || 0);
+            }).join(' ') + '</div>'
+          : '') +
         '<div class="player-legs">' + legs + '</div>' +
         '</div>';
     }).join('');
@@ -342,7 +461,7 @@
   function syncPicker(id, attr, value) {
     var buttons = el(id).querySelectorAll('button');
     buttons.forEach(function (b) {
-      b.className = Number(b.getAttribute(attr)) === value ? 'gold' : 'out';
+      b.className = String(b.getAttribute(attr)) === String(value) ? 'gold' : 'out';
     });
   }
   function renderSetup() {
@@ -355,18 +474,30 @@
         '</div>';
     }).join('');
   }
-  function update(next) {
+  function applyState(next) {
+    var wasOver = state.phase === 'matchOver';
     state = next;
+    if (!wasOver && state.phase === 'matchOver' && !isEphemeral) {
+      var winner = state.players.filter(function (q) { return q.id === state.matchWinnerId; })[0];
+      // Winner reward lands only on the winner's own device.
+      var eligible = !!winner && winner.type === 'human' &&
+        (role === null || winner.id === myPlayerId);
+      var r = Cr.awardWin(wallet, { eligible: eligible });
+      lastAward = r.awarded;
+      if (r.awarded) { wallet = r.wallet; saveWallet(); }
+    }
     save();
     render();
     maybeBot();
+    if (role === 'host') broadcastRoom();
   }
+  function update(next) { applyState(next); }
 
   // ---------- bots ----------
   var botTimer = 0;
   function maybeBot() {
     window.clearTimeout(botTimer);
-    if (state.phase !== 'playing') return;
+    if (role === 'guest' || state.phase !== 'playing') return; // host runs bots
     var cur = L.currentPlayer(state);
     if (!cur || cur.type !== 'bot') return;
     botTimer = window.setTimeout(function () {
@@ -437,7 +568,18 @@
     var fromX = px(aim.x) + p.dx;
     var fromY = Math.min(SIZE - 14, py(aim.y) + p.dy);
     flyTo(dart.x, dart.y, fromX, fromY, function () {
-      update(L.throwDart(state, dart.x, dart.y));
+      if (role === 'guest') {
+        // Coordinates only — the host recomputes the score and
+        // broadcasts the result back to every phone.
+        if (roomNet && roomTopics) {
+          roomNet.publish(roomTopics.action,
+            { token: myToken, type: 'throw', x: dart.x, y: dart.y });
+          pendingThrow = true;
+          render();
+        }
+      } else {
+        update(L.throwDart(state, dart.x, dart.y));
+      }
     });
   }
   canvas.addEventListener('pointerup', releasePull);
@@ -495,6 +637,7 @@
     });
   }
   el('count-picker').addEventListener('click', function (e) {
+    if (role !== null) return; // roster is set in the room lobby
     var n = Number(e.target.getAttribute && e.target.getAttribute('data-count'));
     if (!n || n === state.players.length) return;
     readSetupNames();
@@ -504,6 +647,7 @@
     renderSetup();
   });
   el('setup-rows').addEventListener('click', function (e) {
+    if (role !== null) return;
     var i = e.target.getAttribute && e.target.getAttribute('data-type');
     if (i === null || i === undefined) return;
     readSetupNames();
@@ -522,51 +666,309 @@
     render(); // render() never rewrites setup rows, so typing is safe
   });
   el('score-picker').addEventListener('click', function (e) {
-    var n = Number(e.target.getAttribute && e.target.getAttribute('data-score'));
+    if (role !== null) return; // pick 301/501 before creating the room
+    var raw = e.target.getAttribute && e.target.getAttribute('data-score');
+    var n = raw === 'cricket' ? 'cricket' : Number(raw);
     if (n) update(L.setStartScore(state, n));
   });
   el('legs-picker').addEventListener('click', function (e) {
+    if (role !== null) return;
     var n = Number(e.target.getAttribute && e.target.getAttribute('data-legs'));
     if (n) update(L.setLegsToWin(state, n));
   });
   el('start-match').addEventListener('click', function () {
+    if (role !== null) { setRoomStatus('Use Start room match in the Room section.'); return; }
+    if (!tryCharge()) return;
     readSetupNames();
     aim = L.pointFor(20, 3);
     update(L.startMatch(state));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   el('next-leg').addEventListener('click', function () {
+    if (role === 'guest') return; // host advances the match
     aim = L.pointFor(20, 3);
     update(L.nextLeg(state));
   });
   el('rematch').addEventListener('click', function () {
+    if (role === 'guest') return; // host starts the rematch; guest charges on start
+    if (role === 'host' && !netReady) { setRoomStatus('Not connected — rematch not started, not charged.'); return; }
+    if (!tryCharge()) return;
     aim = L.pointFor(20, 3);
     update(L.startMatch(state));
   });
   el('new-game').addEventListener('click', function () {
+    if (role !== null) { setRoomStatus('Leave the room first to reset the local game.'); return; }
     window.clearTimeout(botTimer);
     readSetupNames();
     update(L.setPlayers(state, state.players));
     renderSetup();
   });
 
-  // ---------- room (honest: no sync yet) ----------
-  el('create-room').addEventListener('click', function () {
-    state.roomCode = L.genRoomCode(Math.random);
-    el('room-note').textContent = 'Friend scans the QR or opens the link to join. Live score sync is in the phone app.';
-    save();
+  // ---------- room: live host/guest sync (port of the app protocol) ----------
+  function setRoomStatus(text) {
+    roomStatus = text;
+    var n = el('room-status');
+    if (n) n.textContent = text;
+  }
+  function syncLobby() {
+    lobby = R.lobbyFromRoster(roster, state.startScore, state.legsToWin, roomStarted);
+  }
+  function broadcastRoom() {
+    if (role !== 'host' || !roomNet || !roomTopics) return;
+    if (roomStarted) {
+      roomNet.publish(roomTopics.public,
+        { kind: 'game', state: R.toWireState(state) }, { retain: true });
+    } else if (lobby) {
+      roomNet.publish(roomTopics.public,
+        { kind: 'lobby', lobby: lobby }, { retain: true });
+    }
+  }
+  // Try each public broker in order, like the app. onFail fires only
+  // when none connect — the room then honestly stays unstarted.
+  function connectRoom(onReady) {
+    var i = 0;
+    function attempt() {
+      if (i >= Net.BROKERS.length) {
+        netReady = false;
+        setRoomStatus('Could not connect to the sync server — check internet, leave the room and try again. Nothing was charged.');
+        render();
+        return;
+      }
+      var net = Net.createNet({
+        url: Net.BROKERS[i], connectTimeoutMs: 6000, maxReconnect: 1,
+        onStatus: function (st) {
+          if (roomNet !== net) return;
+          if (st === 'closed' && role !== null) {
+            netReady = false;
+            setRoomStatus('Connection lost — scores stop syncing until you rejoin. The host phone keeps the game.');
+          }
+        },
+      });
+      i += 1;
+      net.connect().then(function () {
+        if (role === null) { try { net.close(); } catch (e) {} return; }
+        roomNet = net;
+        netReady = true;
+        onReady(net);
+      }, function () {
+        try { net.close(); } catch (e) {}
+        attempt();
+      });
+    }
+    attempt();
+  }
+  function createRoom() {
+    if (role !== null || isEphemeral) return;
+    readSetupNames();
+    var code = L.genRoomCode(Math.random);
+    role = 'host';
+    myPlayerId = 'p1';
+    myToken = null;
+    roomStarted = false;
+    roster = [{ id: 'p1', name: state.players[0].name || 'You', type: 'human', token: null }];
+    state.roomCode = code;
+    roomTopics = Net.topicsFor(code);
+    syncLobby();
+    setRoomStatus('Connecting…');
     render();
-  });
+    connectRoom(function (net) {
+      net.subscribe(roomTopics.join, function (msg) {
+        var r = R.hostJoin(roster, msg, roomStarted);
+        if (!r.reply) return;
+        roster = r.roster;
+        net.publish(roomTopics.hand(msg.token), r.reply, { retain: true });
+        if (r.changed) syncLobby();
+        broadcastRoom(); // EMQX retain is unreliable: re-publish on every join
+        if (r.changed) {
+          setRoomStatus(roster.length + ' in the room — Start room match when ready.');
+        }
+        render();
+      });
+      net.subscribe(roomTopics.action, function (msg) {
+        var t = R.validateThrow(roster, state, msg);
+        if (t) update(L.throwDart(state, t.x, t.y)); // host recomputes + broadcasts
+      });
+      setRoomStatus('Room live — friend scans the QR or opens the link to join. Scores sync on every phone.');
+      broadcastRoom();
+      render();
+    });
+  }
+  function joinRoom(code) {
+    if (role !== null || isEphemeral) return;
+    role = 'guest';
+    myPlayerId = null;
+    myToken = Net.randomToken();
+    lobby = null;
+    roomStarted = false;
+    prevGuestPhase = null;
+    pendingThrow = false;
+    state.roomCode = code;
+    roomTopics = Net.topicsFor(code);
+    setRoomStatus('Joining room ' + code + ' — waiting for the host…');
+    render();
+    connectRoom(function (net) {
+      net.subscribe(roomTopics.public, function (msg) {
+        if (!msg) return;
+        if (msg.kind === 'lobby' && msg.lobby) {
+          lobby = msg.lobby;
+          if (myPlayerId) {
+            setRoomStatus('Joined room ' + code + ' — waiting for the host to start.');
+          }
+          render();
+        } else if (msg.kind === 'game' && msg.state) {
+          var next = R.fromWireState(msg.state, code);
+          if (!next) return;
+          var matchStarting = next.phase === 'playing' &&
+            (prevGuestPhase === null || prevGuestPhase === 'lobby' ||
+             prevGuestPhase === 'matchOver');
+          prevGuestPhase = next.phase;
+          roomStarted = true;
+          pendingThrow = false;
+          if (matchStarting && myPlayerId) {
+            // Charged once, when the host's synced match actually starts.
+            var r = Cr.chargeForGame(wallet, { synced: true });
+            if (r.ok) { wallet = r.wallet; lastAward = false; saveWallet(); }
+            else {
+              creditsNote = 'Match started — top up credits for the next one (mock store, $0 charged).';
+            }
+          } else if (!myPlayerId) {
+            setRoomStatus('That match already started — you are watching. Join before the host starts to play.');
+          }
+          applyState(next);
+        }
+      });
+      net.subscribe(roomTopics.hand(myToken), function (msg) {
+        if (!msg) return;
+        if (msg.kind === 'you') {
+          myPlayerId = msg.playerId;
+          window.clearInterval(joinTimer);
+          if (!roomStarted) {
+            setRoomStatus('Joined room ' + code + ' — waiting for the host to start.');
+          }
+          render();
+        } else if (msg.kind === 'full') {
+          window.clearInterval(joinTimer);
+          setRoomStatus('Room full or the match already started — ask the host for a new room, or leave and play local.');
+          render();
+        }
+      });
+      var myName = (state.players[0] && state.players[0].name) || 'Guest';
+      var sendJoin = function () {
+        net.publish(roomTopics.join, { token: myToken, name: myName });
+      };
+      sendJoin();
+      var tries = 0;
+      window.clearInterval(joinTimer);
+      joinTimer = window.setInterval(function () {
+        tries += 1;
+        if (myPlayerId || role !== 'guest') { window.clearInterval(joinTimer); return; }
+        if (tries > 10) {
+          window.clearInterval(joinTimer);
+          setRoomStatus('No host answered for room ' + code + '. Check the code and that the host still has the room open, then leave and try again.');
+          render();
+          return;
+        }
+        sendJoin();
+      }, 3000);
+    });
+  }
+  function leaveRoom() {
+    window.clearInterval(joinTimer);
+    window.clearTimeout(botTimer);
+    if (role === 'host' && roomNet && roomTopics) {
+      roomNet.publish(roomTopics.public, null, { retain: true });
+    }
+    if (roomNet) { try { roomNet.close(); } catch (e) {} }
+    role = null; roomNet = null; roomTopics = null; netReady = false;
+    roster = []; lobby = null; roomStarted = false;
+    myToken = null; myPlayerId = null; pendingThrow = false; prevGuestPhase = null;
+    state = L.setPlayers(state, state.players); // back to local setup
+    state.roomCode = null;
+    setRoomStatus('Left the room. Local games cost ' + Cr.GAME_COST + ' credits; winner plays free.');
+    save();
+    renderSetup();
+    render();
+  }
+  function renderRoom() {
+    var inRoom = role !== null;
+    el('room-code').hidden = !inRoom;
+    el('room-code').textContent = inRoom ? state.roomCode : '';
+    el('create-room').hidden = inRoom;
+    el('join-row').hidden = inRoom;
+    el('leave-room').hidden = !inRoom;
+    var players = inRoom
+      ? (roomStarted ? state.players : (lobby ? lobby.players : []))
+      : [];
+    el('room-players').innerHTML = players.map(function (pl) {
+      return '<div class="ledger-row"><span>' + esc(pl.name) +
+        (pl.type === 'bot' ? ' 🤖' : '') +
+        (pl.id === myPlayerId ? ' (you)' : '') + '</span><b>' +
+        (roomStarted ? state.remaining[pl.id] : 'ready') + '</b></div>';
+    }).join('');
+    var canStart = role === 'host' && !roomStarted;
+    el('add-bot-room').hidden = !canStart;
+    el('add-bot-room').disabled = roster.length >= R.MAX_PLAYERS;
+    el('start-room').hidden = !canStart;
+    el('start-room').disabled = roster.length < 2 || !netReady;
+    el('start-room').textContent = 'Start room match' +
+      (wallet.age === 'adult'
+        ? (wallet.freeGames > 0 ? ' · FREE game' : ' · ' + Cr.GAME_COST + ' credits')
+        : '');
+    if (roomStatus) el('room-status').textContent = roomStatus;
+    showRoomQr();
+  }
+  el('create-room').addEventListener('click', createRoom);
   el('join-room').addEventListener('click', function () {
     var code = L.normalizeRoomCode(el('join-code').value);
     if (!code) {
-      el('room-note').textContent = 'Enter the 4-letter code. Friend scans the QR or opens the link to join. Live score sync is in the phone app.';
+      setRoomStatus('Enter the 4-letter code from the host phone.');
       return;
     }
-    state.roomCode = code;
-    el('room-note').textContent = 'Friend scans the QR or opens the link to join. Live score sync is in the phone app.';
-    save();
+    joinRoom(code);
+  });
+  el('leave-room').addEventListener('click', leaveRoom);
+  el('add-bot-room').addEventListener('click', function () {
+    if (role !== 'host' || roomStarted || roster.length >= R.MAX_PLAYERS) return;
+    var used = {};
+    roster.forEach(function (pl) { used[pl.id] = true; });
+    var n = roster.length + 1;
+    while (used['p' + n]) n += 1;
+    var bots = roster.filter(function (pl) { return pl.type === 'bot'; }).length;
+    roster = roster.concat([{ id: 'p' + n, name: 'Bot ' + (bots + 1), type: 'bot', token: null }]);
+    syncLobby();
+    broadcastRoom();
     render();
+  });
+  el('start-room').addEventListener('click', function () {
+    if (role !== 'host' || roomStarted || roster.length < 2) return;
+    if (!netReady) {
+      setRoomStatus('Not connected yet — the match is not started and not charged.');
+      return;
+    }
+    if (!tryCharge()) return;
+    // Keep roster seat ids: guests know themselves by playerId.
+    var remaining = {}, legsWon = {};
+    roster.forEach(function (pl) {
+      remaining[pl.id] = state.startScore === 'cricket' ? 0 : state.startScore;
+      legsWon[pl.id] = 0;
+    });
+    state = L.startMatch({
+      roomCode: state.roomCode,
+      players: roster.map(function (pl) {
+        return { id: pl.id, name: pl.name, type: pl.type };
+      }),
+      startScore: state.startScore, legsToWin: state.legsToWin,
+      phase: 'setup', legNumber: 1, legStarterIdx: 0, currentIdx: 0,
+      remaining: remaining, legsWon: legsWon, turnDarts: [],
+      turnStartRemaining: state.startScore === 'cricket' ? 0 : state.startScore, lastTurn: null,
+      legWinnerId: null, matchWinnerId: null, pot: null, ledger: [], topUps: {},
+    });
+    roomStarted = true;
+    syncLobby();
+    aim = L.pointFor(20, 3);
+    setRoomStatus('Match live — every phone sees the same board.');
+    applyState(state); // renders + broadcasts to guests
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   // ---------- QR: show expo-qr.png when it exists, else placeholder ----------
@@ -580,9 +982,75 @@
   qr.addEventListener('load', qrLoaded);
   if (qr.complete) qrLoaded();
 
-  // tutorial on first visit
+  // ---------- credits wiring: age gate, mock store, wheel ----------
+  function declare(adult) {
+    wallet = Cr.declareAge(wallet, adult);
+    creditsNote = adult ? 'Welcome — 200 free credits added. A match costs 25.' : '';
+    saveWallet();
+    renderCredits();
+    if (!isEphemeral && !window.localStorage.getItem('darts-tutorial-seen')) {
+      el('tutorial').hidden = false;
+    }
+  }
+  el('age-adult').addEventListener('click', function () { declare(true); });
+  el('age-minor').addEventListener('click', function () { declare(false); });
+  el('age-redeclare').addEventListener('click', function () { declare(true); });
+  el('store-packs').innerHTML = Cr.PACKS.map(function (pk) {
+    return '<button type="button" class="pack" data-pack="' + pk.id + '"><b>' + esc(pk.label) +
+      '</b><span>' + esc(pk.note) + '</span><span class="price">$' + pk.priceUsd.toFixed(2) +
+      ' · Mock buy</span></button>';
+  }).join('');
+  el('store-packs').addEventListener('click', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-pack');
+    if (!id && e.target.parentElement) id = e.target.parentElement.getAttribute('data-pack');
+    if (!id) return;
+    var r = Cr.mockPurchase(wallet, id);
+    if (r.ok) {
+      wallet = r.wallet;
+      creditsNote = '✅ ' + r.pack.label + ' added (mock — $0 charged).';
+      saveWallet();
+      renderCredits();
+    }
+  });
+  el('credits-terms').innerHTML = Cr.TERMS_LINES.map(function (t) {
+    return '<p class="note" style="text-align:left">• ' + esc(t) + '</p>';
+  }).join('');
+  el('wheel').innerHTML = Cr.WHEEL_SEGMENTS.map(function (seg) {
+    return '<div class="segment">' + seg + '</div>';
+  }).join('');
+  var spinning = false;
+  el('spin-wheel').addEventListener('click', function () {
+    if (spinning || wallet.wheelSpins < 1) return;
+    spinning = true;
+    el('wheel-result').textContent = '';
+    var segs = el('wheel').querySelectorAll('.segment');
+    var steps = 0;
+    var timer = window.setInterval(function () {
+      steps += 1;
+      segs.forEach(function (sg, i) { sg.className = 'segment' + (i === steps % segs.length ? ' on' : ''); });
+      if (steps >= 18) {
+        window.clearInterval(timer);
+        spinning = false;
+        var r = Cr.spinWheel(wallet, Math.random);
+        if (r.ok) {
+          wallet = r.wallet;
+          saveWallet();
+          segs.forEach(function (sg, i) { sg.className = 'segment' + (i === r.segmentIndex ? ' on' : ''); });
+          el('wheel-result').textContent = r.prize > 0
+            ? '🎉 +' + r.prize + ' credits!'
+            : 'No prize this time — the free game is still yours.';
+          renderCredits();
+          // renderCredits may hide the panel when spins run out; keep result visible
+          el('winner-panel').hidden = state.phase !== 'matchOver';
+          el('spin-wheel').hidden = wallet.wheelSpins < 1;
+        }
+      }
+    }, 90);
+  });
+
+  // tutorial on first visit (after the age gate)
   try {
-    if (!isDemo && !window.localStorage.getItem('darts-tutorial-seen')) {
+    if (!isEphemeral && wallet.age !== 'unknown' && !window.localStorage.getItem('darts-tutorial-seen')) {
       el('tutorial').hidden = false;
     }
   } catch (e) {}
@@ -590,15 +1058,10 @@
     el('tutorial').hidden = true;
     try { window.localStorage.setItem('darts-tutorial-seen', '1'); } catch (e) {}
   });
-  // room link prefill: ?room=CODE
-  var roomParam = /[?&](?:room|join)=([A-Za-z]{4})/.exec(window.location.search);
-  if (roomParam) { el('join-code').value = roomParam[1].toUpperCase();
-    state.roomCode = roomParam[1].toUpperCase();
-    el('room-note').textContent = 'You joined room ' + state.roomCode + ' from the QR/link — straight into the game, no app needed.'; }
   function showRoomQr() {
     var qr = el('room-qr');
     var share = el('share-room');
-    if (!state.roomCode) { qr.hidden = true; share.hidden = true; return; }
+    if (role !== 'host' || !state.roomCode) { qr.hidden = true; share.hidden = true; return; }
     var link = window.location.origin + window.location.pathname + '?join=' + state.roomCode;
     qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=' + encodeURIComponent(link);
     qr.hidden = false;
@@ -607,20 +1070,29 @@
       if (navigator.share) navigator.share({ title: 'Darts room ' + state.roomCode, url: link });
       else if (navigator.clipboard) {
         navigator.clipboard.writeText(link);
-        el('room-note').textContent = 'Join link copied — send it to your friend.';
+        setRoomStatus('Join link copied — send it to your friend.');
       }
     };
   }
   var renderOrig = render;
-  render = function () { renderOrig(); showRoomQr();
+  render = function () { renderOrig(); renderRoom(); renderCredits();
     if (window.renderBalance) window.renderBalance(el('balance'), state.players,
       state.phase === 'matchOver' ? state.matchWinnerId : null); };
-  if (window.startPresence) window.startPresence(el('presence'), 'darts',
+  if (window.startPresence && !isEphemeral) window.startPresence(el('presence'), 'darts',
     function () { return { name: (state.players[0] && state.players[0].name) || 'Player',
-      room: state.roomCode || null, status: state.roomCode ? 'in a room' : 'in lobby' }; },
-    function (code) { el('join-code').value = code; el('join-room').click(); }, window.DartsNet);
+      room: role !== null ? state.roomCode : null,
+      status: role !== null ? 'in a room' : 'in lobby' }; },
+    function (code) { el('join-code').value = code; joinRoom(code); }, window.DartsNet);
 
   renderSetup();
   render();
   maybeBot();
+  // QR/link join: ?join=CODE really joins the live room (host must
+  // still have it open — status says so honestly until assigned).
+  var roomParam = /[?&](?:room|join)=([A-Za-z]{4})/.exec(window.location.search);
+  if (roomParam && !isEphemeral) {
+    el('join-code').value = roomParam[1].toUpperCase();
+    joinRoom(roomParam[1].toUpperCase());
+    el('room').scrollIntoView();
+  }
 })();

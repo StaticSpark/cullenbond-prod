@@ -39,7 +39,11 @@
   const STAKES = [1, 5];
   const START_BALANCE = 20; // mock dollars
   const TOP_UP = 20; // mock dollars per top-up tap
-  const START_SCORES = [301, 501];
+  const START_SCORES = [301, 501, 'cricket'];
+  const CRICKET_NUMBERS = [20, 19, 18, 17, 16, 15, 25];
+  function emptyMarks() { var m = {}; CRICKET_NUMBERS.forEach(function (n) { m[n] = 0; }); return m; }
+  function markSymbol(n) { return n >= 3 ? '⊗' : n === 2 ? '✕' : n === 1 ? '/' : '·'; }
+  function cricketMaps(players) { var marks = {}, points = {}; players.forEach(function (p) { marks[p.id] = emptyMarks(); points[p.id] = 0; }); return { marks: marks, points: points }; }
   const BOT_SPREAD = 0.045; // Gaussian sigma in logic coords
 
   // ---- geometry -------------------------------------------------------
@@ -233,6 +237,8 @@
       legsWon,
       turnDarts: [],
       turnStartRemaining: 501,
+      marks: cricketMaps(players).marks,
+      points: cricketMaps(players).points,
       lastTurn: null,
       legWinnerId: null,
       matchWinnerId: null,
@@ -259,6 +265,8 @@
     next.legStarterIdx = 0;
     next.legNumber = 1;
     next.turnDarts = [];
+    next.marks = cricketMaps(next.players).marks;
+    next.points = cricketMaps(next.players).points;
     next.lastTurn = null;
     next.legWinnerId = null;
     next.matchWinnerId = null;
@@ -270,8 +278,8 @@
     const next = clone(state);
     next.startScore = score;
     if (next.phase === 'setup') {
-      next.players.forEach((p) => { next.remaining[p.id] = score; });
-      next.turnStartRemaining = score;
+      next.players.forEach((p) => { next.remaining[p.id] = score === 'cricket' ? 0 : score; });
+      next.turnStartRemaining = score === 'cricket' ? 0 : score;
     }
     return next;
   }
@@ -293,11 +301,13 @@
     next.remaining = {};
     next.legsWon = {};
     next.players.forEach((p) => {
-      next.remaining[p.id] = next.startScore;
+      next.remaining[p.id] = next.startScore === 'cricket' ? 0 : next.startScore;
       next.legsWon[p.id] = 0;
     });
+    next.marks = cricketMaps(next.players).marks;
+    next.points = cricketMaps(next.players).points;
     next.turnDarts = [];
-    next.turnStartRemaining = next.startScore;
+    next.turnStartRemaining = next.startScore === 'cricket' ? 0 : next.startScore;
     next.lastTurn = null;
     next.legWinnerId = null;
     next.matchWinnerId = null;
@@ -319,6 +329,45 @@
     next.turnStartRemaining = next.remaining[id];
   }
 
+  // Cricket dart on an already-cloned state. Web geometry: bullseye
+  // segment 50 (2 marks), outer bull 25 (1 mark).
+  function throwCricketDart(next, player, dart) {
+    if (!next.marks) { var cm = cricketMaps(next.players); next.marks = cm.marks; next.points = cm.points; }
+    var num = dart.segment === 50 ? 25 : dart.segment;
+    if (CRICKET_NUMBERS.indexOf(num) !== -1) {
+      var hits = dart.segment === 50 ? 2 : dart.segment === 25 ? 1 : dart.multiplier;
+      var before = next.marks[player.id][num] || 0;
+      var extra = hits - Math.min(hits, Math.max(0, 3 - before));
+      next.marks[player.id][num] = Math.min(3, before + hits);
+      var opponentOpen = next.players.some(function (p) {
+        return p.id !== player.id && (next.marks[p.id][num] || 0) < 3;
+      });
+      if (extra > 0 && opponentOpen) next.points[player.id] += extra * num;
+    }
+    var closedAll = CRICKET_NUMBERS.every(function (n) { return (next.marks[player.id][n] || 0) >= 3; });
+    var lead = next.players.every(function (p) {
+      return p.id === player.id || next.points[player.id] >= next.points[p.id];
+    });
+    if (closedAll && lead) {
+      next.legsWon[player.id] += 1;
+      next.legWinnerId = player.id;
+      next.lastTurn = { playerId: player.id, darts: next.turnDarts, bust: false, checkout: true };
+      if (next.legsWon[player.id] >= next.legsToWin) {
+        next.phase = 'matchOver';
+        next.matchWinnerId = player.id;
+        if (next.pot && next.pot.inIds.length >= 2 && next.pot.inIds.includes(player.id)) {
+          return pickWinner(next, player.id);
+        }
+      } else next.phase = 'legOver';
+      return next;
+    }
+    if (next.turnDarts.length >= 3) {
+      next.lastTurn = { playerId: player.id, darts: next.turnDarts, bust: false, checkout: false };
+      advanceTurn(next);
+    }
+    return next;
+  }
+
   // Throw one dart at logic coords. Handles bust (turn void, score
   // restored), checkout (leg/match win), and turn rotation.
   function throwDart(state, x, y) {
@@ -327,6 +376,7 @@
     const player = next.players[next.currentIdx];
     const dart = scoreAt(x, y);
     next.turnDarts.push(dart);
+    if (next.startScore === 'cricket') return throwCricketDart(next, player, dart);
     const left = next.remaining[player.id] - dart.score;
 
     const bust = left < 0 || left === 1 || (left === 0 && !dart.isDouble);
@@ -369,9 +419,11 @@
     next.legNumber += 1;
     next.legStarterIdx = (next.legStarterIdx + 1) % next.players.length;
     next.currentIdx = next.legStarterIdx;
-    next.players.forEach((p) => { next.remaining[p.id] = next.startScore; });
+    next.players.forEach((p) => { next.remaining[p.id] = next.startScore === 'cricket' ? 0 : next.startScore; });
+    next.marks = cricketMaps(next.players).marks;
+    next.points = cricketMaps(next.players).points;
     next.turnDarts = [];
-    next.turnStartRemaining = next.startScore;
+    next.turnStartRemaining = next.startScore === 'cricket' ? 0 : next.startScore;
     next.lastTurn = null;
     next.legWinnerId = null;
     next.phase = 'playing';
@@ -394,6 +446,18 @@
   // a leave-a-double single late, otherwise T20.
   function botAim(state) {
     const player = currentPlayer(state);
+    if (state.startScore === 'cricket' && state.marks) {
+      for (var i = 0; i < CRICKET_NUMBERS.length; i += 1) {
+        var n = CRICKET_NUMBERS[i];
+        if ((state.marks[player.id][n] || 0) < 3) return n === 25 ? pointFor(50) : pointFor(n, 3);
+      }
+      for (var j = 0; j < CRICKET_NUMBERS.length; j += 1) {
+        var m = CRICKET_NUMBERS[j];
+        var open = state.players.some(function (p) { return p.id !== player.id && (state.marks[p.id][m] || 0) < 3; });
+        if (open) return m === 25 ? pointFor(50) : pointFor(m, 3);
+      }
+      return pointFor(50);
+    }
     const remaining = state.remaining[player.id];
     const hint = checkoutHint(remaining, dartsLeft(state));
     if (hint) return pointForLabel(hint[0]);
@@ -602,6 +666,9 @@
     START_BALANCE,
     TOP_UP,
     START_SCORES,
+    CRICKET_NUMBERS,
+    emptyMarks,
+    markSymbol,
     BOT_SPREAD,
     scoreAt,
     pointFor,

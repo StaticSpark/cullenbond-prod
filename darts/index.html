@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Darts — 501 vs bots or the table</title>
+<title>Darts — 301 · 501 · Cricket vs bots or the table</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Darts — 301 · 501 · Cricket">
 <meta name="description" content="Play 501/301 darts: pull back like a slingshot and release. Solo vs bots or pass-and-play, with a camera wall mode.">
 <style>
   :root{--felt:#123524;--felt-dark:#0b2418;--card:#1a4630;--card-edge:#2a5f42;--ink:#f4f1e6;--muted:#b9c9bc;--gold:#f2c14e;--gold-ink:#3a2a05;--chip:#f4f1e6;--chip-ink:#1c1c1c;--danger:#e07a5f}
@@ -63,7 +65,7 @@
   /* Room */
   #room-code{text-align:center;font-size:52px;font-weight:800;letter-spacing:12px;margin:4px 0 8px;color:var(--gold)}
   #join-code{text-transform:uppercase;text-align:center;letter-spacing:6px;font-weight:700}
-  #room-note{text-align:center;color:var(--muted);font-size:15px;margin:10px 0 0}
+  #room-status{text-align:center;color:var(--muted);font-size:15px;margin:10px 0 0}
   /* Pot */
   #pot-total{text-align:center;font-size:40px;font-weight:800;margin:2px 0}
   #pot-sub{text-align:center;color:var(--muted);margin:0 0 14px;font-size:15px}
@@ -84,6 +86,31 @@
   details section{margin-top:12px}
   summary{cursor:pointer;font-weight:800;font-size:18px;padding:12px 4px;color:var(--muted)}
   #room-qr{display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px}
+  /* Credits */
+  #credits-balance{text-align:center;font-size:30px;font-weight:800;color:var(--gold);margin:2px 0}
+  #credits-note{text-align:center;color:var(--muted);margin:4px 0 12px;font-size:15px}
+  #credits-note.warn{color:var(--gold);font-weight:700}
+  .pack-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pack{text-align:left;background:var(--felt-dark);color:var(--ink);border:2px solid var(--card-edge)}
+  .pack b{font-size:21px;display:block}
+  .pack span{color:var(--muted);font-size:14px;display:block;margin:2px 0}
+  .pack .price{color:var(--gold);font-weight:800;font-size:17px}
+  #mock-note{text-align:center;color:var(--gold);font-weight:700;margin:12px 0 0;font-size:15px}
+  .ledger-row{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);margin:5px 0}
+  .ledger-row b{color:var(--ink);white-space:nowrap}
+  #winner-panel{border:2px solid var(--gold);border-radius:14px;padding:14px;margin:12px 0;text-align:center}
+  #winner-line{font-size:22px;font-weight:800;margin:0 0 10px}
+  #wheel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+  .segment{width:58px;height:58px;border-radius:50%;background:var(--felt-dark);border:2px solid var(--card-edge);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
+  .segment.on{background:var(--gold);color:var(--gold-ink);border-color:#fff}
+  #spin-wheel{width:100%}
+  #wheel-result{font-size:20px;font-weight:800;color:#4ade80;min-height:26px;margin:10px 0 0}
+  #age-gate{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+  #age-gate[hidden]{display:none}
+  .age-card{background:#173d24;border-radius:22px;padding:22px;max-width:440px;width:100%}
+  .age-card h2{color:#fff;font-size:28px;text-transform:none;letter-spacing:0;text-align:center}
+  .age-card p{color:#eaffea;font-size:18px;line-height:1.45;text-align:center}
+  .age-card button{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -98,12 +125,43 @@
       <button id="tutorial-ok" class="gold" type="button">Got it — play</button>
     </div>
   </div>
+  <div id="age-gate" hidden>
+    <div class="age-card">
+      <h2>🎯 Darts credits</h2>
+      <p>Join free: <b>200 credits</b>. A match costs <b>25 credits</b>.
+      Winner plays the next game free and spins the wheel.</p>
+      <p>Credits have no cash value and there is <b>no cashout</b> — ever.
+      You must be 18 or older to buy or earn credits.</p>
+      <button id="age-adult" class="gold" type="button">I'm 18 or older — get 200 free</button>
+      <button id="age-minor" class="ghost" type="button">Under 18 — play free</button>
+      <p style="font-size:14px">By continuing you agree to the credits terms below.</p>
+    </div>
+  </div>
   <h1>D<span class="pip">◎</span>RTS</h1>
   <p id="tagline">501 · double out · first to 2 legs</p>
+
+  <section id="credits">
+    <h2>🪙 Credits</h2>
+    <p id="credits-balance"></p>
+    <p id="credits-note"></p>
+    <details id="store-details"><summary>Buy credits — mock store</summary>
+    <div class="pack-grid" id="store-packs" style="margin-top:10px"></div>
+    <p id="mock-note">MOCK STORE — no real money is charged. Real purchases launch through the App Store / Google Play.</p></details>
+    <div class="row" style="margin-top:10px"><button id="age-redeclare" class="ghost" type="button" hidden>Actually, I'm 18 or older</button></div>
+    <details><summary>Recent activity</summary><div id="credits-ledger"></div></details>
+    <details><summary>Credits terms — 18+, no cash value, no cashout</summary><div id="credits-terms"></div></details>
+  </section>
 
   <section id="game">
     <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Touch to aim, pull back, release to throw."></canvas></div>
     <div id="banner" hidden></div>
+    <div id="winner-panel" hidden>
+      <p id="winner-line">🏆 Winner plays free!</p>
+      <div id="wheel"></div>
+      <button id="spin-wheel" class="gold" type="button">🎡 Spin the wheel</button>
+      <p id="wheel-result"></p>
+      <p class="note">Wheel odds: 0 · 12.5% — 10 · 37.5% — 25 · 25% — 50 · 12.5% — 100 · 12.5%. Credits only, no cash value.</p>
+    </div>
     <div id="balance" hidden></div>
     <p id="turn-line"></p>
     <p id="checkout-line"></p>
@@ -134,6 +192,7 @@
     <div id="score-picker" class="picker" role="group" aria-label="Starting score">
       <button type="button" data-score="301" class="out">301</button>
       <button type="button" data-score="501" class="gold">501</button>
+      <button type="button" data-score="cricket" class="out">Cricket</button>
     </div>
     <div id="legs-picker" class="picker" role="group" aria-label="Legs to win the match">
       <button type="button" data-legs="1" class="out">First to 1</button>
@@ -149,14 +208,20 @@
     <h2>Room</h2>
     <div id="room-code" hidden></div>
     <div class="row"><button id="create-room" type="button">Create room</button></div>
-    <div class="row" style="margin-top:10px">
+    <div class="row" id="join-row" style="margin-top:10px">
       <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
       <button id="join-room" type="button">Join</button>
     </div>
     <img id="room-qr" alt="Scan to join this room" hidden>
     <div class="row"><button id="share-room" type="button" hidden>Share join link</button></div>
+    <div id="room-players"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="add-bot-room" type="button" hidden>Add bot</button>
+      <button id="start-room" class="gold" type="button" hidden>Start room match</button>
+    </div>
     <div id="presence"></div>
-    <p id="room-note">Friend scans the QR or opens the link to join with the code filled in. Live score sync is in the phone app.</p>
+    <div class="row" style="margin-top:10px"><button id="leave-room" class="ghost" type="button" hidden>Leave room</button></div>
+    <p id="room-status">Create a room and a friend scans the QR to join — scores sync live on every phone, web or app. A room match costs 25 credits, same as local; the host phone must stay in the room.</p>
   </section>
 
   <details><summary>Get the phone app</summary>
@@ -169,10 +234,13 @@
     </div>
   </section>
   </details>
-  <footer>Scores save on this phone.</footer>
+  <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
+<!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
 <script src="logic.js"></script>
+<script src="credits.js"></script>
 <script src="net.js"></script>
+<script src="room.js"></script>
 <script src="balance-presence.js"></script>
 <script src="app.js"></script>
 </body>
