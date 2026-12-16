@@ -1,104 +1,99 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drive — cullenbond.com/drive (mock)</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drive — Drive smarter, not harder</title>
+<meta name="description" content="Drive picks the route that saves fuel, not just the fastest one. Plus a private travel club: San Diego, San Francisco, and Las Vegas by party bus. Join the waitlist.">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Roboto,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:#f4f7f9;color:#102a43}
-header{background:#0b2a4a;color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
-.logo{font-size:28px;font-weight:800;letter-spacing:.5px}.logo span{color:#2dd4bf}.badge{background:#f59e0b;color:#111;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
-main{max-width:1120px;margin:auto;padding:24px 16px 64px}.hero{padding:28px 4px}.hero h1{font-size:42px;margin:0 0 8px}.hero p{font-size:18px;color:#486581;max-width:760px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}.card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(16,42,67,.09)}
-h2{margin:0 0 14px;font-size:22px}label{display:block;font-size:13px;color:#486581;margin:12px 0 5px}input,select{width:100%;padding:12px;border:1px solid #bcccdc;border-radius:10px;font-size:16px}
-button{background:#0e7490;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer;margin-top:16px}button:disabled{background:#9fb3c8;cursor:not-allowed}
-button.ghost{background:#e0f2fe;color:#075985}.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eef2f7}.big{font-size:34px;font-weight:800}
-.mut{color:#627d98;font-size:14px;line-height:1.5}.ok{color:#047857;font-weight:700}.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:14px}
-.seg{display:flex;gap:8px}.seg button{flex:1;background:#e2e8f0;color:#102a43}.seg button.on{background:#0e7490;color:#fff}
-table{width:100%;border-collapse:collapse}td,th{padding:9px 6px;border-bottom:1px solid #eef2f7;text-align:left}canvas{background:#fff;border:1px solid #d9e2ec;border-radius:12px}
-.switch{display:flex;align-items:center;gap:10px;margin-top:14px}.switch input{width:auto;transform:scale(1.4)}
-footer{color:#627d98;font-size:13px;padding:24px;text-align:center;line-height:1.6}
-@media(max-width:560px){header{flex-direction:column;align-items:flex-start;gap:6px}.hero h1{font-size:32px}}
-</style></head><body>
-<header><div class="logo">Drive<span>.</span></div><div>cullenbond.com/drive &nbsp;<span class="badge">MOCK — no real money</span></div></header>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0b1f3a;color:#eef4fb}
+a{color:#7dd3fc}
+header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;max-width:1120px;margin:auto}
+.logo{font-size:30px;font-weight:800}.logo span{color:#2dd4bf}
+main{max-width:1120px;margin:auto;padding:0 20px 72px}
+.hero{text-align:center;padding:36px 0 8px}
+.hero h1{font-size:clamp(34px,6vw,56px);margin:0 0 12px;line-height:1.08}
+.hero p{font-size:19px;color:#b9c9dc;max-width:720px;margin:0 auto;line-height:1.55}
+.shots{display:flex;gap:16px;overflow-x:auto;padding:28px 4px 12px;scroll-snap-type:x mandatory}
+.shots figure{margin:0;flex:0 0 auto;scroll-snap-align:center;text-align:center}
+.shots img{width:230px;border-radius:26px;border:3px solid #1e3a5f;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.shots figcaption{color:#93a9c4;font-size:14px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:30px}
+.card{background:#10294a;border:1px solid #1e3a5f;border-radius:18px;padding:24px}
+.card h2{margin:0 0 10px;font-size:23px}
+.card p{color:#b9c9dc;line-height:1.6;margin:0 0 10px}
+.btn{display:inline-block;background:#2dd4bf;color:#06281f;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px;font-size:17px;margin:6px 6px 6px 0}
+.btn.alt{background:#1e3a5f;color:#eef4fb}
+.btn.soon{background:transparent;border:2px dashed #3d5a80;color:#93a9c4;cursor:default}
+.qr{text-align:center}.qr img{width:190px;background:#fff;padding:10px;border-radius:16px}
+.mut{color:#93a9c4;font-size:14px;line-height:1.55}
+#deviceNote{font-weight:700;color:#2dd4bf}
+footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1.7}
+</style>
+</head>
+<body>
+<header><div class="logo">Drive<span>.</span></div><div class="mut">cullenbond.com/drive</div></header>
 <main>
-<section class="hero"><h1>I want to get from here to here.</h1>
-<p>Post a trip in the app. Manage it, navigate, and message in the app. Money lives here on the web: add balance, hold a deposit only when a driver confirms, and pay on arrival.</p></section>
-
-<div class="grid">
-<section class="card"><h2>🚗 Trip quote</h2>
-<label>From</label><input id="from" value="San Diego, CA"><label>To</label><input id="to" value="San Francisco, CA">
-<label>Route miles (OSRM/OpenStreetMap)</label><input id="miles" type="number" value="502">
-<label>Your bid: <b id="rateLab">$1.00/mi</b> <span class="mut">(suggested $0.85, or $1.25 with bags; trips over 30 min often need ~$2)</span></label>
-<input id="rate" type="range" min="0.75" max="5" step="0.05" value="1">
-<label>Bags</label><select id="bags"><option>Backpack</option><option>Duffel</option><option>Carry-on</option><option>Large suitcase</option></select>
-<div class="row"><span>Trip total</span><b id="total"></b></div>
-<div class="row"><span>App fee ($0.10/mi)</span><span id="fee"></span></div>
-<div class="row"><span>Driver receives</span><b id="driver"></b></div>
-<p class="mut">Deposit = trip total, held from your Drive balance only after a driver confirms. Half can release en route for gas; the rest on arrival, even if late.</p>
+<section class="hero">
+<h1>Drive smarter,<br>not harder.</h1>
+<p>Most maps send you the fastest way and burn your fuel doing it. Drive shows you five routes with the real cost of each — miles, honest time, and gallons — so the slower, cheaper route is yours to pick. Then it keeps score of what you saved.</p>
 </section>
-
-<section class="card"><h2>👛 Drive balance</h2>
-<div class="big" id="bal">$0.00</div><p class="mut">Your credit, shown per-user. Behind the scenes funds sit in one company account with a ledger per person — refunds back to balance are instant, no 3-day card wait or chargeback scramble.</p>
-<label>Add amount</label><input id="amt" type="number" value="502">
-<div class="seg"><button id="ach" class="on" onclick="pay('ach')">🏦 ACH bank<br><small>Free · 1–3 days</small></button>
-<button id="debit" onclick="pay('debit')">💳 Debit card<br><small>Fee shown below</small></button></div>
-<div class="row"><span>Processing fee</span><b id="proc">$0.00</b></div>
-<div class="row"><span>Balance after top-up</span><b id="after"></b></div>
-<button onclick="topup()">Add to balance (mock)</button>
-<p class="mut">Bank/card details go into hosted fields over HTTPS straight to the processor — Drive never sees or stores them.</p>
-<div id="ledger" class="mut"></div></section>
-
-<section class="card"><h2>✉️ Sign in — no password</h2>
-<label>Email</label><input id="email" placeholder="you@example.com">
-<button onclick="otp()">Email me a one-time code</button>
-<div id="otpBox" style="display:none"><label>Code (demo code shown for mock)</label><input id="code" placeholder="6-digit code">
-<button class="ghost" onclick="verify()">Verify</button> <span id="otpMsg"></span></div>
-<p class="mut">The app hands off to Safari for this step, then back to your trip. Same code flow for deposit/payment details.</p></section>
-
-<section class="card"><h2>📍 Drivers near you</h2>
-<label class="switch"><input type="checkbox" id="nodrv" onchange="drivers()"> Simulate: no drivers in area</label>
-<div id="drvOk"><p class="ok">✓ Driver available — deposit hold can be placed when they confirm.</p>
-<button id="holdBtn" onclick="hold()">Hold deposit from balance (mock)</button><p id="holdMsg" class="mut"></p></div>
-<div id="drvNo" class="warn" style="display:none"><b>No drivers in your area yet.</b><p class="mut">We won't take your deposit. Join the waitlist and we'll ping you when a driver is near — no money tied up, no refunds to chase.</p>
-<button onclick="this.textContent='✓ On waitlist — we will ping you'">Ping me when a driver is near</button></div></section>
-
-<section class="card"><h2>🔗 Share &amp; compare</h2>
-<p class="mut">Share sends the trip in the link/QR. A friend opens it, their My Garage car plugs in its MPG, and you compare side by side. No app yet? The link sends them to get it, then opens this trip.</p>
-<canvas id="qr" width="168" height="168"></canvas>
-<p class="mut" id="shareLink"></p><button class="ghost" onclick="copyLink()">Copy share link</button> <span id="copyMsg"></span>
-<table><tr><th>Vehicle</th><th>MPG</th><th>Fuel for trip*</th></tr>
-<tr><td>Your Sprinter van</td><td>22</td><td id="fuelA"></td></tr>
-<tr><td>Friend's Prius</td><td>50.8</td><td id="fuelB"></td></tr></table>
-<p class="mut">*At $4.50/gal, estimate only.</p></section>
-
-<section class="card"><h2>💸 Why payments are web-only</h2>
-<table><tr><th>Method</th><th>Cost</th><th>Notes</th></tr>
-<tr><td>ACH top-up</td><td>Free to you</td><td>Cheapest; balance model absorbs the wait</td></tr>
-<tr><td>Debit card</td><td>~2.9% + 30¢</td><td>Instant; fee shown before you pay</td></tr>
-<tr><td>App-store IAP</td><td>15–30%</td><td>Avoided: rides are managed in-app, paid on web</td></tr>
-<tr><td>Crypto</td><td>Network fee</td><td>Optional later; price swings + wallets</td></tr></table>
-<p class="mut">App = post, accept, navigate, trailing GPS, meet pin, ratings. Web = balance, deposits, payouts. Drivers are identity-verified before driving; initially the only driver is Cullen.</p></section>
-</div></main>
-<footer>Drive mock for cullenbond.com/drive · Estimates only, driver responsible for safe/legal driving · Personal insurance may not cover paid rides — insurance + lawyer-reviewed terms required before real trips · Map data © OpenStreetMap contributors</footer>
+<div class="shots">
+<figure><img src="img/routes.jpg" alt="Five numbered routes on the map with cost each"><figcaption>Five routes, priced in fuel</figcaption></figure>
+<figure><img src="img/driving.jpg" alt="Turn-by-turn driving view with map"><figcaption>Turn-by-turn, map always up</figcaption></figure>
+<figure><img src="img/savings.jpg" alt="Savings dashboard with awards"><figcaption>Your savings, counted</figcaption></figure>
+<figure><img src="img/ride.jpg" alt="Travel club routes"><figcaption>The travel club</figcaption></figure>
+<figure><img src="img/register.jpg" alt="Join the waitlist"><figcaption>Join the waitlist</figcaption></figure>
+</div>
+<div class="grid">
+<section class="card" id="download">
+<h2>📱 Get the app</h2>
+<p id="deviceNote">Free while we're in early access.</p>
+<p>Drive is in early access through <b>Expo Go</b>, the free app that runs it on your phone. Install Expo Go, then open Drive:</p>
+<div>
+<a class="btn" id="btnExpo" href="exp://u.expo.dev/152cc931-1bea-4f3f-956c-9329016add2d?channel-name=main">▶ Open Drive in Expo Go</a>
+<a class="btn alt" href="https://expo.dev/go">Get Expo Go (free)</a>
+</div>
+<p style="margin-top:14px"><span class="btn soon">App Store — coming soon</span>
+<span class="btn soon">Google Play — coming soon</span></p>
+<p class="mut">No sideloading, no "untrusted developer" warnings — Expo Go now, the real stores next.</p>
+</section>
+<section class="card qr">
+<h2>On a computer?</h2>
+<img src="img/qr.png" alt="QR code to open Drive in Expo Go">
+<p class="mut">Point your phone camera at this code.<br>It opens Drive in Expo Go.</p>
+</section>
+<section class="card">
+<h2>🚌 The travel club</h2>
+<p>Skip the airport. Talk to your driver. Drive runs a private travel club — a party bus between <b>San Diego</b>, <b>San Francisco</b>, and <b>Las Vegas</b>, four seats at a time, dates set when the club fills.</p>
+<p>It's not rideshare. It's friend-share: you join the waitlist in the app, tell us how often you'd go, and when your loop opens we email you first. Members reserve with a deposit — <b>deposit details are sent by email</b>, no card needed.</p>
+<p class="mut">Whichever waitlist fills first becomes the loop we run.</p>
+</section>
+<section class="card">
+<h2>⛽ Why it saves</h2>
+<p>Google optimizes for minutes. Drive optimizes for gallons. A route that takes ten minutes longer can burn noticeably less — pick it every day and the dashboard adds it up: this month, this year, lifetime.</p>
+<p>Share your savings, earn awards, and see where you stand among the top savers. Fuel is expensive in California. Drive smarter.</p>
+</section>
+</div>
+</main>
+<footer>Drive — early access · Made in San Diego<br>Routes &amp; times are estimates. Club dates announced to the waitlist by email.</footer>
 <script>
-let balance=0,method='ach',demoCode='';
-const $=id=>document.getElementById(id),money=n=>'$'+n.toFixed(2);
-function quote(){const mi=+$('miles').value||0,r=+$('rate').value;$('rateLab').textContent=money(r)+'/mi';
-$('total').textContent=money(mi*r);$('fee').textContent=money(mi*.10);$('driver').textContent=money(mi*r-mi*.10);
-$('fuelA').textContent=money(mi/22*4.5);$('fuelB').textContent=money(mi/50.8*4.5);
-$('shareLink').textContent='cullenbond.com/drive?from='+encodeURIComponent($('from').value)+'&to='+encodeURIComponent($('to').value)+'&mi='+mi+'&rate='+r;drawQR()}
-function pay(m){method=m;$('ach').classList.toggle('on',m=='ach');$('debit').classList.toggle('on',m=='debit');calc()}
-function calc(){const a=+$('amt').value||0,f=method=='ach'?0:a*.029+.30;$('proc').textContent=money(f);$('after').textContent=money(balance+a)}
-function topup(){const a=+$('amt').value||0;balance+=a;$('bal').textContent=money(balance);
-$('ledger').innerHTML+='<div class="row"><span>'+(method=='ach'?'ACH':'Debit')+' top-up</span><b>+'+money(a)+'</b></div>';calc()}
-function otp(){demoCode=String(Math.floor(100000+Math.random()*900000));$('otpBox').style.display='block';
-$('otpMsg').textContent='Demo code: '+demoCode}
-function verify(){$('otpMsg').innerHTML=$('code').value==demoCode?'<span class="ok">✓ Signed in</span>':'Code does not match'}
-function drivers(){const no=$('nodrv').checked;$('drvOk').style.display=no?'none':'block';$('drvNo').style.display=no?'block':'none'}
-function hold(){const t=parseFloat($('total').textContent.slice(1));
-$('holdMsg').textContent=balance>=t?'✓ '+money(t)+' held from balance. Released en route / on arrival.':'Balance too low — top up '+money(t-balance)+' first.'}
-function copyLink(){navigator.clipboard&&navigator.clipboard.writeText('https://'+$('shareLink').textContent);$('copyMsg').textContent='Copied'}
-function drawQR(){const c=$('qr').getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,168,168);c.fillStyle='#102a43';
-let s=$('shareLink').textContent;for(let y=0;y<21;y++)for(let x=0;x<21;x++){let h=(s.charCodeAt((x*y+x)%s.length)*31+x*17+y*13)%7;if(h<3)c.fillRect(x*8,y*8,8,8)}
-[[0,0],[14,0],[0,14]].forEach(([x,y])=>{c.fillRect(x*8,y*8,56,56);c.fillStyle='#fff';c.fillRect(x*8+8,y*8+8,40,40);c.fillStyle='#102a43';c.fillRect(x*8+16,y*8+16,24,24)})}
-['miles','rate','from','to'].forEach(id=>$(id).addEventListener('input',quote));$('amt').addEventListener('input',calc);
-const q=new URLSearchParams(location.search);if(q.get('mi'))$('miles').value=q.get('mi');if(q.get('rate'))$('rate').value=q.get('rate');
-quote();calc();
-</script></body></html>
+(function(){
+  var ua = navigator.userAgent || '';
+  var note = document.getElementById('deviceNote');
+  var btn = document.getElementById('btnExpo');
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    note.textContent = "You're on iOS — tap below to open Drive.";
+    btn.textContent = '▶ Open Drive on iOS (Expo Go)';
+  } else if (/Android/i.test(ua)) {
+    note.textContent = "You're on Android — tap below to open Drive.";
+    btn.textContent = '▶ Open Drive on Android (Expo Go)';
+  } else if (/Macintosh/i.test(ua)) {
+    note.textContent = "You're on a Mac — scan the QR code with your phone.";
+  } else {
+    note.textContent = 'Scan the QR code with your phone, or open Drive below.';
+  }
+})();
+</script>
+</body>
+</html>
