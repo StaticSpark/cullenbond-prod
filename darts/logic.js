@@ -435,6 +435,52 @@
 
   // ---- room codes -----------------------------------------------------
 
+  // ---------------------------------------------------------------------------
+  // Slingshot throw: pull back (drag down) to charge power, release to throw.
+  // Power 0..1. Weak pulls drop low; the sweet zone (0.45-0.78) is steadiest;
+  // overpulling grows wobble fast. Steer is a logic-x offset from pulling
+  // sideways (pull left -> dart goes right, like a real slingshot).
+  // ---------------------------------------------------------------------------
+
+  const SLING = { minPower: 0.08, sweetLow: 0.45, sweetHigh: 0.78, maxDragPx: 220 };
+
+  function pullPower(dragDownPx, maxDragPx) {
+    const max = Number.isFinite(maxDragPx) && maxDragPx > 0 ? maxDragPx : SLING.maxDragPx;
+    const d = Number.isFinite(dragDownPx) ? dragDownPx : 0;
+    return Math.max(0, Math.min(1, d / max));
+  }
+
+  function slingSigma(power) {
+    const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
+    let sigma = 0.012 + 0.1 * Math.pow(p, 2.5);
+    if (p >= SLING.sweetLow && p <= SLING.sweetHigh) sigma *= 0.7;
+    return sigma;
+  }
+
+  function slingDrop(power) {
+    const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
+    if (p < 0.35) return (0.35 - p) * 1.1; // weak: falls low
+    if (p > 0.9) return -(p - 0.9) * 0.5; // overpowered: sails high
+    return 0;
+  }
+
+  function slingZone(power) {
+    const p = Number.isFinite(power) ? power : 0;
+    if (p < SLING.minPower) return 'tap';
+    if (p < SLING.sweetLow) return 'weak';
+    if (p <= SLING.sweetHigh) return 'sweet';
+    return 'wild';
+  }
+
+  // Landing point for a slingshot release at an aim point.
+  function slingLanding(aim, power, steer, rng) {
+    const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
+    const sigma = slingSigma(p);
+    const x = aim.x + (Number.isFinite(steer) ? steer : 0) + gaussian(rng) * sigma;
+    const y = aim.y - slingDrop(p) + gaussian(rng) * sigma;
+    return { x, y, ...scoreAt(x, y), power: p, sigma };
+  }
+
   function genRoomCode(rand) {
     const r = typeof rand === 'function' ? rand : Math.random;
     let code = '';
@@ -571,6 +617,12 @@
     throwDart,
     nextLeg,
     gaussian,
+    SLING,
+    pullPower,
+    slingSigma,
+    slingDrop,
+    slingZone,
+    slingLanding,
     botAim,
     botThrow,
     botTakeTurn,

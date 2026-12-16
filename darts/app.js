@@ -1,4 +1,4 @@
-// Darts web: canvas board, aim + hold-to-steady throw, bots, mock pot.
+// Darts web: canvas board, slingshot pull-back throw, bots, camera wall mode.
 // All rules live in logic.js (window.DartsLogic); this file is DOM +
 // canvas + localStorage only. ?demo=1 seeds a mid-game for screenshots
 // and never touches saved state; a plain load starts clean or saved.
@@ -29,10 +29,6 @@
       bust: false,
       checkout: false,
     };
-    // One settled $1 pot (You won), then a live $5 pot.
-    s = L.startPot(s, 1);
-    s = L.pickWinner(s, s.players[0].id);
-    s = L.startPot(s, 5);
     return s;
   }
   function loadState() {
@@ -60,18 +56,17 @@
 
   // Aim point in logic coords; default is the T20 bed.
   var aim = L.pointFor(20, 3);
-  var holding = false;
-  var holdStart = 0;
-  var holdRaf = 0;
-  var IDLE_SIGMA = 0.09;
-  var MIN_SIGMA = 0.012;
-  function currentSigma() {
-    if (!holding) return IDLE_SIGMA;
-    var t = (performance.now() - holdStart) / 1000;
-    return Math.max(MIN_SIGMA, IDLE_SIGMA * Math.exp(-t / 0.45));
+  var pull = isDemo ? { dx: -24, dy: 205, power: L.pullPower(205, 330) } : null;
+  var flying = null;
+  var wallOn = false;
+  var wallStream = null;
+  function currentSigma() { return L.slingSigma(pull ? pull.power : 0.55); }
+  function zoneColor() {
+    var z = L.slingZone(pull ? pull.power : 0);
+    return z === 'sweet' ? '#4ade80' : z === 'wild' ? '#e07a5f' : '#f2c14e';
   }
   function canThrow() {
-    return state.phase === 'playing' &&
+    return state.phase === 'playing' && !flying &&
       L.currentPlayer(state) && L.currentPlayer(state).type === 'human';
   }
 
@@ -137,8 +132,8 @@
   }
   function drawBoard() {
     ctx.clearRect(0, 0, SIZE, SIZE);
-    // surround
-    circle(1.19, '#151515');
+    if (wallOn) ctx.globalAlpha = 0.94;
+    if (!wallOn) circle(1.19, '#151515');
     var R = L.RADII;
     L.SEGMENTS.forEach(function (segment, i) {
       var deg = i * 18;
@@ -164,23 +159,95 @@
     var showingLast = state.turnDarts.length === 0 && state.lastTurn;
     var darts = showingLast ? state.lastTurn.darts : state.turnDarts;
     darts.forEach(function (d) { drawDart(d, !!showingLast); });
-    // aim + wobble circle
+    // aim + wobble circle (grows with pull), bands, flying dart, meter
     if (state.phase === 'playing') {
       var sigma = currentSigma();
+      var jx = pull ? Math.sin(performance.now() / 85) * sigma * SCALE : 0;
+      var jy = pull ? Math.cos(performance.now() / 110) * sigma * SCALE : 0;
       ctx.beginPath();
-      ctx.arc(px(aim.x), py(aim.y), Math.max(6, sigma * 2 * SCALE), 0, Math.PI * 2);
-      ctx.strokeStyle = holding ? '#f2c14e' : 'rgba(244,241,230,0.65)';
-      ctx.lineWidth = holding ? 4 : 2.5;
+      ctx.arc(px(aim.x) + jx, py(aim.y) + jy, Math.max(6, sigma * 2 * SCALE), 0, Math.PI * 2);
+      ctx.strokeStyle = pull ? zoneColor() : 'rgba(244,241,230,0.65)';
+      ctx.lineWidth = pull ? 4 : 2.5;
       ctx.stroke();
       ctx.strokeStyle = '#f2c14e';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(px(aim.x) - 14, py(aim.y));
-      ctx.lineTo(px(aim.x) + 14, py(aim.y));
-      ctx.moveTo(px(aim.x), py(aim.y) - 14);
-      ctx.lineTo(px(aim.x), py(aim.y) + 14);
+      ctx.moveTo(px(aim.x) + jx - 14, py(aim.y) + jy);
+      ctx.lineTo(px(aim.x) + jx + 14, py(aim.y) + jy);
+      ctx.moveTo(px(aim.x) + jx, py(aim.y) + jy - 14);
+      ctx.lineTo(px(aim.x) + jx, py(aim.y) + jy + 14);
       ctx.stroke();
     }
+    if (pull) {
+      var pullX = px(aim.x) + pull.dx;
+      var pullY = Math.min(SIZE - 14, py(aim.y) + pull.dy);
+      ctx.strokeStyle = '#f2c14e';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(C - 108, SIZE - 20); ctx.lineTo(pullX, pullY);
+      ctx.moveTo(C + 108, SIZE - 20); ctx.lineTo(pullX, pullY);
+      ctx.stroke();
+      drawDartPx(pullX, pullY, 1.25, -90 + Math.max(-35, Math.min(35, pull.dx / 4)));
+    }
+    if (flying) drawDartPx(flying.x, flying.y, flying.scale, -18);
+    ctx.globalAlpha = 1;
+    var fill = el('meter-fill');
+    if (fill) {
+      fill.style.width = ((pull ? pull.power : 0) * 100) + '%';
+      fill.style.background = zoneColor();
+    }
+    var sweet = el('meter-sweet');
+    if (sweet) {
+      sweet.style.left = (L.SLING.sweetLow * 100) + '%';
+      sweet.style.width = ((L.SLING.sweetHigh - L.SLING.sweetLow) * 100) + '%';
+    }
+    var line = el('aim-line');
+    if (line) {
+      var z = pull ? L.slingZone(pull.power) : null;
+      line.textContent = !pull ? 'Pull back on the board, release to throw.'
+        : z === 'tap' ? 'Pull back…'
+        : z === 'weak' ? 'Weak — it will drop low'
+        : z === 'sweet' ? 'Sweet spot — release!'
+        : 'Too hard — wobbling wild!';
+      line.style.color = pull ? zoneColor() : '';
+    }
+  }
+  function drawDartPx(x, y, scale, angleDeg) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angleDeg * Math.PI / 180);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#ddd';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(52, 0); ctx.stroke();
+    ctx.fillStyle = '#c1272d';
+    ctx.beginPath(); ctx.moveTo(44, 0); ctx.lineTo(66, -13); ctx.lineTo(66, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(44, 0); ctx.lineTo(66, 13); ctx.lineTo(66, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.restore();
+  }
+  function flyTo(landX, landY, fromX, fromY, done) {
+    var toX = px(landX);
+    var toY = py(landY);
+    var startedAt = performance.now();
+    var DURATION = 420;
+    function frame(now) {
+      var t = Math.min(1, (now - startedAt) / DURATION);
+      var e = 1 - Math.pow(1 - t, 2);
+      flying = {
+        x: fromX + (toX - fromX) * e,
+        y: fromY + (toY - fromY) * e - Math.sin(Math.PI * t) * 60,
+        scale: 2.4 - 1.4 * e,
+      };
+      drawBoard();
+      if (t < 1) window.requestAnimationFrame(frame);
+      else { flying = null; done(); }
+    }
+    window.requestAnimationFrame(frame);
   }
 
   // ---------- render ----------
@@ -248,16 +315,8 @@
         : '<div class="dart-chip empty">·</div>';
     }
     el('turn-darts').innerHTML = html;
-    el('throw').disabled = !canThrow();
 
-    // players / scores / mock balances
-    var money = {};
-    L.balances(state).forEach(function (b) { money[b.id] = b; });
     el('players').innerHTML = state.players.map(function (p, i) {
-      var m = money[p.id];
-      var bal = m.balance < 5
-        ? '<span class="low">$' + m.balance + ' mock</span>'
-        : '<b>$' + m.balance + ' mock</b>';
       var legs = '';
       for (var k = 0; k < state.legsToWin; k += 1) {
         legs += k < state.legsWon[p.id] ? '●' : '○';
@@ -267,8 +326,6 @@
         '<div class="player-name">' + esc(p.name) + (p.type === 'bot' ? ' 🤖' : '') + '</div>' +
         '<div class="player-remaining">' + state.remaining[p.id] + '</div>' +
         '<div class="player-legs">' + legs + '</div>' +
-        '<p class="player-money">' + bal + ' · net ' + L.formatMoney(m.net) + '</p>' +
-        '<button type="button" class="ghost small topup" data-topup="' + p.id + '">+$20 mock top-up</button>' +
         '</div>';
     }).join('');
 
@@ -281,27 +338,6 @@
     el('room-code').hidden = !state.roomCode;
     el('room-code').textContent = state.roomCode || '';
 
-    // pot
-    var pot = state.pot;
-    el('pot-start').hidden = !!pot;
-    el('pot-active').hidden = !pot;
-    if (pot) {
-      var potTotal = L.potTotal(pot);
-      el('pot-total').textContent = '$' + potTotal + ' pot';
-      el('pot-sub').textContent = '$' + pot.stake + ' each · ' + pot.inIds.length + ' in';
-      el('pot-toggles').innerHTML = state.players.map(function (p) {
-        var isIn = pot.inIds.indexOf(p.id) !== -1;
-        return '<button type="button" class="' + (isIn ? 'gold' : 'out') + '" data-toggle="' +
-          p.id + '">' + esc(p.name) + ' · ' + (isIn ? 'IN' : 'OUT') + '</button>';
-      }).join('');
-      var enough = pot.inIds.length >= 2;
-      el('winner-label').textContent = enough ? 'Winner takes $' + potTotal : 'Need 2+ in to settle';
-      el('pot-winners').innerHTML = enough ? state.players.filter(function (p) {
-        return pot.inIds.indexOf(p.id) !== -1;
-      }).map(function (p) {
-        return '<button type="button" data-winner="' + p.id + '">' + esc(p.name) + ' won</button>';
-      }).join('') : '';
-    }
   }
   function syncPicker(id, attr, value) {
     var buttons = el(id).querySelectorAll('button');
@@ -335,67 +371,118 @@
     if (!cur || cur.type !== 'bot') return;
     botTimer = window.setTimeout(function () {
       if (state.phase !== 'playing' || L.currentPlayer(state).type !== 'bot') return;
-      aim = L.botAim(state); // show where the bot is aiming
+      aim = L.botAim(state);
       drawBoard();
       botTimer = window.setTimeout(function () {
         if (state.phase !== 'playing' || L.currentPlayer(state).type !== 'bot') return;
-        update(L.botThrow(state, Math.random));
+        var landX = aim.x + L.gaussian(Math.random) * L.BOT_SPREAD;
+        var landY = aim.y + L.gaussian(Math.random) * L.BOT_SPREAD;
+        flyTo(landX, landY, C, SIZE - 10, function () {
+          if (state.phase === 'playing' && L.currentPlayer(state).type === 'bot') {
+            update(L.throwDart(state, landX, landY));
+          }
+        });
       }, 450);
     }, 650);
   }
 
-  // ---------- aiming + throwing ----------
-  function aimFromEvent(e) {
+  // ---------- aiming + slingshot throwing ----------
+  function canvasPoint(e) {
     var rect = canvas.getBoundingClientRect();
-    var x = ((e.clientX - rect.left) / rect.width * SIZE - C) / SCALE;
-    var y = (C - (e.clientY - rect.top) / rect.height * SIZE) / SCALE;
+    return {
+      x: (e.clientX - rect.left) / rect.width * SIZE,
+      y: (e.clientY - rect.top) / rect.height * SIZE,
+    };
+  }
+  function aimFromPoint(pt) {
+    var x = (pt.x - C) / SCALE;
+    var y = (C - pt.y) / SCALE;
     var r = Math.hypot(x, y);
     if (r > 1.15) { x = x / r * 1.15; y = y / r * 1.15; }
     aim = { x: x, y: y };
-    drawBoard();
   }
-  var aiming = false;
+  var pullStart = null;
+  var pullRaf = 0;
+  function pullLoop() {
+    if (!pull) return;
+    drawBoard();
+    pullRaf = window.requestAnimationFrame(pullLoop);
+  }
   canvas.addEventListener('pointerdown', function (e) {
-    aiming = true;
-    canvas.setPointerCapture(e.pointerId);
-    aimFromEvent(e);
-  });
-  canvas.addEventListener('pointermove', function (e) {
-    if (aiming) aimFromEvent(e);
-  });
-  canvas.addEventListener('pointerup', function () { aiming = false; });
-  canvas.addEventListener('pointercancel', function () { aiming = false; });
-
-  var throwBtn = el('throw');
-  function holdLoop() {
-    if (!holding) return;
-    drawBoard();
-    holdRaf = window.requestAnimationFrame(holdLoop);
-  }
-  throwBtn.addEventListener('pointerdown', function (e) {
     if (!canThrow()) return;
     e.preventDefault();
-    throwBtn.setPointerCapture(e.pointerId);
-    holding = true;
-    holdStart = performance.now();
-    holdLoop();
+    canvas.setPointerCapture(e.pointerId);
+    pullStart = canvasPoint(e);
+    aimFromPoint(pullStart);
+    pull = { dx: 0, dy: 0, power: 0 };
+    pullLoop();
   });
-  throwBtn.addEventListener('pointerup', function () {
-    if (!holding) return;
-    var sigma = currentSigma();
-    holding = false;
-    window.cancelAnimationFrame(holdRaf);
-    if (!canThrow()) { drawBoard(); return; }
-    update(L.throwDart(state,
-      aim.x + L.gaussian(Math.random) * sigma,
-      aim.y + L.gaussian(Math.random) * sigma));
-  });
-  throwBtn.addEventListener('pointercancel', function () {
-    holding = false;
-    window.cancelAnimationFrame(holdRaf);
+  canvas.addEventListener('pointermove', function (e) {
+    if (!pullStart || !pull) return;
+    var pt = canvasPoint(e);
+    pull.dx = pt.x - pullStart.x;
+    pull.dy = Math.max(0, pt.y - pullStart.y);
+    pull.power = L.pullPower(pull.dy, 330);
     drawBoard();
   });
-  throwBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function releasePull() {
+    if (!pullStart) return;
+    pullStart = null;
+    window.cancelAnimationFrame(pullRaf);
+    var p = pull;
+    pull = null;
+    if (!p || p.power < L.SLING.minPower || !canThrow()) { drawBoard(); return; }
+    var steer = Math.max(-0.2, Math.min(0.2, (-p.dx / SCALE) * 0.35));
+    var dart = L.slingLanding(aim, p.power, steer, Math.random);
+    var fromX = px(aim.x) + p.dx;
+    var fromY = Math.min(SIZE - 14, py(aim.y) + p.dy);
+    flyTo(dart.x, dart.y, fromX, fromY, function () {
+      update(L.throwDart(state, dart.x, dart.y));
+    });
+  }
+  canvas.addEventListener('pointerup', releasePull);
+  canvas.addEventListener('pointercancel', function () {
+    pullStart = null;
+    pull = null;
+    window.cancelAnimationFrame(pullRaf);
+    drawBoard();
+  });
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---------- wall mode (camera overlay, not anchored AR) ----------
+  el('wall-btn').addEventListener('click', function () {
+    var video = el('wall-video');
+    if (wallOn) {
+      wallOn = false;
+      if (wallStream) wallStream.getTracks().forEach(function (t) { t.stop(); });
+      wallStream = null;
+      video.hidden = true;
+      el('wall-note').hidden = true;
+      el('wall-btn').textContent = '📷 Wall mode (camera)';
+      drawBoard();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      el('wall-note').hidden = false;
+      el('wall-note').textContent = 'Camera not available in this browser.';
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then(function (stream) {
+        wallStream = stream;
+        wallOn = true;
+        video.srcObject = stream;
+        video.hidden = false;
+        video.play();
+        el('wall-note').hidden = false;
+        el('wall-btn').textContent = '📷 Wall mode on — tap to turn off';
+        drawBoard();
+      })
+      .catch(function () {
+        el('wall-note').hidden = false;
+        el('wall-note').textContent = 'Camera permission denied — wall mode needs the camera.';
+      });
+  });
 
   // ---------- setup / match controls ----------
   function readSetupNames() {
@@ -466,37 +553,20 @@
   // ---------- room (honest: no sync yet) ----------
   el('create-room').addEventListener('click', function () {
     state.roomCode = L.genRoomCode(Math.random);
-    el('room-note').textContent = 'Sync coming — host screen keeps score tonight.';
+    el('room-note').textContent = 'Friend scans the QR or opens the link to join. Live score sync is in the phone app.';
     save();
     render();
   });
   el('join-room').addEventListener('click', function () {
     var code = L.normalizeRoomCode(el('join-code').value);
     if (!code) {
-      el('room-note').textContent = 'Enter the 4-letter code. Sync coming — host screen keeps score tonight.';
+      el('room-note').textContent = 'Enter the 4-letter code. Friend scans the QR or opens the link to join. Live score sync is in the phone app.';
       return;
     }
     state.roomCode = code;
-    el('room-note').textContent = 'Sync coming — host screen keeps score tonight.';
+    el('room-note').textContent = 'Friend scans the QR or opens the link to join. Live score sync is in the phone app.';
     save();
     render();
-  });
-
-  // ---------- pot / top-ups ----------
-  el('pot-1').addEventListener('click', function () { update(L.startPot(state, 1)); });
-  el('pot-5').addEventListener('click', function () { update(L.startPot(state, 5)); });
-  el('pot-cancel').addEventListener('click', function () { update(L.cancelPot(state)); });
-  el('pot-toggles').addEventListener('click', function (e) {
-    var id = e.target.getAttribute && e.target.getAttribute('data-toggle');
-    if (id) update(L.togglePotPlayer(state, id));
-  });
-  el('pot-winners').addEventListener('click', function (e) {
-    var id = e.target.getAttribute && e.target.getAttribute('data-winner');
-    if (id) update(L.pickWinner(state, id));
-  });
-  el('players').addEventListener('click', function (e) {
-    var id = e.target.getAttribute && e.target.getAttribute('data-topup');
-    if (id) update(L.topUp(state, id));
   });
 
   // ---------- QR: show expo-qr.png when it exists, else placeholder ----------
@@ -509,6 +579,38 @@
   }
   qr.addEventListener('load', qrLoaded);
   if (qr.complete) qrLoaded();
+
+  // tutorial on first visit
+  try {
+    if (!isDemo && !window.localStorage.getItem('darts-tutorial-seen')) {
+      el('tutorial').hidden = false;
+    }
+  } catch (e) {}
+  el('tutorial-ok').addEventListener('click', function () {
+    el('tutorial').hidden = true;
+    try { window.localStorage.setItem('darts-tutorial-seen', '1'); } catch (e) {}
+  });
+  // room link prefill: ?room=CODE
+  var roomParam = /[?&]room=([A-Za-z]{4})/.exec(window.location.search);
+  if (roomParam) el('join-code').value = roomParam[1].toUpperCase();
+  function showRoomQr() {
+    var qr = el('room-qr');
+    var share = el('share-room');
+    if (!state.roomCode) { qr.hidden = true; share.hidden = true; return; }
+    var link = window.location.origin + window.location.pathname + '?room=' + state.roomCode;
+    qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=' + encodeURIComponent(link);
+    qr.hidden = false;
+    share.hidden = false;
+    share.onclick = function () {
+      if (navigator.share) navigator.share({ title: 'Darts room ' + state.roomCode, url: link });
+      else if (navigator.clipboard) {
+        navigator.clipboard.writeText(link);
+        el('room-note').textContent = 'Join link copied — send it to your friend.';
+      }
+    };
+  }
+  var renderOrig = render;
+  render = function () { renderOrig(); showRoomQr(); };
 
   renderSetup();
   render();

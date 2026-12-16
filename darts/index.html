@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Darts — 501 vs bots or the table</title>
-<meta name="description" content="Play 501/301 darts, solo vs bots or pass-and-play. Mock money. No real money moves.">
+<meta name="description" content="Play 501/301 darts: pull back like a slingshot and release. Solo vs bots or pass-and-play, with a camera wall mode.">
 <style>
   :root{--felt:#123524;--felt-dark:#0b2418;--card:#1a4630;--card-edge:#2a5f42;--ink:#f4f1e6;--muted:#b9c9bc;--gold:#f2c14e;--gold-ink:#3a2a05;--chip:#f4f1e6;--chip-ink:#1c1c1c;--danger:#e07a5f}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -30,7 +30,13 @@
   .picker{display:flex;gap:10px;margin:10px 0}.picker button{flex:1}
   #legs-picker button{font-size:16px;padding:12px 6px}
   /* Board */
-  #board-wrap{text-align:center}
+  #board-wrap{text-align:center;position:relative}
+  #wall-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:18px}
+  #board{position:relative}
+  #meter{position:relative;height:22px;border-radius:11px;background:#0b2418;overflow:hidden;margin:10px 0 4px}
+  #meter-sweet{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.35)}
+  #meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:#f2c14e}
+  #wall-btn{width:100%;margin-top:10px}
   #board{width:min(92vw,520px);height:auto;touch-action:none;cursor:crosshair}
   #banner{text-align:center;font-size:24px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:14px;margin:12px 0}
   #banner.bust{background:var(--danger);color:#2a0f08}
@@ -69,21 +75,42 @@
   #expo-qr{width:220px;height:220px;max-width:80vw;border-radius:14px;background:#fff;padding:10px}
   #qr-placeholder{border:2px dashed var(--card-edge);border-radius:14px;color:var(--muted);padding:44px 16px;font-size:16px;text-align:center}
   footer{text-align:center;color:var(--muted);font-size:14px;margin-top:8px}
+  #tutorial{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+  #tutorial[hidden]{display:none}
+  .tutorial-card{background:#1d7a3a;border-radius:22px;padding:22px;max-width:430px;width:100%}
+  .tutorial-card h2{color:#fff;font-size:26px;text-transform:none;letter-spacing:0;text-align:center}
+  .tutorial-card p{color:#eaffea;font-size:18px;line-height:1.45}
+  #tutorial-ok{width:100%}
+  details section{margin-top:12px}
+  summary{cursor:pointer;font-weight:800;font-size:18px;padding:12px 4px;color:var(--muted)}
+  #room-qr{display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px}
 </style>
 </head>
 <body>
 <main>
+  <div id="tutorial" hidden>
+    <div class="tutorial-card">
+      <h2>🏹 How to throw</h2>
+      <p>1. Touch the board where you want to hit.</p>
+      <p>2. Pull back like a slingshot — green zone on the meter is the sweet spot. Weak drops low, too hard wobbles wild.</p>
+      <p>3. Release. The dart flies and sticks. Score counts itself.</p>
+      <p>📷 Wall mode puts the board on your camera. 👥 Create a room and a friend scans the QR to join.</p>
+      <button id="tutorial-ok" class="gold" type="button">Got it — play</button>
+    </div>
+  </div>
   <h1>D<span class="pip">◎</span>RTS</h1>
   <p id="tagline">501 · double out · first to 2 legs</p>
 
   <section id="game">
-    <div id="board-wrap"><canvas id="board" width="720" height="720" aria-label="Dartboard. Drag to aim."></canvas></div>
+    <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Touch to aim, pull back, release to throw."></canvas></div>
     <div id="banner" hidden></div>
     <p id="turn-line"></p>
     <p id="checkout-line"></p>
     <div id="turn-darts"></div>
-    <button id="throw" class="gold" type="button">THROW</button>
-    <p id="aim-line">Aim, hold to steady, release.</p>
+    <div id="meter"><div id="meter-sweet"></div><div id="meter-fill"></div></div>
+    <p id="aim-line">Pull back on the board, release to throw.</p>
+    <button id="wall-btn" class="ghost" type="button">📷 Wall mode (camera)</button>
+    <p class="note" id="wall-note" hidden>Board overlaid on your camera view — point it at a wall. It isn't anchored to the wall yet.</p>
     <div class="row" style="margin-top:12px">
       <button id="next-leg" class="gold" type="button" hidden>Next leg</button>
       <button id="rematch" class="gold" type="button" hidden>Rematch</button>
@@ -91,10 +118,10 @@
   </section>
 
   <section id="scoreboard">
-    <h2>Scores</h2>
     <div id="players"></div>
   </section>
 
+  <details><summary>Players &amp; match setup</summary>
   <section id="setup">
     <h2>Players</h2>
     <div id="count-picker" class="picker" role="group" aria-label="How many players">
@@ -113,7 +140,9 @@
       <button type="button" data-legs="3" class="out">First to 3</button>
     </div>
     <div class="row"><button id="start-match" class="gold" type="button">Start match</button></div>
+    <div class="row" style="margin-top:10px"><button id="new-game" class="ghost" type="button">New game</button></div>
   </section>
+  </details>
 
   <section id="room">
     <h2>Room</h2>
@@ -123,31 +152,12 @@
       <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
       <button id="join-room" type="button">Join</button>
     </div>
-    <p id="room-note">Sync coming — host screen keeps score tonight.</p>
+    <img id="room-qr" alt="Scan to join this room" hidden>
+    <div class="row"><button id="share-room" type="button" hidden>Share join link</button></div>
+    <p id="room-note">Friend scans the QR or opens the link to join with the code filled in. Live score sync is in the phone app.</p>
   </section>
 
-  <section id="pot">
-    <h2>Mock pot</h2>
-    <div id="pot-start" class="row">
-      <button id="pot-1" type="button">$1 pot</button>
-      <button id="pot-5" class="gold" type="button">$5 pot</button>
-    </div>
-    <div id="pot-active" hidden>
-      <div id="pot-total">$0</div>
-      <p id="pot-sub"></p>
-      <p class="pot-label">Who's in?</p>
-      <div id="pot-toggles" class="toggle-grid"></div>
-      <p class="pot-label" id="winner-label">Winner takes it</p>
-      <div id="pot-winners" class="winner-grid"></div>
-      <button id="pot-cancel" class="ghost small" type="button" style="width:100%">Cancel pot</button>
-    </div>
-    <p class="note">Mock money — no real money moves.</p>
-  </section>
-
-  <div class="row" style="margin-bottom:16px">
-    <button id="new-game" class="ghost" type="button">New game</button>
-  </div>
-
+  <details><summary>Get the phone app</summary>
   <section id="get-app">
     <h2>Get the app</h2>
     <ol><li>Install <b>Expo Go</b> — App Store / Google Play</li><li>Scan the QR</li><li>Play</li></ol>
@@ -156,6 +166,7 @@
       <div id="qr-placeholder">QR coming with the app publish</div>
     </div>
   </section>
+  </details>
   <footer>Scores save on this phone.</footer>
 </main>
 <script src="logic.js"></script>
