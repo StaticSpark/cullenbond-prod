@@ -1,106 +1,70 @@
-// Dominoes mock-money website — DOM wiring only. All rules live in logic.js.
-// State persists in localStorage on this phone. ?demo=1 seeds sample
-// players for screenshots and never touches saved state.
+// Dominoes web: virtual-hands play (solo bots + host-authoritative party
+// via DominoNet) on top of the existing scoreboard / mock-money logic.js.
+// game.js (window.DominoGame) and net.js (window.DominoNet) are vendored
+// by the coordinator; everything here guards for their absence.
 (function () {
   'use strict';
   var L = window.DominoesLogic;
+  var G = window.DominoGame || null;
+  var N = window.DominoNet || null;
   var STORAGE_KEY = 'dominoes-web-v1';
   var isDemo = /[?&]demo=1\b/.test(window.location.search);
-
-  function demoState() {
-    var s = L.createInitialState();
-    s.roomCode = 'DEMO';
-    s = L.addPlayer(s, 'Alex');
-    s = L.addPlayer(s, 'Sam');
-    var alex = s.players[0].id;
-    var sam = s.players[1].id;
-    s = L.addRound(s, alex, 25);
-    s = L.addRound(s, alex, 20);
-    s = L.addRound(s, sam, 25);
-    s = L.addRound(s, sam, 5);
-    // One settled $1 pot (Alex won) so balances/net show, then a live $5 pot.
-    s = L.startPot(s, 1);
-    s = L.pickWinner(s, alex);
-    s = L.startPot(s, 5);
-    return s;
+  function el(id) { return document.getElementById(id); }
+  function esc(t) {
+    return String(t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
 
+  // ---------- existing scoreboard / mock money (logic.js) ----------
+  function demoScoreState() {
+    var s = L.createInitialState();
+    s.roomCode = 'DEMO';
+    s = L.addPlayer(s, 'Alex'); s = L.addPlayer(s, 'Sam');
+    var a = s.players[0].id, b = s.players[1].id;
+    s = L.addRound(s, a, 25); s = L.addRound(s, a, 20);
+    s = L.addRound(s, b, 25); s = L.addRound(s, b, 5);
+    s = L.startPot(s, 1); s = L.pickWinner(s, a); s = L.startPot(s, 5);
+    return s;
+  }
   function loadState() {
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return L.createInitialState();
       var s = JSON.parse(raw);
-      if (!s || !Array.isArray(s.players) || !Array.isArray(s.rounds) ||
-          !Array.isArray(s.ledger)) return L.createInitialState();
+      if (!s || !Array.isArray(s.players) || !Array.isArray(s.rounds) || !Array.isArray(s.ledger)) return L.createInitialState();
       if (!s.topUps || typeof s.topUps !== 'object') s.topUps = {};
       if (!('pot' in s)) s.pot = null;
       if (!('roomCode' in s)) s.roomCode = null;
       return s;
-    } catch (e) {
-      return L.createInitialState();
-    }
+    } catch (e) { return L.createInitialState(); }
   }
-
-  var state = isDemo ? demoState() : loadState();
-
+  var state = isDemo ? demoScoreState() : loadState();
   function save() {
-    if (isDemo) return; // demo never overwrites the real saved game
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
+    if (isDemo) return;
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-
-  function el(id) { return document.getElementById(id); }
-  function esc(text) {
-    return String(text).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
-
-  function render() {
+  function renderScore() {
     el('draw-line').textContent = L.drawLine(state.players.length);
-
-    // Room
-    var codeEl = el('room-code');
-    if (state.roomCode) {
-      codeEl.hidden = false;
-      codeEl.textContent = state.roomCode;
-      el('create-party').textContent = 'New code';
-    } else {
-      codeEl.hidden = true;
-      el('create-party').textContent = 'Create party';
-    }
-
-    // Players
     var totals = L.playerTotals(state.players, state.rounds);
     var leaders = L.leaderIds(state.players, state.rounds);
     var money = {};
     L.balances(state).forEach(function (b) { money[b.id] = b; });
-
     el('no-players').hidden = state.players.length > 0;
     el('players').innerHTML = totals.map(function (t) {
-      var isLeader = leaders.indexOf(t.id) !== -1;
-      var m = money[t.id];
-      var balanceHtml = m.balance < 5
-        ? '<span class="low">$' + m.balance + ' mock</span>'
-        : '<b>$' + m.balance + ' mock</b>';
+      var isLeader = leaders.indexOf(t.id) !== -1, m = money[t.id];
+      var bal = m.balance < 5 ? '<span class="low">$' + m.balance + ' mock</span>' : '<b>$' + m.balance + ' mock</b>';
       return '<div class="player' + (isLeader ? ' leader' : '') + '">' +
-        '<div class="player-top">' +
-          '<span class="player-name">' + (isLeader ? '<span class="crown">★ </span>' : '') + esc(t.name) + '</span>' +
-          '<span class="player-total">' + t.total + '</span>' +
-        '</div>' +
-        '<p class="player-money">' + balanceHtml + ' · net ' + L.formatMoney(m.net) + '</p>' +
-        '<div class="score-btns">' +
-          [5, 10, 25].map(function (pts) {
-            return '<button type="button" data-score="' + pts + '" data-player="' + t.id + '">+' + pts + '</button>';
-          }).join('') +
-        '</div>' +
-        '<button type="button" class="ghost small topup" data-topup="' + t.id + '">+$20 mock top-up</button>' +
-      '</div>';
+        '<div class="player-top"><span class="player-name">' + (isLeader ? '<span class="crown">★ </span>' : '') + esc(t.name) + '</span>' +
+        '<span class="player-total">' + t.total + '</span></div>' +
+        '<p class="player-money">' + bal + ' · net ' + L.formatMoney(m.net) + '</p>' +
+        '<div class="score-btns">' + [5, 10, 25].map(function (pts) {
+          return '<button type="button" data-score="' + pts + '" data-player="' + t.id + '">+' + pts + '</button>';
+        }).join('') + '</div>' +
+        '<button type="button" class="ghost small topup" data-topup="' + t.id + '">+$20 mock top-up</button></div>';
     }).join('');
-
-    // Pot
     var pot = state.pot;
-    el('pot-start').hidden = !!pot;
-    el('pot-active').hidden = !pot;
+    el('pot-start').hidden = !!pot; el('pot-active').hidden = !pot;
     el('pot-1').disabled = state.players.length < 2;
     el('pot-5').disabled = state.players.length < 2;
     if (pot) {
@@ -109,96 +73,530 @@
       el('pot-sub').textContent = '$' + pot.stake + ' each · ' + pot.inIds.length + ' in';
       el('pot-toggles').innerHTML = state.players.map(function (p) {
         var isIn = pot.inIds.indexOf(p.id) !== -1;
-        return '<button type="button" class="' + (isIn ? 'gold' : 'out') + '" data-toggle="' + p.id + '">' +
-          esc(p.name) + ' · ' + (isIn ? 'IN' : 'OUT') + '</button>';
+        return '<button type="button" class="' + (isIn ? 'gold' : 'out') + '" data-toggle="' + p.id + '">' + esc(p.name) + ' · ' + (isIn ? 'IN' : 'OUT') + '</button>';
       }).join('');
       var enough = pot.inIds.length >= 2;
       el('winner-label').textContent = enough ? 'Winner takes $' + total : 'Need 2+ in to settle';
-      el('pot-winners').innerHTML = enough ? state.players
-        .filter(function (p) { return pot.inIds.indexOf(p.id) !== -1; })
-        .map(function (p) {
-          return '<button type="button" data-winner="' + p.id + '">' + esc(p.name) + ' wins</button>';
-        }).join('') : '';
+      el('pot-winners').innerHTML = enough ? state.players.filter(function (p) {
+        return pot.inIds.indexOf(p.id) !== -1;
+      }).map(function (p) {
+        return '<button type="button" data-winner="' + p.id + '">' + esc(p.name) + ' wins</button>';
+      }).join('') : '';
     }
-
     el('undo').disabled = state.rounds.length === 0;
   }
+  function update(next) { state = next; save(); renderScore(); }
 
-  function update(next) {
-    state = next;
-    save();
-    render();
+  // ---------- virtual-hands game ----------
+  // mode: null | 'solo' | 'host' | 'guest'. Host/solo hold full `gs`;
+  // guest holds only `pub` (publicState) + own `myHand`.
+  var mode = null, gs = null, pub = null, myHand = [], myId = null;
+  var net = null, topics = null, myToken = null, roomCode = null;
+  var tokenToPlayer = {}, lobbyPlayers = [], selected = null, botCount = 1;
+  var botTimer = null, joinRetries = [];
+
+  function myName() { return (el('play-name').value || '').trim() || 'You'; }
+  function turnIdOf(s) {
+    if (!s) return null;
+    if (typeof s.turn === 'number') return s.players && s.players[s.turn] ? s.players[s.turn].id : null;
+    return s.turn;
+  }
+  function scoreOf(s, p, i) {
+    if (!s || !s.scores) return 0;
+    if (Array.isArray(s.scores)) {
+      var v = s.scores[i];
+      return (v && typeof v === 'object') ? (v.score || v.points || 0) : (v || 0);
+    }
+    return s.scores[p.id] || 0;
+  }
+  function countOf(s, p, i) {
+    if (!s) return 0;
+    if (p.handCount != null) return p.handCount;
+    if (p.tileCount != null) return p.tileCount;
+    if (p.count != null) return p.count;
+    var hc = s.handCounts || s.counts;
+    if (Array.isArray(hc)) return hc[i] || 0;
+    if (hc && typeof hc === 'object') return hc[p.id] || 0;
+    if (s.hands) {
+      var h = Array.isArray(s.hands) ? s.hands[i] : s.hands[p.id];
+      if (Array.isArray(h)) return h.length;
+    }
+    return 0;
+  }
+  function boneyardCount(s) {
+    if (!s) return 0;
+    if (s.boneyardCount != null) return s.boneyardCount;
+    if (Array.isArray(s.boneyard)) return s.boneyard.length;
+    if (typeof s.boneyard === 'number') return s.boneyard;
+    return 0;
+  }
+  // Normalize full state (host/solo) or public state (guest) to one view.
+  function view() {
+    var s = (mode === 'guest') ? pub : gs;
+    if (!s) return null;
+    var players = s.players || [];
+    return {
+      players: players, board: s.board || [], phase: s.phase || 'playing',
+      turnId: turnIdOf(s), winnerId: s.winnerId || (s.roundResult && s.roundResult.winnerId) || null,
+      roundResult: s.roundResult || null, boneyard: boneyardCount(s),
+      counts: players.map(function (p, i) { return countOf(s, p, i); }),
+      scores: players.map(function (p, i) { return scoreOf(s, p, i); }),
+      lobby: !!s.lobby
+    };
+  }
+  function endsOf(board) {
+    if (!board.length) return null;
+    if (G && G.openEnds) {
+      try {
+        var e = G.openEnds(board);
+        if (Array.isArray(e)) return { left: e[0], right: e[1] };
+        if (e && e.left != null) return { left: e.left, right: e.right };
+      } catch (err) {}
+    }
+    return { left: board[0][0], right: board[board.length - 1][1] };
+  }
+  // Ends each hand tile can play on: {tileIndex: ['left','right']}
+  function legalEnds(v) {
+    var out = {};
+    if (!v || v.phase !== 'playing' || v.turnId !== myId) return out;
+    var ends = endsOf(v.board);
+    myHand.forEach(function (t, i) {
+      if (!ends) { out[i] = ['left']; return; }
+      var list = [];
+      if (t[0] === ends.left || t[1] === ends.left) list.push('left');
+      if (t[0] === ends.right || t[1] === ends.right) list.push('right');
+      if (list.length) out[i] = list;
+    });
+    return out;
   }
 
-  // --- Events ---
+  var PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function halfHtml(n) {
+    var cells = '';
+    for (var i = 0; i < 9; i++) {
+      cells += (PIPS[n] || []).indexOf(i) !== -1 ? '<span class="dot"></span>' : '<span class="blank"></span>';
+    }
+    return '<span class="half" aria-label="' + n + '">' + cells + '</span>';
+  }
+  function tileHtml(t, cls) {
+    return '<span class="tile' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + t[0] + '-' + t[1] + '">' + halfHtml(t[0]) + halfHtml(t[1]) + '</span>';
+  }
+
+  function renderGame() {
+    var v = view();
+    el('game').hidden = !mode;
+    if (!mode) return;
+    if (!v) { // guest waiting for host
+      el('turn-line').textContent = 'Joining room ' + (roomCode || '') + '…';
+      el('opponents').innerHTML = ''; el('board').innerHTML = '<span id="board-empty">Waiting for host…</span>';
+      el('my-hand').innerHTML = ''; el('match-scores').innerHTML = '';
+      el('boneyard-line').textContent = ''; el('round-over').hidden = true;
+      el('lobby-controls').hidden = true; el('end-choice').hidden = true;
+      el('draw-tile').hidden = true; el('pass-turn').hidden = true; el('next-round').hidden = true;
+      return;
+    }
+    var me = v.players.filter(function (p) { return p.id === myId; })[0];
+    var turnPlayer = v.players.filter(function (p) { return p.id === v.turnId; })[0];
+    // Opponents: name + face-down tiles only, never faces.
+    el('opponents').innerHTML = v.players.map(function (p, i) {
+      if (p.id === myId) return '';
+      var backs = '';
+      for (var k = 0; k < v.counts[i]; k++) backs += '<span class="facedown"></span>';
+      return '<div class="opp' + (p.id === v.turnId && v.phase === 'playing' ? ' turn' : '') + '">' +
+        '<div class="opp-name">' + esc(p.name) + (p.bot ? ' 🤖' : '') + '</div>' +
+        '<div class="opp-tiles">' + backs + '</div><div>' + v.counts[i] + ' tiles</div></div>';
+    }).join('');
+    if (v.lobby) {
+      el('turn-line').textContent = 'Room ' + roomCode + ' — waiting to start';
+    } else if (v.phase === 'roundOver') {
+      el('turn-line').textContent = 'Round over';
+    } else if (v.turnId === myId) {
+      el('turn-line').textContent = 'Your turn';
+    } else {
+      el('turn-line').textContent = (turnPlayer ? turnPlayer.name : '…') + "'s turn";
+    }
+    var ends = endsOf(v.board);
+    el('boneyard-line').textContent = v.lobby ? v.players.length + ' in the room' :
+      'Boneyard: ' + v.boneyard + (ends ? ' · Open ends: ' + ends.left + ' / ' + ends.right : '');
+    el('board').innerHTML = v.board.length ? v.board.map(function (t, i) {
+      return tileHtml(t, (i === 0 || i === v.board.length - 1) && v.phase === 'playing' ? 'open-end' : '');
+    }).join('') : '<span id="board-empty">' + (v.lobby ? 'Share the code, then Start game.' : 'No tiles yet — first tile goes here.') + '</span>';
+    el('match-scores').innerHTML = v.players.map(function (p, i) {
+      return '<span class="score-chip">' + esc(p.name) + ': ' + v.scores[i] + '</span>';
+    }).join('');
+    // Round over
+    var ro = el('round-over');
+    if (v.phase === 'roundOver' && !v.lobby) {
+      var winner = v.players.filter(function (p) { return p.id === v.winnerId; })[0];
+      var pts = v.roundResult && (v.roundResult.points != null ? v.roundResult.points : v.roundResult.score);
+      ro.hidden = false;
+      ro.textContent = (winner ? winner.name + ' wins the round' : 'Round over — blocked') +
+        (pts != null ? ' · +' + pts + ' pts' : '') +
+        (mode === 'guest' ? ' · Host starts next round' : '');
+    } else ro.hidden = true;
+    el('next-round').hidden = !(v.phase === 'roundOver' && mode !== 'guest');
+    el('lobby-controls').hidden = !(v.lobby && mode === 'host' && v.phase !== 'playing' && v.phase !== 'roundOver');
+    if (mode === 'host' && v.lobby) el('start-party').disabled = v.players.length < 2;
+    // My hand
+    var legal = legalEnds(v);
+    el('my-hand').innerHTML = myHand.map(function (t, i) {
+      var cls = 'tile-btn' + (legal[i] ? ' legal' : '') + (selected === i ? ' selected' : '');
+      return '<button type="button" class="' + cls + '" data-tile="' + i + '" aria-label="Tile ' + t[0] + '-' + t[1] + '">' + tileHtml(t) + '</button>';
+    }).join('') || '<span class="note">No tiles in hand yet.</span>';
+    var selEnds = selected != null ? legal[selected] : null;
+    el('end-choice').hidden = !(selEnds && selEnds.length === 2 && ends && ends.left !== ends.right);
+    var stuck = v.phase === 'playing' && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
+    el('draw-tile').hidden = !(stuck && v.boneyard > 0);
+    el('pass-turn').hidden = !(stuck && v.boneyard === 0);
+    if (me && mode !== 'guest' && gs && G && G.handFor) { /* hand already synced */ }
+  }
+
+  function syncMyHand() {
+    if (mode !== 'guest' && gs && G && G.handFor) {
+      try { myHand = G.handFor(gs, myId) || []; } catch (e) { myHand = []; }
+    }
+  }
+  // Apply a DominoGame transition, tolerating return-shape variations.
+  function apply(fn) {
+    try {
+      var r = fn();
+      if (!r) return false;
+      if (r.error) return false;
+      var next = r.state || r;
+      if (next === gs) return false;
+      gs = next; return true;
+    } catch (e) { return false; }
+  }
+  function afterHostChange() {
+    selected = null; syncMyHand(); renderGame();
+    if (mode === 'host') broadcast();
+    scheduleBots();
+  }
+  function scheduleBots() {
+    if (botTimer || mode === 'guest' || !gs || !G) return;
+    var v = view();
+    if (!v || v.phase !== 'playing') return;
+    var turnPlayer = v.players.filter(function (p) { return p.id === v.turnId; })[0];
+    if (!turnPlayer || !turnPlayer.bot) return;
+    botTimer = setTimeout(function () {
+      botTimer = null;
+      if (apply(function () { return G.botTakeTurn(gs, v.turnId, Math.random); })) afterHostChange();
+      else scheduleBots();
+    }, 700);
+  }
+  function doAction(type, tileIndex, end) {
+    if (mode === 'guest') {
+      selected = null;
+      if (net && topics) net.publish(topics.action, { type: type, token: myToken, tileIndex: tileIndex, end: end });
+      renderGame();
+      return;
+    }
+    var ok = false;
+    if (type === 'play') ok = apply(function () { return G.playTile(gs, myId, tileIndex, end); });
+    else if (type === 'draw') ok = apply(function () { return G.drawTile(gs, myId); });
+    else if (type === 'pass') ok = apply(function () { return G.passTurn(gs, myId); });
+    if (ok) afterHostChange(); else { selected = null; renderGame(); }
+  }
+
+  // ---------- net ----------
+  function brokerUrl() {
+    if (!N || !N.BROKERS || !N.BROKERS.length) return undefined;
+    var b = N.BROKERS[0];
+    return typeof b === 'string' ? b : (b && b.url);
+  }
+  function parseMsg(msg) {
+    var m = msg;
+    if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return null; } }
+    if (m && typeof m === 'object' && m.payload != null && m.type == null && !m.players && !m.hand) {
+      return parseMsg(m.payload);
+    }
+    return m;
+  }
+  function connectNet(onReady) {
+    net = N.createNet({
+      url: brokerUrl(),
+      onStatus: function (s) { el('net-status').textContent = 'Room: ' + s; }
+    });
+    var r;
+    try { r = net.connect(); } catch (e) { r = null; }
+    if (r && typeof r.then === 'function') r.then(onReady, onReady);
+    else onReady();
+  }
+  function broadcast() {
+    if (!net || !topics || !gs) return;
+    var p;
+    try { p = G.publicState(gs); } catch (e) { p = null; }
+    if (p) net.publish(topics.public, p, { retain: true });
+    Object.keys(tokenToPlayer).forEach(function (token) {
+      var pid = tokenToPlayer[token];
+      var hand = [];
+      try { hand = G.handFor(gs, pid) || []; } catch (e) {}
+      net.publish(topics.hand(token), { token: token, playerId: pid, hand: hand }, { retain: true });
+    });
+  }
+  function broadcastLobby() {
+    if (!net || !topics) return;
+    net.publish(topics.public, {
+      lobby: true, phase: 'lobby', board: [], turn: null, boneyardCount: 0,
+      players: lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, handCount: 0 }; }),
+      scores: lobbyPlayers.map(function () { return 0; })
+    }, { retain: true });
+  }
+  function leaveGame() {
+    joinRetries.forEach(clearTimeout); joinRetries = [];
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    if (net) { try { net.close(); } catch (e) {} net = null; }
+    mode = null; gs = null; pub = null; myHand = []; myId = null;
+    topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; selected = null;
+    el('room-code').hidden = true; el('net-status').textContent = '';
+    renderGame();
+  }
+  function showRoomCode(code) {
+    var c = el('room-code');
+    c.hidden = false; c.textContent = code;
+    state = Object.assign({}, state, { roomCode: code }); save();
+  }
+
+  function startSolo() {
+    if (!G) return;
+    leaveGame();
+    mode = 'solo';
+    var players = [{ id: 'you', name: myName(), bot: false }];
+    for (var i = 1; i <= botCount; i++) players.push({ id: 'bot' + i, name: 'Bot ' + i, bot: true });
+    myId = 'you';
+    gs = G.dealGame(players, Math.random);
+    el('join-error').textContent = '';
+    afterHostChange();
+    el('game').scrollIntoView({ behavior: 'smooth' });
+  }
+  function createParty() {
+    if (!G || !N) return;
+    leaveGame();
+    mode = 'host';
+    roomCode = L.genRoomCode();
+    topics = N.topicsFor(roomCode);
+    myId = 'host';
+    lobbyPlayers = [{ id: 'host', name: myName(), bot: false }];
+    showRoomCode(roomCode);
+    el('join-error').textContent = '';
+    pub = null; gs = null;
+    // Lobby view reuses game section via a lobby-shaped gs stand-in.
+    gs = { lobby: true, players: lobbyPlayers, board: [], turn: null, phase: 'lobby', scores: [0], boneyardCount: 0 };
+    renderGame();
+    connectNet(function () {
+      net.subscribe(topics.join, function (msg) {
+        var m = parseMsg(msg);
+        if (!m || !m.token || tokenToPlayer[m.token]) return;
+        var pid = 'guest' + (Object.keys(tokenToPlayer).length + 1);
+        tokenToPlayer[m.token] = pid;
+        if (gs && gs.lobby) {
+          lobbyPlayers.push({ id: pid, name: String(m.name || 'Guest').slice(0, 24), bot: false });
+          gs.players = lobbyPlayers;
+          gs.scores = lobbyPlayers.map(function () { return 0; });
+          renderGame(); broadcastLobby();
+          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] }, { retain: true });
+        } else {
+          // Mid-game joiner spectates until next deal; send public + empty hand.
+          broadcast();
+          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] }, { retain: true });
+        }
+      });
+      net.subscribe(topics.action, function (msg) {
+        var m = parseMsg(msg);
+        if (!m || !m.token || !gs || gs.lobby) return;
+        var pid = tokenToPlayer[m.token];
+        if (!pid || turnIdOf(gs) !== pid) return;
+        var ok = false;
+        if (m.type === 'play') ok = apply(function () { return G.playTile(gs, pid, m.tileIndex, m.end); });
+        else if (m.type === 'draw') ok = apply(function () { return G.drawTile(gs, pid); });
+        else if (m.type === 'pass') ok = apply(function () { return G.passTurn(gs, pid); });
+        if (ok) afterHostChange();
+      });
+      broadcastLobby();
+    });
+    el('game').scrollIntoView({ behavior: 'smooth' });
+  }
+  function joinParty() {
+    if (!N) return;
+    var code = L.normalizeRoomCode(el('join-code').value);
+    if (!code) { el('join-error').textContent = 'Codes are 4 letters.'; return; }
+    leaveGame();
+    mode = 'guest'; roomCode = code;
+    topics = N.topicsFor(code);
+    myToken = N.randomToken();
+    showRoomCode(code);
+    el('join-error').textContent = '';
+    renderGame();
+    connectNet(function () {
+      net.subscribe(topics.public, function (msg) {
+        var m = parseMsg(msg);
+        if (!m || !m.players) return;
+        pub = m;
+        // Learn my player id from the hand message; until then match by name.
+        renderGame();
+      });
+      net.subscribe(topics.hand(myToken), function (msg) {
+        var m = parseMsg(msg);
+        if (!m) return;
+        if (m.playerId) myId = m.playerId;
+        if (Array.isArray(m.hand)) myHand = m.hand;
+        selected = null;
+        renderGame();
+      });
+      var announce = function () {
+        if (net && mode === 'guest') net.publish(topics.join, { token: myToken, name: myName() });
+      };
+      announce();
+      [1500, 4000, 9000].forEach(function (ms) { joinRetries.push(setTimeout(announce, ms)); });
+    });
+    el('game').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // ---------- demo: mid-game solo vs bot for screenshots ----------
+  function seededRand(seed) {
+    var s = seed;
+    return function () { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  }
+  function startDemo() {
+    mode = 'solo'; myId = 'you';
+    el('play-name').value = 'You';
+    if (!G) { // vendored game.js absent: static mid-game view, no crash
+      gs = {
+        players: [{ id: 'you', name: 'You', bot: false }, { id: 'bot1', name: 'Bot 1', bot: true }],
+        board: [[6, 6], [6, 3], [3, 5], [5, 5], [5, 2], [2, 4]],
+        turn: 'you', phase: 'playing', scores: [35, 20], boneyardCount: 10,
+        handCounts: [5, 6]
+      };
+      myHand = [[4, 1], [6, 0], [3, 3], [2, 2], [5, 1]];
+      renderGame();
+      return;
+    }
+    for (var seed = 1; seed < 200; seed++) {
+      var rand = seededRand(seed * 7919);
+      var s = G.dealGame([{ id: 'you', name: 'You', bot: false }, { id: 'bot1', name: 'Bot 1', bot: true }], rand);
+      var guard = 0;
+      while (s && s.board && s.board.length < 6 && s.phase === 'playing' && guard++ < 60) {
+        var pid = turnIdOf(s), moved = false;
+        try {
+          var moves = G.legalMoves(s, pid) || [];
+          if (moves.length) {
+            var mv = moves[0];
+            var idx = mv.tileIndex != null ? mv.tileIndex : mv.index;
+            var end = mv.end || 'left';
+            var r = G.playTile(s, pid, idx, end);
+            if (r && r !== s) { s = r.state || r; moved = true; }
+          }
+        } catch (e) {}
+        if (!moved) {
+          try {
+            var r2 = boneyardCount(s) > 0 ? G.drawTile(s, pid) : G.passTurn(s, pid);
+            if (r2 && r2 !== s) s = r2.state || r2; else break;
+          } catch (e) { break; }
+        }
+      }
+      if (!s || s.phase !== 'playing' || !s.board || s.board.length < 5) continue;
+      if (turnIdOf(s) === 'bot1') {
+        try { var rb = G.botTakeTurn(s, 'bot1', rand); if (rb && rb !== s) s = rb.state || rb; } catch (e) {}
+      }
+      if (s.phase !== 'playing' || turnIdOf(s) !== 'you') continue;
+      gs = s; syncMyHand();
+      if (Object.keys(legalEnds(view())).length) { renderGame(); return; }
+    }
+    gs = G.dealGame([{ id: 'you', name: 'You', bot: false }, { id: 'bot1', name: 'Bot 1', bot: true }], seededRand(42));
+    syncMyHand(); renderGame();
+  }
+
+  // ---------- events ----------
+  el('bot-picker').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-bots]');
+    if (!btn) return;
+    botCount = Number(btn.dataset.bots);
+    Array.prototype.forEach.call(el('bot-picker').children, function (b) {
+      b.className = Number(b.dataset.bots) === botCount ? 'gold' : 'out';
+    });
+  });
+  el('solo-start').addEventListener('click', startSolo);
+  el('create-party').addEventListener('click', createParty);
+  el('join-party').addEventListener('click', joinParty);
+  el('add-bot').addEventListener('click', function () {
+    if (mode !== 'host' || !gs || !gs.lobby || lobbyPlayers.length >= 4) return;
+    var n = lobbyPlayers.filter(function (p) { return p.bot; }).length + 1;
+    lobbyPlayers.push({ id: 'bot' + n, name: 'Bot ' + n, bot: true });
+    gs.players = lobbyPlayers;
+    gs.scores = lobbyPlayers.map(function () { return 0; });
+    renderGame(); broadcastLobby();
+  });
+  el('start-party').addEventListener('click', function () {
+    if (mode !== 'host' || lobbyPlayers.length < 2 || !G) return;
+    gs = G.dealGame(lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot }; }), Math.random);
+    afterHostChange();
+  });
+  el('my-hand').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-tile]');
+    if (!btn || !mode) return;
+    var i = Number(btn.dataset.tile);
+    var v = view(), legal = legalEnds(v);
+    if (!legal[i]) { selected = null; renderGame(); return; }
+    var ends = endsOf(v.board);
+    if (legal[i].length === 2 && ends && ends.left !== ends.right) {
+      selected = i; renderGame(); // show Left / Right
+    } else {
+      doAction('play', i, legal[i][0]);
+    }
+  });
+  el('play-left').addEventListener('click', function () { if (selected != null) doAction('play', selected, 'left'); });
+  el('play-right').addEventListener('click', function () { if (selected != null) doAction('play', selected, 'right'); });
+  el('draw-tile').addEventListener('click', function () { doAction('draw'); });
+  el('pass-turn').addEventListener('click', function () { doAction('pass'); });
+  el('next-round').addEventListener('click', function () {
+    if (mode === 'guest' || !gs || !G) return;
+    if (apply(function () { return G.startRound(gs, Math.random); })) afterHostChange();
+  });
+  el('leave-game').addEventListener('click', leaveGame);
+
   el('add-player-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var input = el('player-name');
     var next = L.addPlayer(state, input.value);
     if (next !== state) input.value = '';
-    update(next);
-    input.focus();
+    update(next); input.focus();
   });
-
   el('players').addEventListener('click', function (e) {
     var btn = e.target.closest('button');
     if (!btn) return;
     if (btn.dataset.score) update(L.addRound(state, btn.dataset.player, Number(btn.dataset.score)));
     else if (btn.dataset.topup) update(L.topUp(state, btn.dataset.topup));
   });
-
-  el('create-party').addEventListener('click', function () {
-    el('join-error').textContent = '';
-    update(Object.assign({}, state, { roomCode: L.genRoomCode() }));
-  });
-
-  el('join-party').addEventListener('click', function () {
-    var code = L.normalizeRoomCode(el('join-code').value);
-    if (!code) {
-      el('join-error').textContent = 'Codes are 4 letters.';
-      return;
-    }
-    el('join-error').textContent = '';
-    el('join-code').value = '';
-    update(Object.assign({}, state, { roomCode: code }));
-  });
-
   el('pot-1').addEventListener('click', function () { update(L.startPot(state, 1)); });
   el('pot-5').addEventListener('click', function () { update(L.startPot(state, 5)); });
   el('pot-cancel').addEventListener('click', function () { update(L.cancelPot(state)); });
-
   el('pot-active').addEventListener('click', function (e) {
     var btn = e.target.closest('button');
     if (!btn) return;
     if (btn.dataset.toggle) update(L.togglePotPlayer(state, btn.dataset.toggle));
     else if (btn.dataset.winner) update(L.pickWinner(state, btn.dataset.winner));
   });
-
   el('undo').addEventListener('click', function () { update(L.undoLastRound(state)); });
-
   el('new-game').addEventListener('click', function () {
-    if (window.confirm('New game? Scores and mock balances reset. Players stay.')) {
-      update(L.resetGame(state));
-    }
+    if (window.confirm('New game? Scores and mock balances reset. Players stay.')) update(L.resetGame(state));
   });
 
-  // QR: show the real expo-qr.png if it's been dropped in next to this page,
-  // otherwise keep the honest placeholder. Never a fake QR.
   var qr = el('expo-qr');
   qr.addEventListener('load', function () {
-    if (qr.naturalWidth > 0) {
-      qr.hidden = false;
-      el('qr-placeholder').hidden = true;
-    }
+    if (qr.naturalWidth > 0) { qr.hidden = false; el('qr-placeholder').hidden = true; }
   });
-  qr.addEventListener('error', function () {
-    qr.hidden = true;
-    el('qr-placeholder').hidden = false;
-  });
-  if (qr.complete && qr.naturalWidth > 0) {
-    qr.hidden = false;
-    el('qr-placeholder').hidden = true;
+  qr.addEventListener('error', function () { qr.hidden = true; el('qr-placeholder').hidden = false; });
+  if (qr.complete && qr.naturalWidth > 0) { qr.hidden = false; el('qr-placeholder').hidden = true; }
+
+  // Guard for vendored files not landing yet: show loading, don't crash.
+  if (!G || !N) {
+    el('game-loading').hidden = false;
+    el('game-loading').textContent = 'Loading…';
+    el('solo-start').disabled = !G;
+    el('create-party').disabled = !(G && N);
+    el('join-party').disabled = !N;
   }
 
-  render();
+  renderScore();
+  if (isDemo) startDemo(); else renderGame();
 })();
