@@ -3,106 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drive — Drive smarter, not harder</title>
-<meta name="description" content="Drive picks the route that saves fuel, not just the fastest one. Plus a private travel club: San Diego, San Francisco, and Las Vegas by party bus. Join the waitlist.">
+<title>Slow Drive — Shorter miles. Less fuel.</title>
+<meta name="description" content="Slow Drive is a free app for drivers: it puts the shortest, cheapest surface route first and shows miles, estimated time, gallons and fuel cost for every route.">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0b1f3a;color:#eef4fb}
 a{color:#7dd3fc}
-header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;max-width:1120px;margin:auto}
+header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;max-width:960px;margin:auto}
 .logo{font-size:30px;font-weight:800}.logo span{color:#2dd4bf}
-main{max-width:1120px;margin:auto;padding:0 20px 72px}
-.hero{text-align:center;padding:36px 0 8px}
-.hero h1{font-size:clamp(34px,6vw,56px);margin:0 0 12px;line-height:1.08}
-.hero p{font-size:19px;color:#b9c9dc;max-width:720px;margin:0 auto;line-height:1.55}
-.shots{display:flex;gap:16px;overflow-x:auto;padding:28px 4px 12px;scroll-snap-type:x mandatory}
-.shots figure{margin:0;flex:0 0 auto;scroll-snap-align:center;text-align:center}
-.shots img{width:230px;border-radius:26px;border:3px solid #1e3a5f;box-shadow:0 14px 34px rgba(0,0,0,.45)}
-.shots figcaption{color:#93a9c4;font-size:14px;margin-top:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:30px}
-.card{background:#10294a;border:1px solid #1e3a5f;border-radius:18px;padding:24px}
-.card h2{margin:0 0 10px;font-size:23px}
-.card p{color:#b9c9dc;line-height:1.6;margin:0 0 10px}
-.btn{display:inline-block;background:#2dd4bf;color:#06281f;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px;font-size:17px;margin:6px 6px 6px 0}
-.btn.alt{background:#1e3a5f;color:#eef4fb}
-.btn.soon{background:transparent;border:2px dashed #3d5a80;color:#93a9c4;cursor:default}
-.qr{text-align:center}.qr img{width:190px;background:#fff;padding:10px;border-radius:16px}
+main{max-width:960px;margin:auto;padding:0 20px 72px}
+.hero{text-align:center;padding:32px 0 8px}
+.hero h1{font-size:clamp(34px,6vw,54px);margin:0 0 12px;line-height:1.08}
+.hero p{font-size:19px;color:#b9c9dc;max-width:680px;margin:0 auto;line-height:1.55}
+.get{background:#10294a;border:1px solid #1e3a5f;border-radius:20px;padding:28px;margin:30px auto 0;max-width:640px;text-align:center}
+.get h2{margin:0 0 6px;font-size:26px}
+#deviceNote{font-weight:700;color:#2dd4bf;margin:0 0 18px}
+.btn{display:block;background:#2dd4bf;color:#06281f;font-weight:800;text-decoration:none;padding:16px 22px;border-radius:999px;font-size:18px;margin:10px auto;max-width:440px}
+.btn.alt{background:#1e3a5f;color:#eef4fb;font-size:16px;padding:13px 22px}
+.steps{text-align:left;max-width:440px;margin:16px auto 4px;line-height:1.6;color:#b9c9dc}
+.qr{margin-top:18px}.qr img{width:170px;background:#fff;padding:10px;border-radius:16px}
 .mut{color:#93a9c4;font-size:14px;line-height:1.55}
-#deviceNote{font-weight:700;color:#2dd4bf}
-footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1.7}
-.steps{text-align:left;max-width:520px;margin:14px auto;line-height:1.55}
+.shots{display:flex;gap:16px;overflow-x:auto;padding:28px 4px 12px;justify-content:center;flex-wrap:wrap}
+.shots figure{margin:0;text-align:center}
+.shots img{width:220px;border-radius:26px;border:3px solid #1e3a5f;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.shots figcaption{color:#93a9c4;font-size:14px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:26px}
+.card{background:#10294a;border:1px solid #1e3a5f;border-radius:18px;padding:24px}
+.card h2{margin:0 0 10px;font-size:22px}
+.card p{color:#b9c9dc;line-height:1.6;margin:0}
+footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1.8}
 </style>
 </head>
 <body>
-<header><div class="logo">Drive<span>.</span></div><div class="mut">cullenbond.com/drive</div></header>
+<header><div class="logo">Slow Drive<span>.</span></div><div class="mut">cullenbond.com/drive</div></header>
 <main>
 <section class="hero">
-<h1>Drive smarter,<br>not harder.</h1>
-<p>Most maps send you the fastest way and burn your fuel doing it. Drive shows you five routes with the real cost of each — miles, honest time, and gallons — so the slower, cheaper route is yours to pick. Then it keeps score of what you saved.</p>
+<h1>Shorter miles.<br>Less fuel.</h1>
+<p>Most map apps send you the fastest way and burn your fuel doing it. Slow Drive puts the shortest surface route first, with miles, estimated time, gallons and fuel cost for every route — then hands your pick to Google Maps or Apple Maps.</p>
 </section>
-<div class="shots">
-<figure><img src="img/routes.jpg" alt="Five numbered routes on the map with cost each"><figcaption>Five routes, priced in fuel</figcaption></figure>
-<figure><img src="img/driving.jpg" alt="Turn-by-turn driving view with map"><figcaption>Turn-by-turn, map always up</figcaption></figure>
-<figure><img src="img/savings.jpg" alt="Savings dashboard with awards"><figcaption>Your savings, counted</figcaption></figure>
-<figure><img src="img/ride.jpg" alt="Travel club routes"><figcaption>The travel club</figcaption></figure>
-<figure><img src="img/register.jpg" alt="Join the waitlist"><figcaption>Join the waitlist</figcaption></figure>
-</div>
-<div class="grid">
-<section class="card" id="download">
-<h2>📱 Get the app</h2>
-<p id="deviceNote">Free while we're in early access.</p>
-<p><b>Android:</b> download the Drive APK straight from here — no app store needed.</p>
-<p><a class="btn" href="drive.apk" download>⬇ Download Drive for Android (.apk)</a></p>
+
+<section class="get" id="download">
+<h2>📱 Get Slow Drive — free</h2>
+<p id="deviceNote">Two taps, about a minute.</p>
+<a class="btn" id="btnExpo" href="exp://u.expo.dev/152cc931-1bea-4f3f-956c-9329016add2d?channel-name=main">▶ Open Slow Drive</a>
+<a class="btn alt" href="https://expo.dev/go">Step 1: Get Expo Go (free)</a>
 <ol class="steps">
-<li>Tap the download button above. If Chrome asks, tap <b>Download anyway</b>.</li>
-<li>Open the downloaded file (pull down notifications, or Files → Downloads → <b>drive.apk</b>).</li>
-<li>Android will ask to allow installs: tap <b>Settings</b> → turn on <b>Allow from this source</b> → back.</li>
-<li>Tap <b>Install</b>, then <b>Open</b>. Done — Drive is on your home screen like any app.</li>
+<li>Install <b>Expo Go</b> — the free app that runs Slow Drive — from the button above.</li>
+<li>Come back here and tap <b>Open Slow Drive</b>. That's it.</li>
 </ol>
-<p class="mut">That "allow" prompt is Android's normal gate for apps installed outside the Play Store. You only do it once.</p>
-<p><b>iPhone:</b> Apple doesn't allow direct file installs — Drive comes to iOS through TestFlight / the App Store (coming soon). Until then, use Expo Go:</p>
-<div>
-<a class="btn" id="btnExpo" href="exp://u.expo.dev/152cc931-1bea-4f3f-956c-9329016add2d?channel-name=main">▶ Open Drive in Expo Go</a>
-<a class="btn alt" href="https://expo.dev/go">Get Expo Go (free)</a>
+<p class="mut">Works on iPhone and Android. App Store and Google Play versions are coming soon — this page will link them when they land.</p>
+<div class="qr">
+<img src="img/qr.png" alt="QR code to open Slow Drive in Expo Go">
+<p class="mut">On a computer? Point your phone camera at this code.</p>
 </div>
-<p style="margin-top:14px"><span class="btn soon">App Store — coming soon</span>
-<span class="btn soon">Google Play — coming soon</span></p>
-<p class="mut">Expo Go is the free app that runs Drive on your phone. The real stores are next.</p>
 </section>
-<section class="card qr">
-<h2>On a computer?</h2>
-<img src="img/qr.png" alt="QR code to open Drive in Expo Go">
-<p class="mut">Point your phone camera at this code.<br>It opens Drive in Expo Go.</p>
-</section>
-<section class="card">
-<h2>🚌 The travel club</h2>
-<p>Skip the airport. Talk to your driver. Drive runs a private travel club — a party bus between <b>San Diego</b>, <b>San Francisco</b>, and <b>Las Vegas</b>, four seats at a time, dates set when the club fills.</p>
-<p>It's not rideshare and it's not a commercial service. It's a private friend-club: you join the waitlist in the app, tell us how often you'd go, and when your loop opens we email you first.</p>
-<p>How membership works: <b>join the club, sign the member waiver, then place your deposit</b> to reserve your seat. <b>Deposit details are sent by email</b> — no card needed. <b>Deposits are non-refundable. No refunds</b> — if you can't make your date, your seat goes back to the club.</p>
-<p class="mut">Whichever waitlist fills first becomes the loop we run.</p>
-</section>
+
+<div class="shots">
+<figure><img src="img/routes.jpg" alt="Routes on the map with fuel cost each"><figcaption>Every route, priced in fuel</figcaption></figure>
+<figure><img src="img/driving.jpg" alt="Turn-by-turn driving view with map"><figcaption>Turn-by-turn, map always up</figcaption></figure>
+<figure><img src="img/savings.jpg" alt="Savings dashboard"><figcaption>Your savings, counted</figcaption></figure>
+</div>
+
+<div class="grid">
 <section class="card">
 <h2>⛽ Why it saves</h2>
-<p>Google optimizes for minutes. Drive optimizes for gallons. A route that takes ten minutes longer can burn noticeably less — pick it every day and the dashboard adds it up: this month, this year, lifetime.</p>
-<p>Share your savings, earn awards, and see where you stand among the top savers. Fuel is expensive in California. Drive smarter.</p>
+<p>Fastest is rarely cheapest. A surface route a few minutes slower can be miles shorter and burn noticeably less — Slow Drive shows the trade-off in dollars, using your car's real MPG and current fuel prices.</p>
+</section>
+<section class="card">
+<h2>🗺️ Stays on your route</h2>
+<p>When you open a route in Google or Apple Maps, Slow Drive pins it with anchors in short segments, so Maps can't quietly jump you back to the freeway.</p>
+</section>
+<section class="card">
+<h2>⏱️ Honest times</h2>
+<p>Times are estimates from road type and stops — no live traffic yet. Fuel cost, miles and gallons are the numbers to compare; check your maps app for current conditions.</p>
 </section>
 </div>
 </main>
-<footer>Drive — early access · Made in San Diego<br>Routes &amp; times are estimates. Club dates announced to the waitlist by email.</footer>
+<footer>Slow Drive — free for drivers · <a href="privacy.html">Privacy</a> · Support: this page<br>
+Routes, times and fuel costs are estimates.</footer>
 <script>
 (function(){
   var ua = navigator.userAgent || '';
   var note = document.getElementById('deviceNote');
   var btn = document.getElementById('btnExpo');
   if (/iPhone|iPad|iPod/i.test(ua)) {
-    note.textContent = "You're on iOS — tap below to open Drive.";
-    btn.textContent = '▶ Open Drive on iOS (Expo Go)';
+    note.textContent = "You're on iPhone — install Expo Go, then tap Open.";
+    btn.textContent = '▶ Open Slow Drive on iPhone';
   } else if (/Android/i.test(ua)) {
-    note.textContent = "You're on Android — tap below to open Drive.";
-    btn.textContent = '▶ Open Drive on Android (Expo Go)';
-  } else if (/Macintosh/i.test(ua)) {
-    note.textContent = "You're on a Mac — scan the QR code with your phone.";
+    note.textContent = "You're on Android — install Expo Go, then tap Open.";
+    btn.textContent = '▶ Open Slow Drive on Android';
   } else {
-    note.textContent = 'Scan the QR code with your phone, or open Drive below.';
+    note.textContent = 'Scan the QR code with your phone, or open Slow Drive below.';
   }
 })();
 </script>
