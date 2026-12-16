@@ -181,6 +181,34 @@
   function tileHtml(t, cls) {
     return '<span class="tile' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + t[0] + '-' + t[1] + '">' + halfHtml(t[0]) + halfHtml(t[1]) + '</span>';
   }
+  // Snaking chain: horizontal tiles end-to-end, doubles crosswise, big
+  // glowing end caps (tap a cap to play a selected both-ends tile there).
+  // Board tiles stay neutral — gold means playable, and only in your hand.
+  function boardHtml(v, ends, myTurn) {
+    var rows = (G && G.boardChain) ? G.boardChain(v.board, 4) : [{ direction: 'ltr', cells: v.board.map(function (t, i) {
+      return { index: i, tile: t, double: t[0] === t[1] };
+    }) }];
+    var labels = (G && G.endLabels) ? G.endLabels(v.board) : null;
+    function cap(end, row) {
+      var label = end === 'left' ? (labels ? labels.left : '◀ ' + ends.left)
+        : row.direction === 'rtl' ? '◀ ' + ends.right : (labels ? labels.right : ends.right + ' ▶');
+      return '<button type="button" class="end-cap' + (myTurn ? ' active' : '') +
+        '" data-end="' + end + '" aria-label="Play on the ' + end + ' end, match ' +
+        (end === 'left' ? ends.left : ends.right) + '">' + label + '</button>';
+    }
+    return '<div class="chain">' + rows.map(function (row, ri) {
+      var last = ri === rows.length - 1;
+      var cells = row.cells.map(function (c) {
+        return tileHtml(c.tile, c.double ? 'double' : '');
+      }).join('');
+      return '<div class="chain-row' + (row.direction === 'rtl' ? ' rtl' : '') + '">' +
+        (ri === 0 ? cap('left', row) : '') +
+        (last && row.direction === 'rtl' ? cap('right', row) : '') +
+        cells +
+        (last && row.direction === 'ltr' ? cap('right', row) : '') +
+        '</div>';
+    }).join('') + '</div>';
+  }
 
   function renderGame() {
     var v = view();
@@ -190,7 +218,7 @@
       el('turn-line').textContent = 'Joining room ' + (roomCode || '') + '…';
       el('opponents').innerHTML = ''; el('board').innerHTML = '<span id="board-empty">Waiting for host…</span>';
       el('my-hand').innerHTML = ''; el('match-scores').innerHTML = '';
-      el('boneyard-line').textContent = ''; el('round-over').hidden = true;
+      el('boneyard-line').textContent = ''; el('hint-line').textContent = ''; el('round-over').hidden = true;
       el('lobby-controls').hidden = true; el('end-choice').hidden = true;
       el('draw-tile').hidden = true; el('pass-turn').hidden = true; el('next-round').hidden = true;
       return;
@@ -216,11 +244,16 @@
       el('turn-line').textContent = (turnPlayer ? turnPlayer.name : '…') + "'s turn";
     }
     var ends = endsOf(v.board);
+    var legal = legalEnds(v);
+    var myTurn = v.phase === 'playing' && v.turnId === myId;
     el('boneyard-line').textContent = v.lobby ? v.players.length + ' in the room' :
-      'Boneyard: ' + v.boneyard + (ends ? ' · Open ends: ' + ends.left + ' / ' + ends.right : '');
-    el('board').innerHTML = v.board.length ? v.board.map(function (t, i) {
-      return tileHtml(t, (i === 0 || i === v.board.length - 1) && v.phase === 'playing' ? 'open-end' : '');
-    }).join('') : '<span id="board-empty">' + (v.lobby ? 'Share the code, then Start game.' : 'No tiles yet — first tile goes here.') + '</span>';
+      'Boneyard: ' + v.boneyard;
+    el('hint-line').textContent = (G && G.turnHint && !v.lobby)
+      ? G.turnHint(v.board, Object.keys(legal).map(function (k) { return { tileIndex: Number(k) }; }),
+          { isMyTurn: myTurn, phase: v.phase, boneyardCount: v.boneyard })
+      : '';
+    el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn)
+      : '<span id="board-empty">' + (v.lobby ? 'Share the code, then Start game.' : 'No tiles yet — first tile goes here.') + '</span>';
     el('match-scores').innerHTML = v.players.map(function (p, i) {
       return '<span class="score-chip">' + esc(p.name) + ': ' + v.scores[i] + '</span>';
     }).join('');
@@ -237,14 +270,17 @@
     el('next-round').hidden = !(v.phase === 'roundOver' && mode !== 'guest');
     el('lobby-controls').hidden = !(v.lobby && mode === 'host' && v.phase !== 'playing' && v.phase !== 'roundOver');
     if (mode === 'host' && v.lobby) el('start-party').disabled = v.players.length < 2;
-    // My hand
-    var legal = legalEnds(v);
+    // My hand (legal computed above for the hint)
     el('my-hand').innerHTML = myHand.map(function (t, i) {
       var cls = 'tile-btn' + (legal[i] ? ' legal' : '') + (selected === i ? ' selected' : '');
       return '<button type="button" class="' + cls + '" data-tile="' + i + '" aria-label="Tile ' + t[0] + '-' + t[1] + '">' + tileHtml(t) + '</button>';
     }).join('') || '<span class="note">No tiles in hand yet.</span>';
     var selEnds = selected != null ? legal[selected] : null;
     el('end-choice').hidden = !(selEnds && selEnds.length === 2 && ends && ends.left !== ends.right);
+    if (ends) {
+      el('play-left').textContent = '◀ Left ' + ends.left;
+      el('play-right').textContent = 'Right ' + ends.right + ' ▶';
+    }
     var stuck = v.phase === 'playing' && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
     el('draw-tile').hidden = !(stuck && v.boneyard > 0);
     el('pass-turn').hidden = !(stuck && v.boneyard === 0);
@@ -475,14 +511,14 @@
       var rand = seededRand(seed * 7919);
       var s = G.dealGame([{ id: 'you', name: 'You', bot: false }, { id: 'bot1', name: 'Bot 1', bot: true }], rand);
       var guard = 0;
-      while (s && s.board && s.board.length < 6 && s.phase === 'playing' && guard++ < 60) {
+      while (s && s.board && s.board.length < 8 && s.phase === 'playing' && guard++ < 60) {
         var pid = turnIdOf(s), moved = false;
         try {
           var moves = G.legalMoves(s, pid) || [];
           if (moves.length) {
             var mv = moves[0];
             var idx = mv.tileIndex != null ? mv.tileIndex : mv.index;
-            var end = mv.end || 'left';
+            var end = (mv.ends && mv.ends[0]) || mv.end || 'left';
             var r = G.playTile(s, pid, idx, end);
             if (r && r !== s) { s = r.state || r; moved = true; }
           }
@@ -494,13 +530,15 @@
           } catch (e) { break; }
         }
       }
-      if (!s || s.phase !== 'playing' || !s.board || s.board.length < 5) continue;
+      if (!s || s.phase !== 'playing' || !s.board || s.board.length < 7) continue;
       if (turnIdOf(s) === 'bot1') {
         try { var rb = G.botTakeTurn(s, 'bot1', rand); if (rb && rb !== s) s = rb.state || rb; } catch (e) {}
       }
       if (s.phase !== 'playing' || turnIdOf(s) !== 'you') continue;
       gs = s; syncMyHand();
-      if (Object.keys(legalEnds(view())).length) { renderGame(); return; }
+      var demoLegal = Object.keys(legalEnds(view())).length;
+      var demoEnds = endsOf(s.board);
+      if (demoLegal && demoLegal < myHand.length && demoEnds && demoEnds.left !== demoEnds.right) { renderGame(); return; }
     }
     gs = G.dealGame([{ id: 'you', name: 'You', bot: false }, { id: 'bot1', name: 'Bot 1', bot: true }], seededRand(42));
     syncMyHand(); renderGame();
@@ -542,6 +580,14 @@
       selected = i; renderGame(); // show Left / Right
     } else {
       doAction('play', i, legal[i][0]);
+    }
+  });
+  el('board').addEventListener('click', function (e) {
+    var cap = e.target.closest('button[data-end]');
+    if (!cap || selected == null) return;
+    var legal = legalEnds(view());
+    if (legal[selected] && legal[selected].indexOf(cap.dataset.end) !== -1) {
+      doAction('play', selected, cap.dataset.end);
     }
   });
   el('play-left').addEventListener('click', function () { if (selected != null) doAction('play', selected, 'left'); });

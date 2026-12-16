@@ -275,6 +275,63 @@ function handFor(state, playerId) {
   return copyTiles((state.hands && state.hands[playerId]) || []);
 }
 
+/**
+ * Board as a snaking chain for a phone screen. Returns rows top-to-bottom;
+ * each row is in visual left-to-right order. Row 0 runs left-to-right,
+ * row 1 right-to-left (tiles flipped so touching pips still match), etc.
+ * Each cell: { index, tile: [displayLeft, displayRight], double,
+ * isLeftEnd, isRightEnd }. Doubles are flagged so the UI can lay them
+ * crosswise. `perRow` defaults to 4 (fits a phone with end caps).
+ */
+function boardChain(board, perRow) {
+  var width = perRow && perRow > 0 ? Math.floor(perRow) : 4;
+  var tiles = board || [];
+  var rows = [];
+  for (var start = 0; start < tiles.length; start += width) {
+    var rowIndex = rows.length;
+    var slice = tiles.slice(start, start + width);
+    var cells = slice.map(function (tile, k) {
+      var index = start + k;
+      var flipped = rowIndex % 2 === 1;
+      return {
+        index: index,
+        tile: flipped ? [tile[1], tile[0]] : [tile[0], tile[1]],
+        double: tile[0] === tile[1],
+        isLeftEnd: index === 0,
+        isRightEnd: index === tiles.length - 1,
+      };
+    });
+    if (rowIndex % 2 === 1) cells.reverse();
+    rows.push({ direction: rowIndex % 2 === 1 ? 'rtl' : 'ltr', cells: cells });
+  }
+  return rows;
+}
+
+/** Big end-cap labels, arrows pointing outward. Null on an empty board. */
+function endLabels(board) {
+  var ends = openEnds(board);
+  if (!ends) return null;
+  return { left: '◀ ' + ends.left, right: ends.right + ' ▶' };
+}
+
+/**
+ * One short hint line for the player whose turn it is.
+ * moves: legalMoves(state, playerId). opts: { isMyTurn, phase, boneyardCount }.
+ * Returns '' when it is not your turn or the round is over.
+ */
+function turnHint(board, moves, opts) {
+  var o = opts || {};
+  if (!o.isMyTurn || o.phase === 'roundOver') return '';
+  var ends = openEnds(board);
+  if (!ends) return 'Play any gold tile';
+  if (moves && moves.length > 0) {
+    return ends.left === ends.right
+      ? 'Play a gold tile — match ' + ends.left
+      : 'Play a gold tile — match ' + ends.left + ' or ' + ends.right;
+  }
+  return o.boneyardCount > 0 ? 'No match — draw' : 'No match — pass';
+}
+
 module.exports = {
   createSet: createSet,
   shuffle: shuffle,
@@ -289,6 +346,9 @@ module.exports = {
   botTakeTurn: botTakeTurn,
   publicState: publicState,
   handFor: handFor,
+  boardChain: boardChain,
+  endLabels: endLabels,
+  turnHint: turnHint,
 };
 
 window.DominoGame = module.exports;

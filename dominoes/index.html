@@ -41,21 +41,31 @@
   .opp-name{font-weight:800;font-size:17px}
   .opp-tiles{display:flex;gap:3px;justify-content:center;margin-top:6px;flex-wrap:wrap}
   .facedown{width:14px;height:24px;border-radius:3px;background:repeating-linear-gradient(45deg,#7a2e2e 0 4px,#5c2222 4px 8px);border:1px solid #d8c9a3}
-  #board{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:16px;padding:16px 10px;min-height:96px;margin-bottom:12px}
+  #hint-line{text-align:center;color:var(--gold);font-size:22px;font-weight:800;margin:0 0 10px;min-height:28px}
+  #board{display:flex;align-items:center;justify-content:center;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:16px;padding:16px 8px;min-height:96px;margin-bottom:12px}
+  .chain{display:flex;flex-direction:column;gap:6px;width:fit-content;max-width:100%}
+  .chain-row{display:flex;gap:4px;align-items:center}
+  .chain-row.rtl{justify-content:flex-end}
+  .end-cap{min-height:46px;min-width:56px;border-radius:999px;background:#3a3205;color:var(--gold);border:3px solid #8a6d00;font-size:23px;font-weight:900;padding:6px 10px}
+  .end-cap.active{background:var(--gold);color:var(--gold-ink);border-color:#ffe27a;animation:cap-pulse .55s ease-in-out infinite alternate}
+  @keyframes cap-pulse{from{opacity:.75}to{opacity:1}}
+  #board .tile .half{width:26px;height:38px}
+  #board .tile.double{flex-direction:column}
+  #board .tile.double .half{width:34px;height:30px}
+  #board .tile.double .half+.half{border-left:0;border-top:2px solid #bbb}
   #board-empty{color:var(--muted);font-size:17px}
   .tile{display:inline-flex;background:#f7f3e3;border-radius:8px;border:2px solid #999;overflow:hidden;flex:none}
   .tile .half{width:30px;height:44px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:4px}
   .tile .half+.half{border-left:2px solid #bbb}
   .tile .dot{width:7px;height:7px;border-radius:50%;background:#1c1c1c;place-self:center}
   .tile .blank{place-self:center}
-  .tile.open-end{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
   #my-hand{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0}
   #my-hand button.tile-btn{background:transparent;padding:0;min-height:0;border-radius:10px}
   #my-hand .tile .half{width:38px;height:56px}
   #my-hand .tile .dot{width:9px;height:9px}
-  #my-hand button.legal .tile{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+  #my-hand button.legal .tile{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold);transform:translateY(-8px)}
   #my-hand button.selected .tile{box-shadow:0 0 0 4px #fff;transform:translateY(-8px)}
-  #my-hand button:not(.legal){opacity:.55}
+  #my-hand button:not(.legal){opacity:.38}
   #end-choice{display:flex;gap:10px;margin:10px 0}#end-choice button{flex:1;font-size:22px}
   #round-over{text-align:center;font-size:24px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:16px;margin:12px 0}
   #match-scores{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
@@ -113,6 +123,7 @@
     <div id="opponents"></div>
     <p id="turn-line"></p>
     <p id="boneyard-line"></p>
+    <p id="hint-line"></p>
     <div id="board"></div>
     <div id="match-scores"></div>
     <div id="round-over" hidden></div>
@@ -123,8 +134,8 @@
     <h2 style="text-align:center;margin-top:14px">Your hand</h2>
     <div id="my-hand"></div>
     <div id="end-choice" hidden>
-      <button id="play-left" class="gold" type="button">← Left</button>
-      <button id="play-right" class="gold" type="button">Right →</button>
+      <button id="play-left" class="gold" type="button">◀ Left</button>
+      <button id="play-right" class="gold" type="button">Right ▶</button>
     </div>
     <div class="row">
       <button id="draw-tile" type="button" hidden>Draw</button>
