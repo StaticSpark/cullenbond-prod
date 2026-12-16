@@ -717,6 +717,17 @@
     el('join-party').disabled = !N;
   }
 
+  var renderGameOrig = renderGame;
+  renderGame = function () { renderGameOrig();
+    var v = view();
+    if (window.renderBalance) window.renderBalance(el('balance'), v ? v.players : [],
+      v && v.phase === 'roundOver' ? v.winnerId : null); };
+  if (window.startPresence) window.startPresence(el('presence'), 'dominoes',
+    function () { return { name: el('play-name').value || 'Player', room: roomCode || null,
+      status: roomCode ? 'in a room' : 'in lobby' }; },
+    function (code) { el('join-code').value = code; joinParty(); }, window.DominoNet);
   renderScore();
-  if (isDemo) startDemo(); else renderGame();
+  var joinParam = /[?&]join=([A-Za-z]{4})/.exec(window.location.search);
+  if (joinParam && !isDemo) { el('join-code').value = joinParam[1].toUpperCase(); joinParty(); }
+  else if (isDemo) startDemo(); else renderGame();
 })();

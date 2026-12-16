@@ -104,6 +104,7 @@
   <section id="game">
     <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Touch to aim, pull back, release to throw."></canvas></div>
     <div id="banner" hidden></div>
+    <div id="balance" hidden></div>
     <p id="turn-line"></p>
     <p id="checkout-line"></p>
     <div id="turn-darts"></div>
@@ -154,6 +155,7 @@
     </div>
     <img id="room-qr" alt="Scan to join this room" hidden>
     <div class="row"><button id="share-room" type="button" hidden>Share join link</button></div>
+    <div id="presence"></div>
     <p id="room-note">Friend scans the QR or opens the link to join with the code filled in. Live score sync is in the phone app.</p>
   </section>
 
@@ -170,6 +172,8 @@
   <footer>Scores save on this phone.</footer>
 </main>
 <script src="logic.js"></script>
+<script src="net.js"></script>
+<script src="balance-presence.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

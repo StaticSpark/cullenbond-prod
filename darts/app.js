@@ -591,13 +591,15 @@
     try { window.localStorage.setItem('darts-tutorial-seen', '1'); } catch (e) {}
   });
   // room link prefill: ?room=CODE
-  var roomParam = /[?&]room=([A-Za-z]{4})/.exec(window.location.search);
-  if (roomParam) el('join-code').value = roomParam[1].toUpperCase();
+  var roomParam = /[?&](?:room|join)=([A-Za-z]{4})/.exec(window.location.search);
+  if (roomParam) { el('join-code').value = roomParam[1].toUpperCase();
+    state.roomCode = roomParam[1].toUpperCase();
+    el('room-note').textContent = 'You joined room ' + state.roomCode + ' from the QR/link — straight into the game, no app needed.'; }
   function showRoomQr() {
     var qr = el('room-qr');
     var share = el('share-room');
     if (!state.roomCode) { qr.hidden = true; share.hidden = true; return; }
-    var link = window.location.origin + window.location.pathname + '?room=' + state.roomCode;
+    var link = window.location.origin + window.location.pathname + '?join=' + state.roomCode;
     qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=' + encodeURIComponent(link);
     qr.hidden = false;
     share.hidden = false;
@@ -610,7 +612,13 @@
     };
   }
   var renderOrig = render;
-  render = function () { renderOrig(); showRoomQr(); };
+  render = function () { renderOrig(); showRoomQr();
+    if (window.renderBalance) window.renderBalance(el('balance'), state.players,
+      state.phase === 'matchOver' ? state.matchWinnerId : null); };
+  if (window.startPresence) window.startPresence(el('presence'), 'darts',
+    function () { return { name: (state.players[0] && state.players[0].name) || 'Player',
+      room: state.roomCode || null, status: state.roomCode ? 'in a room' : 'in lobby' }; },
+    function (code) { el('join-code').value = code; el('join-room').click(); }, window.DartsNet);
 
   renderSetup();
   render();
