@@ -40,7 +40,7 @@
   function loadState() {
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return L.createInitialState();
+      if (!raw) return L.startMatch(L.createInitialState()); // game-first: You vs Bot, playing immediately
       var s = JSON.parse(raw);
       if (!s || !Array.isArray(s.players) || s.players.length < 2 ||
           !s.remaining || !s.legsWon || !Array.isArray(s.ledger)) {
@@ -49,6 +49,7 @@
       if (!s.topUps || typeof s.topUps !== 'object') s.topUps = {};
       if (!Array.isArray(s.turnDarts)) s.turnDarts = [];
       if (!('pot' in s)) s.pot = null;
+      if (s.phase === 'setup') s = L.startMatch(s); // game-first: never strand on setup
       s.roomCode = null; // rooms never survive a reload — rejoin live
       if (!('lastTurn' in s)) s.lastTurn = null;
       return s;
