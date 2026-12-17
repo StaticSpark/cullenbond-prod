@@ -8,6 +8,22 @@
   var G = window.DominoGame || null;
   var N = window.DominoNet || null;
   var isDemo = /[?&]demo=1\b/.test(window.location.search);
+  // Phone web = splash + download the app (Cullen). Desktop stays
+  // playable. Party guests arriving by QR join link (?room=/?join=)
+  // still play in the browser so a party is never blocked.
+  var isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+    (window.innerWidth < 760 && 'ontouchstart' in window);
+  var isGuestJoin = /[?&](room|join|code)=/i.test(window.location.search);
+  if (isPhone && !isDemo && !isGuestJoin) {
+    document.addEventListener('DOMContentLoaded', function () {
+      var splash = document.getElementById('phone-splash');
+      if (splash) splash.hidden = false;
+      ['play', 'game'].forEach(function (id) {
+        var n = document.getElementById(id);
+        if (n) n.hidden = true;
+      });
+    });
+  }
   function el(id) { return document.getElementById(id); }
   function esc(t) {
     return String(t).replace(/[&<>"']/g, function (c) {
