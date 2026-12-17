@@ -131,6 +131,16 @@
   body.my-turn #game{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
   body.opening #turn-line{color:var(--gold);font-size:22px}
   #board-empty{font-size:20px;font-weight:800;color:var(--gold);text-align:center;padding:12px}
+  .cross{position:relative;margin:auto;flex:none}
+  .cross-tile{position:absolute}
+  .cross-tile .half{width:var(--u);height:var(--u);padding:calc(var(--u)*.14)}
+  .cross-tile .dot{width:calc(var(--u)*.17);height:calc(var(--u)*.17)}
+  .tile.vert{flex-direction:column}
+  .tile.vert .half+.half{border-left:0;border-top:2px solid #a39a78}
+  .tile .half+.half{border-left-color:#a39a78}
+  .cross-tile.spinner{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,197,66,.55),0 2px 5px rgba(0,0,0,.35)}
+  .cross .end-cap{position:absolute;transform:translate(-50%,-50%);z-index:2;white-space:nowrap}
+  .cross .end-cap.locked{font-size:12px;opacity:.75;background:#233}
   #board .tile.last-played{border-color:#4ade80;box-shadow:0 0 0 3px #4ade80;background:#eaffea}
   .boneyard-btn.live{border:3px solid var(--gold);background:#3a3205;color:var(--gold)}
   /* Desktop: use the space — wide table, big tiles, readable hand.
@@ -167,10 +177,10 @@
     #game-top{min-height:30px}
     #game-top #turn-line{font-size:21px}
     #hint-line{font-size:16px;min-height:20px}
-    #score-line{display:none}
     .opp{padding:3px 10px}
     .facedown{width:9px;height:15px}
-    body.playing #board{padding:6px}
+    body.playing #board{padding:6px;min-height:42vh}
+    #score-line{display:block;font-size:13px;min-height:16px}
     #hand-head{min-height:30px}
     #my-hand{padding-top:10px}
   }

@@ -141,53 +141,59 @@
   function tileHtml(t, cls) {
     return '<span class="tile' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + t[0] + '-' + t[1] + '">' + halfHtml(t[0]) + halfHtml(t[1]) + '</span>';
   }
-  // Snaking chain: horizontal tiles end-to-end, doubles crosswise, big
-  // glowing end caps (tap a cap to play a selected both-ends tile there).
-  // Board tiles stay neutral — gold means playable, and only in your hand.
+  // Cross board: spinner in the center, four arms branching off it,
+  // tiles 2:1, doubles crosswise. End caps sit at each arm's tip.
   function boardHtml(v, ends, myTurn) {
-    var perRow = window.innerWidth >= 900 ? 9 : (window.innerWidth > window.innerHeight && window.innerWidth >= 640) ? 8 : 5;
-    var rows = (G && G.boardChain) ? G.boardChain(v.board, perRow) : [{ direction: 'ltr', cells: v.board.map(function (t, i) {
-      return { index: i, tile: t, double: t[0] === t[1] };
-    }) }];
     var labels = (G && G.endLabels) ? G.endLabels(v.board, v.branch, v.centerValue, v.branchDown, v.centerIndex) : null;
-    function cap(end, row) {
-      var label = end === 'left' ? (labels ? labels.left : '← ' + ends.left)
-        : row.direction === 'rtl' ? '← ' + ends.right : (labels ? labels.right : ends.right + ' →');
-      return '<button type="button" class="end-cap' + (myTurn ? ' active' : '') +
-        '" data-end="' + end + '" aria-label="Play on the ' + end + ' end, match ' +
-        (end === 'left' ? ends.left : ends.right) + '">' + label + '</button>';
+    if (!G || !G.crossLayout || !v.board.length) {
+      return '<span id="board-empty">Board is empty</span>';
     }
-    var branchHtml = '';
-    if (v.centerValue != null) {
-      var arms = [
-        { end: 'center', name: '↑ Up', tiles: v.branch || [], value: ends.center, arrow: '↑' },
-        { end: 'down', name: '↓ Down', tiles: v.branchDown || [], value: ends.down, arrow: '↓' }
-      ];
-      branchHtml = arms.map(function (arm) {
-        var tail = ends.armsOpen
-          ? '<button type="button" class="end-cap' + (myTurn ? ' active' : '') +
-            '" data-end="' + arm.end + '" aria-label="Play on the ' + arm.name +
-            ' arm, match ' + arm.value + '">' + arm.arrow + ' ' + arm.value + '</button>'
-          : '<span class="branch-locked">' +
-            (arm.end === 'center' ? 'locked — play both sides of center first' : 'locked') + '</span>';
-        return '<div class="chain-row branch-row"><span class="branch-label">' + arm.name +
-          '</span>' +
-          arm.tiles.map(function (t) { return tileHtml(t, (t[0] === t[1] ? 'double ' : '') + (v.lastPlay && t[0] === v.lastPlay.tile[0] && t[1] === v.lastPlay.tile[1] ? 'last-played' : '')); }).join('') +
-          tail + '</div>';
-      }).join('');
+    var layout = G.crossLayout(v);
+    var b = layout.bounds;
+    var boardW = Math.min(window.innerWidth, 1180) - 56;
+    var boardH = Math.max(190, Math.min(500, window.innerHeight * (window.innerWidth > window.innerHeight && window.innerHeight < 540 ? 0.34 : 0.36)));
+    var unit = Math.max(16, Math.min(54,
+      boardW / (b.maxX - b.minX + 2.2), boardH / (b.maxY - b.minY + 1.7)));
+    var W = (b.maxX - b.minX + 2.2) * unit;
+    var H = (b.maxY - b.minY + 1.7) * unit;
+    function px(x) { return (x - b.minX + 1.1) * unit; }
+    function py(y) { return (y - b.minY + 0.85) * unit; }
+    var tiles = layout.placements.map(function (p) {
+      var w = (p.dir === 'h' ? 2 : 1) * unit;
+      var h = (p.dir === 'h' ? 1 : 2) * unit;
+      var cls = (p.dir === 'v' ? 'vert ' : '') + (p.spinner ? 'spinner ' : '') +
+        (v.lastPlay && ((p.tile[0] === v.lastPlay.tile[0] && p.tile[1] === v.lastPlay.tile[1]) ||
+          (p.tile[0] === v.lastPlay.tile[1] && p.tile[1] === v.lastPlay.tile[0])) ? 'last-played' : '');
+      return '<span class="tile cross-tile ' + cls + '" style="left:' + (px(p.x) - w / 2) +
+        'px;top:' + (py(p.y) - h / 2) + 'px;--u:' + unit + 'px" role="img" aria-label="' +
+        p.tile[0] + '-' + p.tile[1] + '">' + halfHtml(p.tile[0]) + halfHtml(p.tile[1]) + '</span>';
+    }).join('');
+    function cap(end, label, value) {
+      var anchor = null;
+      layout.placements.forEach(function (p) { if (p.end === end) anchor = p; });
+      if (!anchor) anchor = layout.placements.filter(function (p) { return p.spinner; })[0];
+      if (!anchor) return '';
+      var dx = end === 'left' ? -1 : end === 'right' ? 1 : 0;
+      var dy = end === 'center' ? -1 : end === 'down' ? 1 : 0;
+      var reach = (dx ? (anchor.dir === 'h' ? 1 : 0.5) : (anchor.dir === 'h' ? 0.5 : 1)) + 0.8;
+      var x = px(anchor.x + dx * reach);
+      var y = py(anchor.y + dy * reach);
+      if (!ends.armsOpen && (end === 'center' || end === 'down')) {
+        return '<span class="end-cap locked" style="left:' + x + 'px;top:' + y +
+          'px" title="Locked until both sides of center are played">' +
+          (end === 'center' ? '↑' : '↓') + ' locked</span>';
+      }
+      return '<button type="button" class="end-cap cross-cap' + (myTurn ? ' active' : '') +
+        '" data-end="' + end + '" style="left:' + x + 'px;top:' + y +
+        'px" aria-label="Play on the ' + end + ' end, match ' + value + '">' + label + '</button>';
     }
-    return '<div class="chain">' + rows.map(function (row, ri) {
-      var last = ri === rows.length - 1;
-      var cells = row.cells.map(function (c) {
-        return tileHtml(c.tile, (c.double ? 'double ' : '') + (v.lastPlay && c.tile[0] === v.lastPlay.tile[0] && c.tile[1] === v.lastPlay.tile[1] ? 'last-played' : ''));
-      }).join('');
-      return '<div class="chain-row' + (row.direction === 'rtl' ? ' rtl' : '') + '">' +
-        (ri === 0 ? cap('left', row) : '') +
-        (last && row.direction === 'rtl' ? cap('right', row) : '') +
-        cells +
-        (last && row.direction === 'ltr' ? cap('right', row) : '') +
-        '</div>';
-    }).join('') + branchHtml + '</div>';
+    var caps = cap('left', labels ? labels.left : '← ' + ends.left, ends.left) +
+      cap('right', labels ? labels.right : ends.right + ' →', ends.right) +
+      (v.centerValue != null
+        ? cap('center', labels && labels.center ? labels.center : '↑ ' + ends.center, ends.center) +
+          cap('down', labels && labels.down ? labels.down : '↓ ' + ends.down, ends.down)
+        : '');
+    return '<div class="cross" style="width:' + W + 'px;height:' + H + 'px">' + tiles + caps + '</div>';
   }
 
   function renderGame() {
@@ -315,7 +321,7 @@
       chainRowCount ? Math.floor(window.innerHeight * (v.phase === 'roundOver' ? 0.3 : wide ? 0.52 : 0.44) / (chainRowCount * 1.55)) : buCap));
     el('board').style.setProperty('--bu', bu + 'px');
     var hn = Math.max(myHand.length, 1);
-    var hh = Math.max(26, Math.min(wide ? 72 : 52, Math.floor((Math.min(window.innerWidth, 1180) - 36 - (hn - 1) * (wide ? 12 : 6)) / hn)));
+    var hh = Math.max(26, Math.min(window.innerHeight < 540 && window.innerWidth > window.innerHeight ? 36 : wide ? 72 : 52, Math.floor((Math.min(window.innerWidth, 1180) - 36 - (hn - 1) * (wide ? 12 : 6)) / hn)));
     el('my-hand').style.setProperty('--hh', hh + 'px');
     var stuck = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
     el('draw-tile').hidden = !(stuck && v.boneyard > 0);
@@ -596,7 +602,7 @@
       gs = s; syncMyHand();
       var demoLegal = Object.keys(legalEnds(view())).length;
       var demoEnds = endsOf(s.board, s.branch, s.centerValue, s.branchDown, s.centerIndex);
-      if (demoLegal && demoLegal < myHand.length && demoEnds && demoEnds.armsOpen && demoEnds.left !== demoEnds.right) { renderGame(); return; }
+      if (demoLegal && demoLegal < myHand.length && demoEnds && demoEnds.armsOpen && demoEnds.left !== demoEnds.right && (s.branch||[]).length && (s.branchDown||[]).length) { renderGame(); return; }
     }
     gs = G.dealGame([{ id: 'you', name: 'You', bot: false }, { id: 'bot1', name: 'Bot 1', bot: true }], seededRand(42));
     syncMyHand(); renderGame();

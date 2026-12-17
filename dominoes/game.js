@@ -1,3 +1,5 @@
+/* Vendored from dominoes/src/game.js with browser wrapper. */
+var module = typeof module !== 'undefined' ? module : { exports: {} };
 'use strict';
 /**
  * Pure dominoes game logic (double-6/9/12, draw game, virtual hands).
@@ -726,6 +728,63 @@ function boardChain(board, perRow) {
   return rows;
 }
 
+
+/**
+ * Cross layout around the spinner, like a real table: spinner vertical
+ * in the center, four arms branching off it (left/right off its long
+ * sides, up/down off its ends). Tiles are 2:1 rectangles; doubles sit
+ * crosswise. Arms run straight, bending pinwheel-style only after 4
+ * tiles so long arms stay on the table. Coordinates are tile units
+ * (1 = tile width, 2 = tile length), centers at x/y.
+ * Returns { placements: [{tile:[first,second] display order (west or
+ * north half first), x, y, dir:'h'|'v', end, spinner}], bounds }.
+ */
+function crossLayout(state) {
+  var board = (state && state.board) || [];
+  var placements = [];
+  if (!board.length) return { placements: placements, bounds: null };
+  var idx = centerIndexOf(board, state.centerValue, state.centerIndex);
+  var GAP = 0.08;
+  var DIRS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
+  var TURN = { right: 'down', down: 'left', left: 'up', up: 'right' };
+  function walk(end, tiles, startX, startY) {
+    var heading = end;
+    var cx = startX; var cy = startY; var inSegment = 0;
+    tiles.forEach(function (t) {
+      if (inSegment >= 4) { heading = TURN[heading]; inSegment = 0; }
+      var d = DIRS[heading];
+      var isDouble = t.tile[0] === t.tile[1];
+      var along = isDouble ? 1 : 2;
+      cx += d[0] * (along / 2); cy += d[1] * (along / 2);
+      var horiz = heading === 'right' || heading === 'left';
+      var dir = isDouble ? (horiz ? 'v' : 'h') : (horiz ? 'h' : 'v');
+      var firstFirst = heading === 'right' || heading === 'down';
+      placements.push({
+        tile: firstFirst ? [t.inner, t.outer] : [t.outer, t.inner],
+        x: cx, y: cy, dir: dir, end: end, spinner: false,
+      });
+      cx += d[0] * (along / 2 + GAP); cy += d[1] * (along / 2 + GAP);
+      inSegment += 1;
+    });
+  }
+  if (idx == null) {
+    walk('right', board.map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), -1, 0);
+  } else {
+    placements.push({ tile: board[idx].slice(), x: 0, y: 0, dir: 'v', end: 'spinner', spinner: true });
+    walk('right', board.slice(idx + 1).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0.5 + GAP, 0);
+    walk('left', board.slice(0, idx).reverse().map(function (t) { return { tile: t, inner: t[1], outer: t[0] }; }), -0.5 - GAP, 0);
+    walk('up', (state.branch || []).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0, -1 - GAP);
+    walk('down', (state.branchDown || []).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0, 1 + GAP);
+  }
+  var bounds = { minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9 };
+  placements.forEach(function (p) {
+    var hw = p.dir === 'h' ? 1 : 0.5; var hh = p.dir === 'h' ? 0.5 : 1;
+    bounds.minX = Math.min(bounds.minX, p.x - hw); bounds.maxX = Math.max(bounds.maxX, p.x + hw);
+    bounds.minY = Math.min(bounds.minY, p.y - hh); bounds.maxY = Math.max(bounds.maxY, p.y + hh);
+  });
+  return { placements: placements, bounds: bounds };
+}
+
 /** Big end-cap labels, arrows pointing outward. Null on an empty board. */
 function endLabels(board, branch, centerValue, branchDown, centerIndex) {
   var ends = openEnds(board, branch, centerValue, branchDown, centerIndex);
@@ -845,6 +904,7 @@ module.exports = {
   publicState: publicState,
   handFor: handFor,
   boardChain: boardChain,
+  crossLayout: crossLayout,
   endLabels: endLabels,
   turnHint: turnHint,
   drawOwn: drawOwn,
@@ -863,3 +923,5 @@ module.exports = {
   TURN_SECONDS: TURN_SECONDS,
   timerState: timerState,
 };
+
+if (typeof window !== 'undefined') { window.DominoGame = module.exports; }
