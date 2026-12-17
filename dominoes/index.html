@@ -222,7 +222,8 @@
     <div id="room-code" hidden></div>
     <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
     <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
-    <div class="row"><button id="share-room" type="button" hidden>Share join link (no app needed)</button></div>
+    <div class="row"><button id="share-room" class="gold" type="button" hidden>Text your friend</button><button id="copy-room" type="button" hidden>Copy link</button></div>
+    <p class="note" id="share-feedback" role="status"></p>
     <div class="row" style="margin-top:10px"><button id="solo-start" class="ghost small" type="button">Practice vs bots</button></div>
     <div class="row" style="margin-top:10px">
       <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
@@ -252,6 +253,10 @@
     <div id="match-scores"></div>
     <div id="round-over" hidden></div>
     <div id="balance" hidden></div>
+    <div id="lobby-share" class="row" hidden>
+      <button id="share-room-lobby" class="gold" type="button">Text your friend</button>
+      <button id="copy-room-lobby" type="button">Copy link</button>
+    </div>
     <div id="lobby-controls" class="row" hidden>
       <button id="add-bot" type="button">Add bot</button>
       <button id="start-party" class="gold" type="button">Start game</button>

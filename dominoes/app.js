@@ -287,7 +287,7 @@
       : '';
     el('score-line').textContent = (!v.lobby && G) ? [(G.lastPlayLine ? G.lastPlayLine(v, myId) : ''), (G.scoreLine ? G.scoreLine(v) : '')].filter(Boolean).join(' · ') : '';
     el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn)
-      : '<span id="board-empty">' + (v.lobby ? 'Share the code, then Start game.' : ((G && G.openingLine && G.openingLine({phase:v.phase,turn:v.turnId,players:v.players,openingReason:v.openingReason,openingDouble:v.openingDouble},myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
+      : '<span id="board-empty">' + (v.lobby ? 'Text your friend the link, then Start game.' : ((G && G.openingLine && G.openingLine({phase:v.phase,turn:v.turnId,players:v.players,openingReason:v.openingReason,openingDouble:v.openingDouble},myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
     el('match-scores').innerHTML = v.players.map(function (p, i) {
       return '<span class="score-chip">' + esc(p.name) + ': ' + v.scores[i] + '</span>';
     }).join('');
@@ -455,7 +455,7 @@
     if (net) { try { net.close(); } catch (e) {} net = null; }
     mode = null; gs = null; pub = null; myHand = []; myId = null;
     topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; selected = null;
-    el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('room-qr-note').hidden = true; el('net-status').textContent = '';
+    el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('copy-room').hidden = true; el('lobby-share').hidden = true; el('share-feedback').textContent = ''; el('room-qr-note').hidden = true; el('net-status').textContent = '';
     renderGame();
   }
   function showRoomCode(code) {
@@ -466,11 +466,41 @@
     var qr = el('room-qr'), share = el('share-room');
     if (window.QR) { qr.src = window.QR.qrBmpDataUri(link); qr.hidden = false; el('room-qr-note').hidden = false; }
     share.hidden = false;
-    share.onclick = function () {
-      var msg = 'Play dominoes with me — no app needed, opens in your browser: ' + link;
-      if (navigator.share) navigator.share({ title: 'Dominoes room ' + code, text: msg, url: link });
-      else if (navigator.clipboard) { navigator.clipboard.writeText(msg); el('net-status').textContent = 'Join link copied — send it to your friends.'; }
+    el('copy-room').hidden = false;
+    el('lobby-share').hidden = false;
+    var msg = 'Play dominoes with me: ' + link;
+    var feedback = function (text) {
+      el('share-feedback').textContent = text;
+      el('net-status').textContent = text;
     };
+    var doShare = function () {
+      if (navigator.share) {
+        navigator.share({ title: 'Dominoes', text: 'Play dominoes with me:', url: link })
+          .catch(function () { /* user cancelled the share sheet */ });
+      } else {
+        // No share sheet (most desktop browsers): open the texting app
+        // with the invite prefilled; Copy link sits beside it.
+        window.location.href = 'sms:?&body=' + encodeURIComponent(msg);
+      }
+    };
+    var doCopy = function (btn) {
+      var done = function () {
+        feedback('Link copied — text it to your friend.');
+        if (btn) { var was = btn.textContent; btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = was; }, 2000); }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).then(done, function () { feedback(msg); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = msg; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { feedback(msg); }
+        document.body.removeChild(ta);
+      }
+    };
+    share.onclick = doShare;
+    el('share-room-lobby').onclick = doShare;
+    el('copy-room').onclick = function () { doCopy(el('copy-room')); };
+    el('copy-room-lobby').onclick = function () { doCopy(el('copy-room-lobby')); };
   }
 
   function startSolo() {
