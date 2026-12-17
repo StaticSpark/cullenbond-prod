@@ -24,9 +24,11 @@ var exports = module.exports;
  * both halves until both its sides are covered, then counts nothing
  * (empty arms count nothing until a tile is played on them).
  * Round end still scores exact leftover pips (house rule).
- * Who starts: round 1 the highest-double holder picks the opening
- * double; later rounds the winner of the last round picks/plays first
- * (drawing from the boneyard until they hold a double, if needed).
+ * Who starts: round 1 whoever holds the HIGHEST double must play
+ * THAT double (only legal opening tile; UI names holder + tile).
+ * No double in any hand -> redeal. Later rounds the winner of the
+ * last round leads, picking a double for the spinner (drawing from
+ * the boneyard until they hold one, if needed).
  * Phases: 'drawing' (each player taps the boneyard to draw their own
  * hand) -> 'opening' (starter picks a double) -> 'playing'
  * -> 'roundOver'.
@@ -375,13 +377,24 @@ function drawOwn(state, playerId) {
       // double (drawing until they hold one, if they have none).
       next.turn = next.openingLeaderId;
     } else {
-      // Round 1: highest-double holder picks/starts. If nobody holds a
-      // double, first player draws from the boneyard until they do.
+      // Round 1: highest-double holder must play that double.
+      // Nobody holds a double -> redeal (standard All Fives variant).
       var best = highestDoubleHolder(next);
-      next.openingLeaderId = best ? best.id : next.players[0].id;
+      if (!best) {
+        next.players.forEach(function (pl) { next.hands[pl.id] = []; });
+        next.boneyard = shuffle(createSet(next.setSize));
+        next.phase = 'drawing';
+        next.openingLeaderId = null;
+        next.openingReason = 'redeal';
+        next.openingDouble = null;
+        next.turn = next.players[0].id;
+        next.lastAction = 'redealNoDouble';
+        return next;
+      }
+      next.openingLeaderId = best.id;
       next.openingReason = 'highestDouble';
-      next.openingDouble = best ? best.value : null;
-      next.turn = next.openingLeaderId;
+      next.openingDouble = best.value;
+      next.turn = best.id;
     }
   }
   return next;
@@ -415,9 +428,12 @@ function legalMoves(state, playerId) {
   var hand = state.hands[playerId] || [];
   var moves = [];
   if (state.phase === 'opening') {
-    // Pick a double to start — only doubles are legal.
+    // Round 1: ONLY the highest double is legal. Winner-led rounds:
+    // any double (spinner). Other tiles dim in UI (not highlighted).
     hand.forEach(function (tile, tileIndex) {
-      if (tile[0] === tile[1]) {
+      if (tile[0] === tile[1] &&
+          (state.openingReason !== 'highestDouble' ||
+           state.openingDouble == null || tile[0] === state.openingDouble)) {
         moves.push({ tileIndex: tileIndex, tile: [tile[0], tile[1]], ends: ['center'] });
       }
     });
@@ -704,6 +720,9 @@ function turnHint(board, moves, opts) {
       : o.openingDouble != null
         ? 'Highest double ' + o.openingDouble + '-' + o.openingDouble + ' starts'
         : 'Highest double starts';
+    if (o.openingReason === 'highestDouble' && o.openingDouble != null) {
+      return 'Play your highest double ' + o.openingDouble + '-' + o.openingDouble + ' (gold tile)';
+    }
     return moves && moves.length > 0
       ? why + ' — pick a double for the center'
       : why + ' — no double, draw from the boneyard';
@@ -717,6 +736,27 @@ function turnHint(board, moves, opts) {
     return 'Play a gold tile — match ' + outs.join(', ');
   }
   return o.boneyardCount > 0 ? 'No playable tile — tap the boneyard to draw' : 'No match — pass';
+}
+
+/** Clear opening banner: who leads and exactly what to play. */
+function openingLine(state, myId) {
+  if (!state) return '';
+  if (state.phase === 'drawing' && state.openingReason === 'redeal') {
+    return 'No doubles dealt — redeal! Draw again';
+  }
+  if (state.phase !== 'opening') return '';
+  var leader = state.players.filter(function (p) { return p.id === state.turn; })[0];
+  var name = leader ? leader.name : 'Leader';
+  var mine = state.turn === myId;
+  if (state.openingReason === 'winner') {
+    return mine ? 'You won last round — you lead: play a double'
+      : name + ' won last round — they lead with a double';
+  }
+  var d = state.openingDouble;
+  if (d == null) return mine ? 'Highest double — you lead' : name + ' has the highest double';
+  return mine
+    ? 'You have the highest double ' + d + '-' + d + ' — play it'
+    : name + ' has the highest double ' + d + '-' + d + ' — they play it';
 }
 
 /** Turn timer: 60s, then beeping until a move or a requested pause. */
@@ -759,6 +799,7 @@ module.exports = {
   countOf: countOf,
   scoreLine: scoreLine,
   highestDoubleHolder: highestDoubleHolder,
+  openingLine: openingLine,
   RULE_LINE: RULE_LINE,
   TURN_SECONDS: TURN_SECONDS,
   timerState: timerState,

@@ -221,10 +221,11 @@
       el('turn-line').textContent = 'Round over';
     } else if (v.phase === 'drawing') {
       el('turn-line').textContent = 'Draw your dominoes';
-    } else if (v.phase === 'opening') {
-      el('turn-line').textContent = v.turnId === myId
-        ? (v.openingReason === 'winner' ? 'You won last round — you start' : 'Highest double — you start')
-        : (turnPlayer ? turnPlayer.name : '…') + ' starts — picks a double';
+    } else if (v.phase === 'opening' || v.openingReason === 'redeal') {
+      el('turn-line').textContent = (G && G.openingLine)
+        ? G.openingLine({ phase: v.phase, turn: v.turnId, players: v.players,
+            openingReason: v.openingReason, openingDouble: v.openingDouble }, myId)
+        : 'Highest double starts';
     } else if (v.turnId === myId) {
       el('turn-line').textContent = 'Your turn';
     } else {
@@ -261,7 +262,7 @@
       : '';
     el('score-line').textContent = (G && G.scoreLine && !v.lobby) ? G.scoreLine(v) : '';
     el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn)
-      : '<span id="board-empty">' + (v.lobby ? 'Share the code, then Start game.' : 'No tiles yet — first tile goes here.') + '</span>';
+      : '<span id="board-empty">' + (v.lobby ? 'Share the code, then Start game.' : ((G && G.openingLine && G.openingLine({phase:v.phase,turn:v.turnId,players:v.players,openingReason:v.openingReason,openingDouble:v.openingDouble},myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
     el('match-scores').innerHTML = v.players.map(function (p, i) {
       return '<span class="score-chip">' + esc(p.name) + ': ' + v.scores[i] + '</span>';
     }).join('');
