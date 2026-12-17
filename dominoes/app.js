@@ -38,6 +38,8 @@
   var net = null, topics = null, myToken = null, roomCode = null;
   var tokenToPlayer = {}, lobbyPlayers = [], selected = null, botCount = 1, setSize = 6;
   var botTimer = null, joinRetries = [];
+  var stakePerRound = 5; // mock $/round, locked when the match starts
+  var MATCH_TARGET = 150;
 
   function myName() { return (el('play-name').value || '').trim() || 'You'; }
   function turnIdOf(s) {
@@ -93,6 +95,13 @@
       phase: s.phase || 'playing',
       turnId: turnIdOf(s), winnerId: s.winnerId || (s.roundResult && s.roundResult.winnerId) || null,
       roundResult: s.roundResult || null, boneyard: boneyardCount(s),
+      roundNumber: s.roundNumber || 1,
+      matchTarget: s.matchTarget || MATCH_TARGET,
+      matchWinnerId: s.matchWinnerId || null,
+      leaderId: s.leaderId || null,
+      balance: s.balance || { stake: stakePerRound, entries: [] },
+      passStreak: s.passStreak || 0,
+      lastAction: s.lastAction || null, lastActionBy: s.lastActionBy || null,
       counts: players.map(function (p, i) { return countOf(s, p, i); }),
       scores: players.map(function (p, i) { return scoreOf(s, p, i); }),
       lobby: !!s.lobby
@@ -117,7 +126,9 @@
       var hands = {}; hands[myId] = myHand;
       G.legalMoves({ players: v.players, hands: hands, board: v.board,
         branch: v.branch, branchDown: v.branchDown, centerValue: v.centerValue,
-        centerIndex: v.centerIndex, turn: v.turnId,
+        centerIndex: v.centerIndex, openingReason: v.openingReason,
+        openingDouble: v.openingDouble, boneyard: { length: v.boneyard || 0 },
+        turn: v.turnId,
         phase: v.phase }, myId).forEach(function (m) { out[m.tileIndex] = m.ends; });
       return out;
     }
@@ -131,7 +142,7 @@
     var key = v.turnId + '-' + v.board.length + '-' + (v.branch || []).length + '-' + (v.branchDown || []).length + '-' + v.phase;
     if (key !== timerKey) { timerKey = key; secondsLeft = 60; }
     else if (secondsLeft > 0) secondsLeft -= 1;
-    if (secondsLeft === 0) {
+    if (secondsLeft === 0 && v.turnId === myId) { // only your device beeps
       try {
         beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
         var o = beepCtx.createOscillator(), g = beepCtx.createGain();
@@ -145,6 +156,12 @@
       secondsLeft === 0 ? 'Time!' : secondsLeft + 's';
   }, 1000);
 
+  document.addEventListener('pointerdown', function () {
+    try {
+      beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (beepCtx.state === 'suspended') beepCtx.resume();
+    } catch (e) {}
+  });
   var PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   function halfHtml(n) {
     if (n > 6) return '<span class="half" aria-label="' + n + '"><span class="num">' + n + '</span></span>';
@@ -159,21 +176,26 @@
   }
   // Cross board: spinner in the center, four arms branching off it,
   // tiles 2:1, doubles crosswise. End caps sit at each arm's tip.
-  function boardHtml(v, ends, myTurn) {
+  function boardHtml(v, ends, myTurn, legal) {
     var labels = (G && G.endLabels) ? G.endLabels(v.board, v.branch, v.centerValue, v.branchDown, v.centerIndex) : null;
     if (!G || !G.crossLayout || !v.board.length) {
       return '<span id="board-empty">Board is empty</span>';
     }
     var layout = G.crossLayout(v);
     var b = layout.bounds;
-    var boardW = Math.min(window.innerWidth, 1180) - 56;
-    var boardH = Math.max(190, Math.min(500, window.innerHeight * (window.innerWidth > window.innerHeight && window.innerHeight < 540 ? 0.34 : 0.36)));
-    var unit = Math.max(16, Math.min(54,
-      boardW / (b.maxX - b.minX + 2.2), boardH / (b.maxY - b.minY + 1.7)));
-    var W = (b.maxX - b.minX + 2.2) * unit;
-    var H = (b.maxY - b.minY + 1.7) * unit;
-    function px(x) { return (x - b.minX + 1.1) * unit; }
-    function py(y) { return (y - b.minY + 0.85) * unit; }
+    // Size from the measured board box (flex remainder), no unit floor
+    // that clips arms in landscape: shrink to fit, caps included.
+    var boardEl = el('board');
+    var boardW = (boardEl && boardEl.clientWidth > 40 ? boardEl.clientWidth - 16
+      : Math.min(window.innerWidth, 1180) - 56);
+    var boardH = (boardEl && boardEl.clientHeight > 40 ? boardEl.clientHeight - 16
+      : window.innerHeight * 0.36);
+    var unit = Math.max(7, Math.min(54,
+      boardW / (b.maxX - b.minX + 2.4), boardH / (b.maxY - b.minY + 1.9)));
+    var W = (b.maxX - b.minX + 2.4) * unit;
+    var H = (b.maxY - b.minY + 1.9) * unit;
+    function px(x) { return (x - b.minX + 1.2) * unit; }
+    function py(y) { return (y - b.minY + 0.95) * unit; }
     var tiles = layout.placements.map(function (p) {
       var w = (p.dir === 'h' ? 2 : 1) * unit;
       var h = (p.dir === 'h' ? 1 : 2) * unit;
@@ -192,16 +214,24 @@
       var dx = end === 'left' ? -1 : end === 'right' ? 1 : 0;
       var dy = end === 'center' ? -1 : end === 'down' ? 1 : 0;
       var reach = (dx ? (anchor.dir === 'h' ? 1 : 0.5) : (anchor.dir === 'h' ? 0.5 : 1)) + 0.8;
-      var x = px(anchor.x + dx * reach);
-      var y = py(anchor.y + dy * reach);
+      var capW = Math.max(34, Math.min(58, unit * 2.1));
+      var x = Math.max(capW / 2, Math.min(W - capW / 2, px(anchor.x + dx * reach)));
+      var y = Math.max(16, Math.min(H - 16, py(anchor.y + dy * reach)));
+      var capStyle = 'left:' + x + 'px;top:' + y + 'px;min-width:' + capW +
+        'px;min-height:' + Math.max(28, Math.min(42, unit * 1.5)) +
+        'px;font-size:' + Math.max(12, Math.min(19, unit * 0.68)) + 'px';
       if (!ends.armsOpen && (end === 'center' || end === 'down')) {
-        return '<span class="end-cap locked" style="left:' + x + 'px;top:' + y +
-          'px" title="Locked until both sides of center are played">' +
+        return '<span class="end-cap locked" style="' + capStyle +
+          '" title="Locked until both sides of center are played">' +
           (end === 'center' ? '↑' : '↓') + ' locked</span>';
       }
-      return '<button type="button" class="end-cap cross-cap' + (myTurn ? ' active' : '') +
-        '" data-end="' + end + '" style="left:' + x + 'px;top:' + y +
-        'px" aria-label="Play on the ' + end + ' end, match ' + value + '">' + label + '</button>';
+      // Pulse only ends you can use: selected tile's, else any playable.
+      var usable = myTurn && legal && (selected != null
+        ? (legal[selected] || []).indexOf(end) !== -1
+        : Object.keys(legal).some(function (k) { return legal[k].indexOf(end) !== -1; }));
+      return '<button type="button" class="end-cap cross-cap' + (usable ? ' active' : '') +
+        '" data-end="' + end + '" style="' + capStyle +
+        '" aria-label="Play on the ' + end + ' end, match ' + value + '">' + label + '</button>';
     }
     var caps = cap('left', labels ? labels.left : '← ' + ends.left, ends.left) +
       cap('right', labels ? labels.right : ends.right + ' →', ends.right) +
@@ -238,12 +268,13 @@
       for (var k = 0; k < v.counts[i]; k++) backs += '<span class="facedown"></span>';
       return '<div class="opp' + (p.id === v.turnId && v.phase === 'playing' ? ' turn' : '') + '">' +
         '<div class="opp-name">' + esc(p.name) + (p.bot ? ' (bot)' : '') + '</div>' +
-        '<div class="opp-tiles">' + backs + '</div><div>' + v.counts[i] + ' tiles · ' + v.scores[i] + 'pts</div></div>';
+        '<div class="opp-tiles">' + backs + '</div><div>' + v.counts[i] + ' tiles</div></div>';
     }).join('');
     if (v.lobby) {
       el('turn-line').textContent = 'Room ' + roomCode + ' — waiting to start';
-    } else if (v.phase === 'roundOver') {
-      el('turn-line').textContent = 'Round over';
+    } else if (v.phase === 'roundOver' || v.phase === 'matchOver') {
+      el('turn-line').textContent = (G && G.roundBanner)
+        ? G.roundBanner(v, myId) : 'Round over';
     } else if (v.phase === 'drawing') {
       el('turn-line').textContent = 'Draw your dominoes';
     } else if (v.phase === 'opening' || v.openingReason === 'redeal') {
@@ -285,23 +316,38 @@
             openingDouble: v.openingDouble,
             handCount: myHand.length, drawTarget: v.drawTarget })
       : '';
-    el('score-line').textContent = (!v.lobby && G) ? [(G.lastPlayLine ? G.lastPlayLine(v, myId) : ''), (G.scoreLine ? G.scoreLine(v) : '')].filter(Boolean).join(' · ') : '';
-    el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn)
+    el('score-line').textContent = (!v.lobby && G) ? [
+      v.lastAction === 'pass' && v.lastActionBy
+        ? (v.lastActionBy === myId ? 'You passed'
+          : ((v.players.filter(function (p) { return p.id === v.lastActionBy; })[0] || {}).name || 'Player') + ' passed')
+        : (G.lastPlayLine ? G.lastPlayLine(v, myId) : ''),
+      (G.scoreLine ? G.scoreLine(v) : '')].filter(Boolean).join(' · ') : '';
+    el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal)
       : '<span id="board-empty">' + (v.lobby ? 'Text your friend the link, then Start game.' : ((G && G.openingLine && G.openingLine({phase:v.phase,turn:v.turnId,players:v.players,openingReason:v.openingReason,openingDouble:v.openingDouble},myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
-    el('match-scores').innerHTML = v.players.map(function (p, i) {
-      return '<span class="score-chip">' + esc(p.name) + ': ' + v.scores[i] + '</span>';
-    }).join('');
+    var leaderIdx = v.players.map(function (p) { return p.id; }).indexOf(v.leaderId);
+    if (leaderIdx < 0 && v.players.length) {
+      leaderIdx = v.scores.indexOf(Math.max.apply(null, v.scores));
+    }
+    el('match-scores').innerHTML =
+      '<span class="scoreboard-label">🏆 Points · first to ' + v.matchTarget + '</span>' +
+      v.players.map(function (p, i) {
+        return '<span class="score-chip' + (i === leaderIdx ? ' leader' : '') +
+          (p.id === v.turnId && (v.phase === 'playing' || v.phase === 'opening') ? ' turn' : '') + '">' +
+          (i === leaderIdx ? '★ ' : '') + esc(p.name) + (p.bot ? ' (bot)' : '') +
+          (p.id === myId ? ' (you)' : '') + ' · ' + v.counts[i] + ' tiles · ' + v.scores[i] + 'pts</span>';
+      }).join('');
     // Round over
     var ro = el('round-over');
-    if (v.phase === 'roundOver' && !v.lobby) {
-      var winner = v.players.filter(function (p) { return p.id === v.winnerId; })[0];
-      var pts = v.roundResult && (v.roundResult.points != null ? v.roundResult.points : v.roundResult.score);
+    if ((v.phase === 'roundOver' || v.phase === 'matchOver') && !v.lobby) {
       ro.hidden = false;
-      ro.textContent = (winner ? winner.name + ' wins the round' : 'Round over — blocked') +
-        (pts != null ? ' · +' + pts + ' pts' : '') +
-        (mode === 'guest' ? ' · Host starts next round' : '');
+      ro.textContent = ((G && G.roundBanner) ? G.roundBanner(v, myId) : 'Round over') +
+        (mode === 'guest'
+          ? (v.phase === 'matchOver' ? ' · Host starts the new match' : ' · Host starts next round')
+          : '');
     } else ro.hidden = true;
-    el('next-round').hidden = !(v.phase === 'roundOver' && mode !== 'guest');
+    el('next-round').hidden = !((v.phase === 'roundOver' || v.phase === 'matchOver') && mode !== 'guest');
+    el('next-round').textContent = v.phase === 'matchOver'
+      ? 'New match (first to ' + v.matchTarget + ')' : 'Next round';
     el('hand-head').hidden = !!v.lobby;
     el('lobby-controls').hidden = !(v.lobby && mode === 'host' && v.phase !== 'playing' && v.phase !== 'roundOver');
     if (mode === 'host' && v.lobby) el('start-party').disabled = v.players.length < 2;
@@ -325,19 +371,15 @@
     var meIdx = v.players.map(function (p) { return p.id; }).indexOf(myId);
     el('hand-title').textContent = 'Your hand' + (meIdx >= 0 ? ' · ' + v.scores[meIdx] + 'pts' : '');
     var wide = window.innerWidth >= 900 || (window.innerWidth > window.innerHeight && window.innerWidth >= 640);
-    var chainRowCount = Math.ceil(v.board.length / (wide ? 7 : 4)) + (v.centerValue != null ? 2 : 0);
-    var branchMax = Math.max((v.branch || []).length, (v.branchDown || []).length);
-    var buWidth = Math.floor((Math.min(window.innerWidth, 1180) - 44) / (wide ? 12.5 : 9.5));
-    if (branchMax > 2) {
-      buWidth = Math.min(buWidth,
-        Math.floor((window.innerWidth - 44 - 110 - branchMax * 4) / (branchMax * 1.2)));
-    }
-    var buCap = wide ? 72 : 46;
-    var bu = Math.max(24, Math.min(buCap, buWidth,
-      chainRowCount ? Math.floor(window.innerHeight * (v.phase === 'roundOver' ? 0.3 : wide ? 0.52 : 0.44) / (chainRowCount * 1.55)) : buCap));
-    el('board').style.setProperty('--bu', bu + 'px');
-    var hn = Math.max(myHand.length, 1);
-    var hh = Math.max(26, Math.min(window.innerHeight < 540 && window.innerWidth > window.innerHeight ? 36 : wide ? 72 : 52, Math.floor((Math.min(window.innerWidth, 1180) - 36 - (hn - 1) * (wide ? 12 : 6)) / hn)));
+    var landscapePhone = window.innerWidth > window.innerHeight && window.innerHeight < 540;
+    // >9 tiles -> 2 rows; tile size from the per-row count, no floor
+    // that pushes drawn-up hands off-screen.
+    var handRowCount = myHand.length > 9 ? 2 : 1;
+    var perRow = Math.max(Math.ceil(myHand.length / handRowCount), 1);
+    el('my-hand').classList.toggle('two-rows', handRowCount > 1);
+    var hhCap = wide ? 72 : landscapePhone ? (handRowCount > 1 ? 30 : 36) : 52;
+    var hh = Math.max(18, Math.min(hhCap,
+      Math.floor((Math.min(window.innerWidth, 1180) - 36 - (perRow - 1) * (wide ? 12 : 6)) / perRow)));
     el('my-hand').style.setProperty('--hh', hh + 'px');
     var stuck = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
     el('draw-tile').hidden = !(stuck && v.boneyard > 0);
@@ -402,6 +444,7 @@
     else if (type === 'drawOwn') ok = apply(function () { return G.drawOwn(gs, myId); });
     else if (type === 'pause') ok = apply(function () { return G.togglePause(gs, myId); });
     else if (type === 'pass') ok = apply(function () { return G.passTurn(gs, myId); });
+    else if (type === 'settleBalance') ok = apply(function () { return G.settleBalance(gs, tileIndex, end); });
     if (ok) afterHostChange(); else { selected = null; renderGame(); }
   }
 
@@ -446,7 +489,8 @@
     net.publish(topics.public, {
       lobby: true, phase: 'lobby', board: [], turn: null, boneyardCount: 0,
       players: lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, handCount: 0 }; }),
-      scores: lobbyPlayers.map(function () { return 0; })
+      scores: lobbyPlayers.map(function () { return 0; }),
+      matchTarget: MATCH_TARGET, balance: { stake: stakePerRound, entries: [] }
     }, { retain: true });
   }
   function leaveGame() {
@@ -510,7 +554,7 @@
     var players = [{ id: 'you', name: myName(), bot: false }];
     for (var i = 1; i <= botCount; i++) players.push({ id: 'bot' + i, name: 'Bot ' + i, bot: true });
     myId = 'you';
-    gs = G.dealGame(players, Math.random, { setSize: setSize });
+    gs = G.dealGame(players, Math.random, { setSize: setSize, stakePerRound: stakePerRound, matchTarget: MATCH_TARGET });
     el('join-error').textContent = '';
     afterHostChange();
     window.scrollTo(0, 0);
@@ -527,7 +571,8 @@
     el('join-error').textContent = '';
     pub = null; gs = null;
     // Lobby view reuses game section via a lobby-shaped gs stand-in.
-    gs = { lobby: true, players: lobbyPlayers, board: [], turn: null, phase: 'lobby', scores: [0], boneyardCount: 0 };
+    gs = { lobby: true, players: lobbyPlayers, board: [], turn: null, phase: 'lobby', scores: [0], boneyardCount: 0,
+      matchTarget: MATCH_TARGET, balance: { stake: stakePerRound, entries: [] } };
     renderGame();
     connectNet(function () {
       net.subscribe(topics.join, function (msg) {
@@ -552,13 +597,14 @@
         if (!m || !m.token || !gs || gs.lobby) return;
         var pid = tokenToPlayer[m.token];
         if (!pid) return;
-        if (turnIdOf(gs) !== pid && m.type !== 'drawOwn' && m.type !== 'pause') return;
+        if (turnIdOf(gs) !== pid && m.type !== 'drawOwn' && m.type !== 'pause' && m.type !== 'settleBalance') return;
         var ok = false;
         if (m.type === 'play') ok = apply(function () { return G.playTile(gs, pid, m.tileIndex, m.end); });
         else if (m.type === 'draw') ok = apply(function () { return G.drawTile(gs, pid); });
         else if (m.type === 'drawOwn') ok = apply(function () { return G.drawOwn(gs, pid); });
         else if (m.type === 'pause') ok = apply(function () { return G.togglePause(gs, pid); });
         else if (m.type === 'pass') ok = apply(function () { return G.passTurn(gs, pid); });
+        else if (m.type === 'settleBalance') ok = apply(function () { return G.settleBalance(gs, m.tileIndex, m.end); });
         if (ok) afterHostChange();
       });
       broadcastLobby();
@@ -670,6 +716,15 @@
       b.className = Number(b.dataset.set) === setSize ? 'gold' : 'out';
     });
   });
+  var stakePicker = el('stake-picker');
+  if (stakePicker) stakePicker.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-stake]');
+    if (!btn) return;
+    stakePerRound = Number(btn.dataset.stake);
+    Array.prototype.forEach.call(stakePicker.children, function (b) {
+      b.className = Number(b.dataset.stake) === stakePerRound ? 'gold' : 'out';
+    });
+  });
   el('solo-start').addEventListener('click', startSolo);
   el('create-party').addEventListener('click', createParty);
   el('join-party').addEventListener('click', joinParty);
@@ -683,7 +738,7 @@
   });
   el('start-party').addEventListener('click', function () {
     if (mode !== 'host' || lobbyPlayers.length < 2 || !G) return;
-    gs = G.dealGame(lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot }; }), Math.random, { setSize: setSize });
+    gs = G.dealGame(lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot }; }), Math.random, { setSize: setSize, stakePerRound: stakePerRound, matchTarget: MATCH_TARGET });
     afterHostChange();
   });
   el('my-hand').addEventListener('click', function (e) {
@@ -739,8 +794,10 @@
   var renderGameOrig = renderGame;
   renderGame = function () { renderGameOrig();
     var v = view();
-    if (window.renderBalance) window.renderBalance(el('balance'), v ? v.players : [],
-      v && v.phase === 'roundOver' ? v.winnerId : null); };
+    if (window.renderBalance) window.renderBalance(el('balance'),
+      v && !v.lobby ? v.players : [], v ? v.balance : null,
+      function (fromId, toId) { doAction('settleBalance', fromId, toId); },
+      v ? v.phase : null); };
   if (window.startPresence) window.startPresence(el('presence'), 'dominoes',
     function () { return { name: el('play-name').value || 'Player', room: roomCode || null,
       status: roomCode ? 'in a room' : 'in lobby' }; },

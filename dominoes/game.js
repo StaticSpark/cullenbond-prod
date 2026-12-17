@@ -19,9 +19,15 @@ var module = typeof module !== 'undefined' ? module : { exports: {} };
  * points for the player who just played. A double sitting on an open
  * end counts BOTH halves (5-5 on an end = 10); once it is played on
  * it stops counting and only the new end counts. The spinner counts
- * both halves until both its sides are covered, then counts nothing
- * (empty arms count nothing until a tile is played on them).
+ * both halves until both its sides are covered, then counts
+ * nothing itself — but each empty arm still counts the spinner value
+ * (Cullen's house rule: ends 2 + 3 + up 5 + down 5 = 15 scores 15).
  * Round end still scores exact leftover pips (house rule).
+ * Points win the match: first to matchTarget (default 150), checked
+ * the moment points land, even mid-hand. Separate from points, the
+ * mock-$ balance ledger tallies a friend bet (default $5/round,
+ * locked before the match starts; no real money, bots never tally).
+ * Dominoes has no credits; a supporter unlock is not credits.
  * Who starts: round 1 whoever holds the HIGHEST double must play
  * THAT double (only legal opening tile; UI names holder + tile).
  * No double in any hand -> redeal. Later rounds the winner of the
@@ -47,6 +53,114 @@ var DRAW_COUNTS = {
 function normalizeSetSize(v){ return SET_SIZES.indexOf(Number(v))>=0 ? Number(v) : 6; }
 function drawCountFor(setSize, playerCount){ return DRAW_COUNTS[normalizeSetSize(setSize)][playerCount] || null; }
 function setTileCount(setSize){ var n=normalizeSetSize(setSize); return (n+1)*(n+2)/2; }
+
+// Points = how you win. First to MATCH_TARGET takes the match.
+var MATCH_TARGET = 150;
+function normalizeMatchTarget(v){
+  var n = Number(v);
+  return n > 0 && isFinite(n) ? Math.floor(n) : MATCH_TARGET;
+}
+// Mock-$ friend bet, locked pre-match. 0 = tally off.
+var DEFAULT_STAKE = 5;
+var STAKES = [0, 1, 5, 10];
+function normalizeStake(v){
+  if (v == null) return DEFAULT_STAKE;
+  var n = Number(v);
+  return STAKES.indexOf(n) >= 0 ? n : DEFAULT_STAKE;
+}
+function isBotPlayer(p){ return !p || !!p.bot || p.type === 'bot'; }
+function createBalance(stake){ return { stake: normalizeStake(stake), entries: [] }; }
+function cloneBalance(balance, stakeFallback){
+  var b = balance && typeof balance === 'object' ? balance : null;
+  var entries = b && Array.isArray(b.entries) ? b.entries.map(function (e) {
+    return {
+      id: String(e.id || e.roundKey || ''), roundKey: String(e.roundKey || e.id || ''),
+      round: e.round || null, kind: e.kind === 'settle' ? 'settle' : 'round',
+      winnerId: e.winnerId || null, winnerName: String(e.winnerName || ''),
+      stake: Number(e.stake) || 0,
+      debts: (Array.isArray(e.debts) ? e.debts : []).map(function (d) {
+        return { fromId: d.fromId, fromName: String(d.fromName || d.fromId),
+          toId: d.toId, toName: String(d.toName || d.toId), amount: Number(d.amount) || 0 };
+      }),
+      deltas: Object.assign({}, e.deltas || {}),
+    };
+  }) : [];
+  return { stake: normalizeStake(b ? b.stake : stakeFallback), entries: entries };
+}
+// Net mock-$ per player id: + = owed to them, - = they owe.
+function balanceNet(balance){
+  var net = {};
+  cloneBalance(balance).entries.forEach(function (e) {
+    e.debts.forEach(function (d) {
+      net[d.fromId] = (net[d.fromId] || 0) - d.amount;
+      net[d.toId] = (net[d.toId] || 0) + d.amount;
+    });
+  });
+  return net;
+}
+function money(n){
+  var v = Math.round((Number(n) || 0) * 100) / 100;
+  return (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(v % 1 ? 2 : 0);
+}
+// Record one round in the mock-$ ledger (mutates the cloned state).
+// Each other human owes the winner the locked stake; bots never tally
+// and a bot winner collects nothing. Idempotent per round number.
+function recordBalanceRound(state, winnerId){
+  var stake = state.balance ? state.balance.stake : DEFAULT_STAKE;
+  if (!(stake > 0)) return;
+  var winner = state.players.filter(function (p) { return p.id === winnerId; })[0];
+  if (!winner || isBotPlayer(winner)) return;
+  var humans = state.players.filter(function (p) { return !isBotPlayer(p); });
+  if (humans.length < 2) return;
+  var roundKey = 'r' + (state.roundNumber || 1);
+  if (state.balance.entries.some(function (e) { return e.roundKey === roundKey; })) return;
+  var debts = humans.filter(function (p) { return p.id !== winnerId; }).map(function (p) {
+    return { fromId: p.id, fromName: p.name, toId: winnerId, toName: winner.name, amount: stake };
+  });
+  var deltas = {};
+  debts.forEach(function (d) {
+    deltas[d.fromId] = (deltas[d.fromId] || 0) - d.amount;
+    deltas[d.toId] = (deltas[d.toId] || 0) + d.amount;
+  });
+  state.balance.entries.push({
+    id: roundKey, roundKey: roundKey, round: state.roundNumber || 1,
+    kind: 'round', winnerId: winnerId, winnerName: winner.name,
+    stake: stake, debts: debts, deltas: deltas,
+  });
+}
+// Mark a pair settled in person: offsetting entry, history kept.
+function settleBalance(state, fromId, toId){
+  if (!state || !state.balance) return state;
+  var pairNet = 0; var fromName = fromId; var toName = toId;
+  state.balance.entries.forEach(function (e) {
+    e.debts.forEach(function (d) {
+      if (d.fromId === fromId && d.toId === toId) { pairNet += d.amount; fromName = d.fromName; toName = d.toName; }
+      if (d.fromId === toId && d.toId === fromId) { pairNet -= d.amount; toName = d.fromName; fromName = d.toName; }
+    });
+  });
+  if (pairNet <= 0) return state;
+  var next = cloneState(state);
+  var key = 'settle:' + fromId + '->' + toId + ':' + next.balance.entries.length;
+  var deltas = {}; deltas[fromId] = pairNet; deltas[toId] = -pairNet;
+  next.balance.entries.push({
+    id: key, roundKey: key, round: null, kind: 'settle',
+    winnerId: null, winnerName: '', stake: 0,
+    debts: [{ fromId: toId, fromName: toName, toId: fromId, toName: fromName, amount: pairNet }],
+    deltas: deltas,
+  });
+  next.lastAction = 'settleBalance';
+  return next;
+}
+function leaderOf(state){
+  if (!state || !state.players || !state.players.length) return null;
+  var best = null;
+  state.players.forEach(function (p) {
+    var score = (state.scores && state.scores[p.id]) || 0;
+    if (!best || score > best.score) best = { id: p.id, name: p.name, score: score, tied: false };
+    else if (score === best.score) best.tied = true;
+  });
+  return best;
+}
 
 // The one-line rule shown in-game.
 var RULE_LINE =
@@ -139,7 +253,12 @@ function cloneState(state) {
         }
       : null,
     passStreak: state.passStreak || 0,
+    roundNumber: state.roundNumber || 1,
     lastAction: state.lastAction || null,
+    lastActionBy: state.lastActionBy || null,
+    matchTarget: normalizeMatchTarget(state.matchTarget),
+    matchWinnerId: state.matchWinnerId || null,
+    balance: cloneBalance(state.balance),
   };
 }
 
@@ -159,6 +278,7 @@ function centerIndexOf(board, centerValue, stored) {
 }
 
 function deal(players, scores, rand, opening, options) {
+  var roundNumber = (options && options.roundNumber) || 1;
   var setSize = normalizeSetSize(options && options.setSize);
   if (!players || players.length < 2 || players.length > 4) {
     throw new Error('dealGame needs 2-4 players');
@@ -174,7 +294,16 @@ function deal(players, scores, rand, opening, options) {
     players.forEach(function (pl) {
       hands[pl.id] = sortHand(deck.splice(0, target));
     });
-    if (leaderId) break;
+    if (leaderId) {
+      // Winner leads with a double: only accept a deal where they hold
+      // one or can draw one. Otherwise every double sits in opponents'
+      // hands and the opening deadlocks (no play, no draw, no pass).
+      var leaderCanOpen =
+        (hands[leaderId] || []).some(function (t) { return t[0] === t[1]; }) ||
+        deck.some(function (t) { return t[0] === t[1]; });
+      if (leaderCanOpen) break;
+      continue; // redeal automatically
+    }
     best = highestDoubleHolder({ players: players, hands: hands });
     if (best) break;
     // Nobody holds a double: redeal automatically.
@@ -195,7 +324,7 @@ function deal(players, scores, rand, opening, options) {
     centerIndex: null,
     openingLeaderId: leaderId || (best ? best.id : players[0].id),
     openingReason: opening && opening.reason ? opening.reason : 'highestDouble',
-    openingDouble: !leaderId && best ? best.value : null,
+    openingDouble: leaderId ? null : best ? best.value : -1, // -1: redeal cap, any double may open
     lastScore: null,
     lastPlay: null,
     paused: false,
@@ -206,7 +335,14 @@ function deal(players, scores, rand, opening, options) {
     scores: keptScores,
     roundResult: null,
     passStreak: 0,
+    roundNumber: roundNumber,
     lastAction: 'deal',
+    lastActionBy: null,
+    matchTarget: normalizeMatchTarget(options && options.matchTarget),
+    matchWinnerId: null,
+    balance: options && options.balance
+      ? cloneBalance(options.balance)
+      : createBalance(options && options.stakePerRound),
   };
 }
 
@@ -216,12 +352,24 @@ function dealGame(players, rand, options) {
 }
 
 function startRound(state, rand) {
+  // Match over -> a fresh match: points and mock-$ tally reset, the
+  // locked stake and target carry over, highest double opens.
+  if (state.phase === 'matchOver' || state.matchWinnerId) {
+    return deal(state.players, null, rand, null, {
+      setSize: state.setSize, roundNumber: 1,
+      matchTarget: state.matchTarget,
+      balance: createBalance(state.balance ? state.balance.stake : undefined),
+    });
+  }
   // Winner of the last round plays first next round (picks the opening
   // double). No winner yet (fresh match): highest double starts.
   var opening = state.winnerId
     ? { leaderId: state.winnerId, reason: 'winner' }
     : null;
-  return deal(state.players, state.scores, rand, opening, { setSize: state.setSize });
+  return deal(state.players, state.scores, rand, opening, {
+    setSize: state.setSize, roundNumber: (state.roundNumber || 1) + 1,
+    matchTarget: state.matchTarget, balance: state.balance,
+  });
 }
 
 /** Highest double in any hand: { id, value } or null if nobody has one. */
@@ -377,11 +525,7 @@ function scoreLine(state) {
   var sum = count.parts.map(partLabel).join(' + ');
   var scored = state.lastScore && state.lastScore.points > 0 &&
     state.lastScore.total === count.total;
-  var tail = scored
-    ? ' → +' + state.lastScore.points
-    : count.points > 0
-      ? ' → scores ' + count.points
-      : '';
+  var tail = scored ? ' → +' + state.lastScore.points : '';
   var locked = '';
   if (state.centerValue != null && state.board.length > 1 &&
       !armsOpen(state.board, state.branch, state.centerValue, state.branchDown, state.centerIndex)) {
@@ -447,7 +591,7 @@ function botDrawHand(state, playerId) {
 
 /** Request / release a pause (turn timer). Any player, any live phase. */
 function togglePause(state, playerId) {
-  if (!state || state.phase === 'roundOver') return state;
+  if (!state || state.phase === 'roundOver' || state.phase === 'matchOver') return state;
   if (!state.players.some(function (p) { return p.id === playerId; })) return state;
   var next = cloneState(state);
   next.paused = !state.paused;
@@ -466,10 +610,22 @@ function legalMoves(state, playerId) {
     hand.forEach(function (tile, tileIndex) {
       if (tile[0] === tile[1] &&
           (state.openingReason !== 'highestDouble' ||
-           state.openingDouble == null || tile[0] === state.openingDouble)) {
+           tile[0] === state.openingDouble || state.openingDouble === -1)) {
         moves.push({ tileIndex: tileIndex, tile: [tile[0], tile[1]], ends: ['center'] });
       }
     });
+    if (moves.length === 0) {
+      // Deadlock guard: leader holds no (legal) double and the boneyard
+      // cannot supply one — let them lead any tile rather than freeze
+      // the game. deal() redeals to prevent this; this covers manual /
+      // restored states.
+      var yardEmpty = !state.boneyard || state.boneyard.length === 0;
+      if (yardEmpty) {
+        hand.forEach(function (tile, tileIndex) {
+          moves.push({ tileIndex: tileIndex, tile: [tile[0], tile[1]], ends: ['center'] });
+        });
+      }
+    }
     return moves;
   }
   if (state.phase !== 'playing') return [];
@@ -500,13 +656,19 @@ function nextPlayerId(state, playerId) {
 }
 
 function endRound(state, winnerId, points, blocked, fivesPoints) {
-  state.phase = 'roundOver';
   state.winnerId = winnerId;
   state.scores[winnerId] = (state.scores[winnerId] || 0) + points;
   state.roundResult = {
     winnerId: winnerId, points: points, blocked: blocked,
     fivesPoints: fivesPoints || 0,
   };
+  recordBalanceRound(state, winnerId);
+  if (state.scores[winnerId] >= normalizeMatchTarget(state.matchTarget)) {
+    state.phase = 'matchOver';
+    state.matchWinnerId = winnerId;
+  } else {
+    state.phase = 'roundOver';
+  }
   return state;
 }
 
@@ -520,10 +682,12 @@ function playTile(state, playerId, tileIndex, end) {
   var tile = next.hands[playerId].splice(tileIndex, 1)[0];
   var ends = endsOf(next);
   if (!ends) {
-    // Opening double becomes the center spinner of the cross.
+    // Opening double becomes the center spinner of the cross. A
+    // non-double can only open via the deadlock guard: plain lead,
+    // no spinner arms.
     next.board = [[tile[0], tile[1]]];
-    next.centerValue = tile[0];
-    next.centerIndex = 0;
+    next.centerValue = tile[0] === tile[1] ? tile[0] : null;
+    next.centerIndex = tile[0] === tile[1] ? 0 : null;
     next.branch = [];
     next.branchDown = [];
     next.phase = 'playing';
@@ -543,6 +707,7 @@ function playTile(state, playerId, tileIndex, end) {
   }
   next.passStreak = 0;
   next.lastAction = 'play';
+  next.lastActionBy = playerId;
 
   // Auto-score (All Fives): open ends adding to a multiple of 5 score
   // immediately for the player who just played. A double on an end
@@ -566,6 +731,11 @@ function playTile(state, playerId, tileIndex, end) {
     });
     return endRound(next, playerId, points, false, count.points); // turn stays on winner
   }
+  // First to the target wins the match the moment the points land.
+  if (count.points > 0 &&
+      next.scores[playerId] >= normalizeMatchTarget(next.matchTarget)) {
+    return endRound(next, playerId, 0, false, count.points);
+  }
   next.turn = nextPlayerId(next, playerId);
   return next;
 }
@@ -580,18 +750,29 @@ function drawTile(state, playerId) {
   sortHand(next.hands[playerId]);
   next.lastScore = null;
   next.lastAction = 'draw'; // turn stays with the drawer
+  next.lastActionBy = playerId;
   return next;
 }
 
 function passTurn(state, playerId) {
-  if (!state || state.phase !== 'playing' || state.turn !== playerId) return state;
+  if (!state || state.turn !== playerId) return state;
+  if (state.phase !== 'playing' && state.phase !== 'opening') return state;
   if (state.boneyard.length > 0) return state;
   if (legalMoves(state, playerId).length > 0) return state;
 
   var next = cloneState(state);
-  next.passStreak = (state.passStreak || 0) + 1;
   next.lastScore = null;
   next.lastAction = 'pass';
+  next.lastActionBy = playerId;
+  if (state.phase === 'opening') {
+    // Leader cannot open and cannot draw: hand the lead on instead of
+    // deadlocking. (legalMoves' any-tile guard normally pre-empts this;
+    // it covers an empty hand.)
+    next.turn = nextPlayerId(next, playerId);
+    next.openingLeaderId = next.turn;
+    return next;
+  }
+  next.passStreak = (state.passStreak || 0) + 1;
 
   if (next.passStreak >= next.players.length) {
     // Blocked: lowest pip hand wins; earliest player breaks a tie.
@@ -687,6 +868,14 @@ function publicState(state) {
         }
       : null,
     scores: scores,
+    roundNumber: state.roundNumber || 1,
+    matchTarget: normalizeMatchTarget(state.matchTarget),
+    matchWinnerId: state.matchWinnerId || null,
+    leaderId: leaderOf(state) ? leaderOf(state).id : null,
+    balance: cloneBalance(state.balance),
+    passStreak: state.passStreak || 0,
+    lastAction: state.lastAction || null,
+    lastActionBy: state.lastActionBy || null,
     boneyardCount: (state.boneyard || []).length,
     counts: counts,
   };
@@ -747,24 +936,54 @@ function crossLayout(state) {
   var GAP = 0.08;
   var DIRS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
   var TURN = { right: 'down', down: 'left', left: 'up', up: 'right' };
+  var OPPOSITE = { right: 'left', left: 'right', up: 'down', down: 'up' };
+  function rectOf(x, y, dir) {
+    var hw = dir === 'h' ? 1 : 0.5; var hh = dir === 'h' ? 0.5 : 1;
+    return [x - hw, y - hh, x + hw, y + hh];
+  }
+  function overlaps(rect) {
+    var n = 0;
+    placements.forEach(function (p) {
+      var r = rectOf(p.x, p.y, p.dir);
+      // Shrink a hair so tiles that merely touch don't count.
+      if (rect[0] < r[2] - 0.02 && rect[2] > r[0] + 0.02 &&
+          rect[1] < r[3] - 0.02 && rect[3] > r[1] + 0.02) n += 1;
+    });
+    return n;
+  }
   function walk(end, tiles, startX, startY) {
     var heading = end;
     var cx = startX; var cy = startY; var inSegment = 0;
     tiles.forEach(function (t) {
-      if (inSegment >= 4) { heading = TURN[heading]; inSegment = 0; }
-      var d = DIRS[heading];
       var isDouble = t.tile[0] === t.tile[1];
       var along = isDouble ? 1 : 2;
-      cx += d[0] * (along / 2); cy += d[1] * (along / 2);
-      var horiz = heading === 'right' || heading === 'left';
-      var dir = isDouble ? (horiz ? 'v' : 'h') : (horiz ? 'h' : 'v');
+      // Bend pinwheel-style after 4 tiles — but earlier, or the other
+      // way, when the preferred spot would land on a neighbouring arm.
+      var preferred = inSegment >= 4 ? TURN[heading] : heading;
+      var candidates = [preferred, TURN[heading], TURN[OPPOSITE[heading]], heading]
+        .filter(function (h, i, a) { return a.indexOf(h) === i; });
+      var best = null;
+      candidates.forEach(function (h) {
+        var d = DIRS[h];
+        var x = cx + d[0] * (along / 2); var y = cy + d[1] * (along / 2);
+        var horiz = h === 'right' || h === 'left';
+        var dir = isDouble ? (horiz ? 'v' : 'h') : (horiz ? 'h' : 'v');
+        var hits = overlaps(rectOf(x, y, dir));
+        if (!best || hits < best.hits) {
+          best = { heading: h, x: x, y: y, dir: dir, hits: hits };
+        }
+      });
+      var turned = best.heading !== heading;
+      heading = best.heading;
       var firstFirst = heading === 'right' || heading === 'down';
       placements.push({
         tile: firstFirst ? [t.inner, t.outer] : [t.outer, t.inner],
-        x: cx, y: cy, dir: dir, end: end, spinner: false,
+        x: best.x, y: best.y, dir: best.dir, end: end, spinner: false,
       });
-      cx += d[0] * (along / 2 + GAP); cy += d[1] * (along / 2 + GAP);
-      inSegment += 1;
+      var dd = DIRS[heading];
+      cx = best.x + dd[0] * (along / 2 + GAP);
+      cy = best.y + dd[1] * (along / 2 + GAP);
+      inSegment = turned ? 1 : inSegment + 1;
     });
   }
   if (idx == null) {
@@ -815,10 +1034,10 @@ function turnHint(board, moves, opts) {
   if (o.phase === 'opening') {
     var why = o.openingReason === 'winner'
       ? 'Winner starts'
-      : o.openingDouble != null
+      : o.openingDouble != null && o.openingDouble >= 0
         ? 'Highest double ' + o.openingDouble + '-' + o.openingDouble + ' starts'
         : 'Highest double starts';
-    if (o.openingReason === 'highestDouble' && o.openingDouble != null) {
+    if (o.openingReason === 'highestDouble' && o.openingDouble != null && o.openingDouble >= 0) {
       return 'Play your highest double ' + o.openingDouble + '-' + o.openingDouble + ' (gold tile)';
     }
     return moves && moves.length > 0
@@ -856,6 +1075,28 @@ function nameFor(state, id) {
   return p ? p.name : 'Player';
 }
 
+/** Round/match banner: fives + leftover breakdown, never under-reports. */
+function roundBanner(state, myId) {
+  if (!state || (state.phase !== 'roundOver' && state.phase !== 'matchOver')) return '';
+  var winnerId = state.matchWinnerId || state.winnerId ||
+    (state.roundResult && state.roundResult.winnerId);
+  var name = winnerId === myId ? 'You' : nameFor(state, winnerId);
+  var verb = winnerId === myId ? 'win' : 'wins';
+  var rr = state.roundResult || { points: 0, fivesPoints: 0, blocked: false };
+  var gain = (rr.points || 0) + (rr.fivesPoints || 0);
+  var parts = [];
+  if (rr.fivesPoints) parts.push('+' + rr.fivesPoints + ' fives');
+  if (rr.points) parts.push('+' + rr.points + (rr.blocked ? ' blocked pips' : ' leftover pips'));
+  var detail = parts.length > 1 || rr.fivesPoints
+    ? ' (' + parts.join(' + ') + (parts.length > 1 ? ' = +' + gain + ' pts' : '') + ')'
+    : gain ? ' +' + gain + ' pts' : '';
+  if (state.phase === 'matchOver') {
+    return name + ' ' + verb + ' the match — first to ' +
+      normalizeMatchTarget(state.matchTarget) + detail;
+  }
+  return name + ' ' + verb + ' the round' + (rr.blocked ? ' (blocked)' : '') + detail;
+}
+
 function openingLine(state, myId) {
   if (!state) return '';
   if (state.phase === 'drawing' && state.openingReason === 'redeal') {
@@ -870,7 +1111,7 @@ function openingLine(state, myId) {
       : name + ' won last round — they lead with a double';
   }
   var d = state.openingDouble;
-  if (d == null) return mine ? 'Highest double — you lead' : name + ' has the highest double';
+  if (d == null || d < 0) return mine ? 'Highest double — you lead' : name + ' has the highest double';
   return mine
     ? 'You have the highest double ' + d + '-' + d + ' — play it'
     : name + ' has the highest double ' + d + '-' + d + ' — they play it';
@@ -920,6 +1161,18 @@ module.exports = {
   openingLine: openingLine,
   lastPlayLine: lastPlayLine,
   RULE_LINE: RULE_LINE,
+  MATCH_TARGET: MATCH_TARGET,
+  DEFAULT_STAKE: DEFAULT_STAKE,
+  STAKES: STAKES,
+  normalizeMatchTarget: normalizeMatchTarget,
+  normalizeStake: normalizeStake,
+  createBalance: createBalance,
+  cloneBalance: cloneBalance,
+  balanceNet: balanceNet,
+  money: money,
+  settleBalance: settleBalance,
+  leaderOf: leaderOf,
+  roundBanner: roundBanner,
   TURN_SECONDS: TURN_SECONDS,
   timerState: timerState,
 };

@@ -72,8 +72,19 @@
   #my-hand button:not(.legal){opacity:.38}
   #end-choice{display:flex;gap:10px;margin:10px 0}#end-choice button{flex:1;font-size:22px}
   #round-over{text-align:center;font-size:24px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:16px;margin:12px 0}
-  #match-scores{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
-  .score-chip{background:var(--felt-dark);border:1px solid var(--card-edge);border-radius:999px;padding:8px 14px;font-weight:700}
+  #match-scores{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:0}
+  .scoreboard-label{color:var(--gold);font-weight:800;font-size:13px}
+  .score-chip{background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
+  .score-chip.leader{border-color:var(--gold);background:#3a3205}
+  .score-chip.turn{box-shadow:0 0 0 2px var(--gold) inset}
+  .balance-card{border:2px solid var(--gold);border-radius:14px;padding:8px 12px;text-align:center}
+  .balance-strip{color:#9fd8a8;font-size:12px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .balance-title{font-size:16px;font-weight:800}
+  .balance-note{color:var(--muted);font-size:12px;margin:2px 0}
+  .balance-net{color:#9fd8a8;font-weight:800;font-size:14px;margin:4px 0}
+  .balance-debt{display:block;width:100%;margin:6px 0;min-height:40px;font-size:15px}
+  .balance-history{color:var(--muted);font-size:12px;margin-top:6px}
+  #stake-picker{display:flex;gap:10px;margin:10px 0}#stake-picker button{flex:1}
   #get-app ol{margin:0 0 14px;padding-left:24px;font-size:17px;line-height:1.7}
   #qr-wrap{text-align:center}
   #expo-qr{width:220px;height:220px;max-width:80vw;border-radius:14px;background:#fff;padding:10px}
@@ -87,7 +98,7 @@
      #game fills the viewport — compact header, board flexes, hand pinned
      in a single row at the bottom. No scrolling to reach your tiles. */
   body.playing h1,body.playing main>.note,body.playing #play,body.playing #get-app,
-  body.playing footer,body.playing #match-scores{display:none!important}
+  body.playing footer{display:none!important}
   body.playing main{height:100dvh;display:flex;flex-direction:column;padding:8px}
   body.playing #game{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:10px;gap:6px}
   #game-top{display:flex;align-items:center;gap:10px;min-height:36px}
@@ -120,7 +131,8 @@
   #end-choice button{flex:none;min-height:36px;font-size:16px;padding:6px 14px;border-radius:999px}
   #hand-actions{display:flex;gap:8px}
   #hand-actions button{min-height:36px;font-size:16px;padding:6px 14px;border-radius:999px}
-  #my-hand{flex-wrap:nowrap;gap:6px;margin:0;padding-top:8px}
+  #my-hand{flex-wrap:wrap;gap:6px;margin:0;padding-top:8px}
+  #my-hand.two-rows{row-gap:10px}
   #my-hand .tile{flex-direction:column}
   #my-hand .tile .half{width:var(--hh,36px);height:var(--hh,36px);padding:calc(var(--hh,36px)*.14)}
   #my-hand .tile .half+.half{border-left:0;border-top:2px solid #bbb}
@@ -219,6 +231,13 @@
       <button type="button" data-set="9" class="out">Double-9 · 55</button>
       <button type="button" data-set="12" class="out">Double-12 · 91</button>
     </div>
+    <p class="note">🏆 Points win — first to 150. Mock $ friend bet (locked when the match starts, no real money):</p>
+    <div id="stake-picker" role="group" aria-label="Mock dollar bet per round">
+      <button type="button" data-stake="0" class="out">Off</button>
+      <button type="button" data-stake="1" class="out">$1/round</button>
+      <button type="button" data-stake="5" class="gold">$5/round</button>
+      <button type="button" data-stake="10" class="out">$10/round</button>
+    </div>
     <div id="room-code" hidden></div>
     <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
     <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
@@ -233,7 +252,7 @@
     <p id="game-loading" hidden>Loading…</p>
     <p id="net-status"></p>
     <div id="presence"></div>
-    <p class="note" id="privacy-line">Hands private on your screen. Public room tonight.</p>
+    <p class="note" id="privacy-line">Hands private on your screen. Public room tonight. Points win; mock $ balance is a friend tally only — no real money, nothing to pay here. No credits in Dominoes.</p>
   </section>
 
   <section id="game" hidden>
@@ -247,10 +266,10 @@
       <div id="opponents"></div>
       <p id="boneyard-line"></p>
     </div>
+    <div id="match-scores"></div>
     <p id="hint-line"></p>
     <p id="score-line"></p>
     <div id="board"></div>
-    <div id="match-scores"></div>
     <div id="round-over" hidden></div>
     <div id="balance" hidden></div>
     <div id="lobby-share" class="row" hidden>
