@@ -71,7 +71,7 @@
       openingLeaderId: s.openingLeaderId || null,
       openingReason: s.openingReason || null,
       openingDouble: s.openingDouble != null ? s.openingDouble : null,
-      lastScore: s.lastScore || null,
+      lastScore: s.lastScore || null, lastPlay: s.lastPlay || null,
       paused: !!s.paused, pauseRequestedBy: s.pauseRequestedBy || null,
       drawTarget: s.drawTarget || (players.length === 2 ? 9 : players.length === 3 ? 7 : 5),
       phase: s.phase || 'playing',
@@ -145,7 +145,8 @@
   // glowing end caps (tap a cap to play a selected both-ends tile there).
   // Board tiles stay neutral — gold means playable, and only in your hand.
   function boardHtml(v, ends, myTurn) {
-    var rows = (G && G.boardChain) ? G.boardChain(v.board, 4) : [{ direction: 'ltr', cells: v.board.map(function (t, i) {
+    var perRow = (window.innerWidth >= 900 || (window.innerWidth > window.innerHeight && window.innerWidth >= 640)) ? 7 : 4;
+    var rows = (G && G.boardChain) ? G.boardChain(v.board, perRow) : [{ direction: 'ltr', cells: v.board.map(function (t, i) {
       return { index: i, tile: t, double: t[0] === t[1] };
     }) }];
     var labels = (G && G.endLabels) ? G.endLabels(v.board, v.branch, v.centerValue, v.branchDown, v.centerIndex) : null;
@@ -171,14 +172,14 @@
             (arm.end === 'center' ? 'locked — play both sides of center first' : 'locked') + '</span>';
         return '<div class="chain-row branch-row"><span class="branch-label">' + arm.name +
           '</span>' +
-          arm.tiles.map(function (t) { return tileHtml(t, t[0] === t[1] ? 'double' : ''); }).join('') +
+          arm.tiles.map(function (t) { return tileHtml(t, (t[0] === t[1] ? 'double ' : '') + (v.lastPlay && t[0] === v.lastPlay.tile[0] && t[1] === v.lastPlay.tile[1] ? 'last-played' : '')); }).join('') +
           tail + '</div>';
       }).join('');
     }
     return '<div class="chain">' + rows.map(function (row, ri) {
       var last = ri === rows.length - 1;
       var cells = row.cells.map(function (c) {
-        return tileHtml(c.tile, c.double ? 'double' : '');
+        return tileHtml(c.tile, (c.double ? 'double ' : '') + (v.lastPlay && c.tile[0] === v.lastPlay.tile[0] && c.tile[1] === v.lastPlay.tile[1] ? 'last-played' : ''));
       }).join('');
       return '<div class="chain-row' + (row.direction === 'rtl' ? ' rtl' : '') + '">' +
         (ri === 0 ? cap('left', row) : '') +
@@ -192,6 +193,8 @@
   function renderGame() {
     var v = view();
     document.body.classList.toggle('playing', !!mode);
+    document.body.classList.toggle('my-turn', !!(mode && v && (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId));
+    document.body.classList.toggle('opening', !!(mode && v && (v.phase === 'opening' || v.phase === 'drawing')));
     el('game').hidden = !mode;
     if (!mode) return;
     if (!v) { // guest waiting for host
@@ -237,7 +240,7 @@
     var yardBacks = '';
     for (var yk = 0; yk < Math.min(v.boneyard, 4); yk++) yardBacks += '<span class="facedown"></span>';
     el('boneyard-line').innerHTML = v.lobby ? v.players.length + ' in the room' :
-      '<button type="button" id="boneyard-btn" class="boneyard-btn">' + yardBacks +
+      '<button type="button" id="boneyard-btn" class="boneyard-btn' + ((v.phase === 'drawing' && myHand.length < v.drawTarget) || (myTurn && !Object.keys(legal).length && v.boneyard > 0) ? ' live' : '') + '">' + yardBacks +
       '<span>Boneyard ' + v.boneyard +
       (v.phase === 'drawing' ? ' · tap to draw (' + myHand.length + '/' + v.drawTarget + ')'
         : ((v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && v.boneyard > 0)
@@ -260,7 +263,7 @@
             openingDouble: v.openingDouble,
             handCount: myHand.length, drawTarget: v.drawTarget })
       : '';
-    el('score-line').textContent = (G && G.scoreLine && !v.lobby) ? G.scoreLine(v) : '';
+    el('score-line').textContent = (!v.lobby && G) ? [(G.lastPlayLine ? G.lastPlayLine(v, myId) : ''), (G.scoreLine ? G.scoreLine(v) : '')].filter(Boolean).join(' · ') : '';
     el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn)
       : '<span id="board-empty">' + (v.lobby ? 'Share the code, then Start game.' : ((G && G.openingLine && G.openingLine({phase:v.phase,turn:v.turnId,players:v.players,openingReason:v.openingReason,openingDouble:v.openingDouble},myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
     el('match-scores').innerHTML = v.players.map(function (p, i) {
@@ -299,18 +302,20 @@
     }
     var meIdx = v.players.map(function (p) { return p.id; }).indexOf(myId);
     el('hand-title').textContent = 'Your hand' + (meIdx >= 0 ? ' · ' + v.scores[meIdx] + 'pts' : '');
-    var chainRowCount = Math.ceil(v.board.length / 4) + (v.centerValue != null ? 2 : 0);
+    var wide = window.innerWidth >= 900 || (window.innerWidth > window.innerHeight && window.innerWidth >= 640);
+    var chainRowCount = Math.ceil(v.board.length / (wide ? 7 : 4)) + (v.centerValue != null ? 2 : 0);
     var branchMax = Math.max((v.branch || []).length, (v.branchDown || []).length);
-    var buWidth = Math.floor((window.innerWidth - 44) / 9.5);
+    var buWidth = Math.floor((Math.min(window.innerWidth, 1180) - 44) / (wide ? 12.5 : 9.5));
     if (branchMax > 2) {
       buWidth = Math.min(buWidth,
         Math.floor((window.innerWidth - 44 - 110 - branchMax * 4) / (branchMax * 1.2)));
     }
-    var bu = Math.max(24, Math.min(46, buWidth,
-      chainRowCount ? Math.floor(window.innerHeight * (v.phase === 'roundOver' ? 0.3 : 0.44) / (chainRowCount * 1.55)) : 46));
+    var buCap = wide ? 72 : 46;
+    var bu = Math.max(24, Math.min(buCap, buWidth,
+      chainRowCount ? Math.floor(window.innerHeight * (v.phase === 'roundOver' ? 0.3 : wide ? 0.52 : 0.44) / (chainRowCount * 1.55)) : buCap));
     el('board').style.setProperty('--bu', bu + 'px');
     var hn = Math.max(myHand.length, 1);
-    var hh = Math.max(26, Math.min(52, Math.floor((window.innerWidth - 36 - (hn - 1) * 6) / hn)));
+    var hh = Math.max(26, Math.min(wide ? 88 : 52, Math.floor((Math.min(window.innerWidth, 1180) - 36 - (hn - 1) * (wide ? 12 : 6)) / hn)));
     el('my-hand').style.setProperty('--hh', hh + 'px');
     var stuck = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
     el('draw-tile').hidden = !(stuck && v.boneyard > 0);

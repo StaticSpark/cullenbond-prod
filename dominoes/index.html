@@ -21,6 +21,8 @@
   button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:56px;padding:12px 16px;cursor:pointer;background:var(--chip);color:var(--chip-ink);font-size:18px}
   button:active{transform:scale(.98)} button:disabled{opacity:.4;cursor:default;transform:none}
   button.gold{background:var(--gold);color:var(--gold-ink)}
+  button.start-btn{display:block;width:100%;min-height:96px;font-size:40px;font-weight:900;letter-spacing:3px;border-radius:20px;background:#1d9e4b;color:#fff;box-shadow:0 6px 0 #0f5c2a,0 10px 24px rgba(0,0,0,.45)}
+  button.start-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #0f5c2a}
   button.ghost{background:transparent;color:var(--ink);border:2px solid var(--card-edge)}
   button.small{min-height:44px;font-size:15px;padding:8px 12px;border-radius:12px}
   button.out{background:transparent;color:var(--muted);border:2px solid var(--card-edge)}
@@ -123,15 +125,64 @@
   #my-hand .tile .half+.half{border-left:0;border-top:2px solid #bbb}
   #my-hand .tile .dot{width:calc(var(--hh,36px)*.22);height:calc(var(--hh,36px)*.22)}
   #round-over{font-size:19px;padding:10px;margin:0}
+  /* Whose turn / opening: impossible to miss */
+  body.my-turn #turn-line{color:var(--gold)}
+  body.my-turn #game{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+  body.opening #turn-line{color:var(--gold);font-size:22px}
+  #board-empty{font-size:20px;font-weight:800;color:var(--gold);text-align:center;padding:12px}
+  #board .tile.last-played{border-color:#4ade80;box-shadow:0 0 0 3px #4ade80;background:#eaffea}
+  .boneyard-btn.live{border:3px solid var(--gold);background:#3a3205;color:var(--gold)}
+  /* Desktop: use the space — wide table, big tiles, readable hand.
+     Phone layout above is untouched below 900px. */
+  @media (min-width:900px){
+    main{max-width:1180px;padding:20px 24px 48px}
+    h1{font-size:44px}
+    #play,details{max-width:720px;margin-left:auto;margin-right:auto}
+    body.playing main{padding:14px 24px}
+    body.playing #game{padding:16px 20px;gap:10px}
+    #game-top #turn-line{font-size:28px}
+    body.opening #turn-line{font-size:30px}
+    #game-top #timer-line{font-size:20px}
+    #hint-line{font-size:20px;min-height:25px}
+    #score-line{font-size:15px}
+    .opp{padding:8px 16px}
+    .opp-name{font-size:17px}
+    .facedown{width:14px;height:24px}
+    .boneyard-btn{font-size:18px;padding:10px 16px}
+    body.playing #board{padding:18px 14px}
+    .end-cap{min-height:52px;min-width:68px;font-size:22px}
+    .branch-label{font-size:17px}
+    #hand-head h2{font-size:18px}
+    #end-choice button,#hand-actions button{min-height:46px;font-size:19px;padding:8px 20px}
+    #my-hand{gap:12px;padding-top:14px}
+    #my-hand button.legal .tile{transform:translateY(-12px)}
+  }
+  /* Landscape phone: preferred way to play — compact chrome, board and
+     hand get the height, chain runs long. */
+  @media (orientation:landscape) and (max-height:540px){
+    main{max-width:1180px}
+    body.playing main{padding:6px 14px}
+    body.playing #game{padding:8px 14px;gap:4px}
+    #game-top{min-height:30px}
+    #game-top #turn-line{font-size:21px}
+    #hint-line{font-size:16px;min-height:20px}
+    #score-line{display:none}
+    .opp{padding:3px 10px}
+    .facedown{width:9px;height:15px}
+    body.playing #board{padding:6px}
+    #hand-head{min-height:30px}
+    #my-hand{padding-top:10px}
+  }
 </style>
 </head>
 <body>
 <main>
   <h1>DOMIN<span class="pip">•</span>ES</h1>
-  <p class="note" style="margin:0 0 14px">Draw your tiles · play a gold tile · ends add to 5, 10, 15… to score — a double on an end counts both halves</p>
+  <p class="note" style="margin:0 0 14px">Your tiles are dealt for you · play a gold tile · ends add to 5, 10, 15… to score — a double on an end counts both halves</p>
 
   <section id="play">
-    <h2>Play</h2>
+    <button id="create-party" class="start-btn" type="button">START</button>
+    <p class="note" style="margin:8px 0 14px">Start a game — friends scan the QR to join, no app needed. Your tiles are dealt for you.</p>
     <input id="play-name" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
     <div id="bot-picker" role="group" aria-label="How many bots">
       <button type="button" data-bots="1" class="gold">1 bot</button>
@@ -143,12 +194,11 @@
       <button type="button" data-set="9" class="out">Double-9 · 55</button>
       <button type="button" data-set="12" class="out">Double-12 · 91</button>
     </div>
-    <div class="row"><button id="solo-start" class="gold" type="button">Solo vs bots</button></div>
     <div id="room-code" hidden></div>
     <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
     <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
     <div class="row"><button id="share-room" type="button" hidden>Share join link (no app needed)</button></div>
-    <div class="row" style="margin-top:10px"><button id="create-party" type="button">Create party — friends join by QR, no app</button></div>
+    <div class="row" style="margin-top:10px"><button id="solo-start" class="ghost small" type="button">Practice vs bots</button></div>
     <div class="row" style="margin-top:10px">
       <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
       <button id="join-party" type="button">Join</button>

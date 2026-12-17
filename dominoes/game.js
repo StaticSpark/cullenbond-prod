@@ -1,7 +1,3 @@
-// Vendored from dominoes dominoes/src/game.js — do not edit here; edit the app source and re-vendor.
-(function () {
-var module = { exports: {} };
-var exports = module.exports;
 'use strict';
 /**
  * Pure dominoes game logic (double-6/9/12, draw game, virtual hands).
@@ -93,6 +89,13 @@ function copyPlayers(players) {
   });
 }
 
+function sortHand(hand) {
+  hand.sort(function (a, b) {
+    return (b[0] + b[1]) - (a[0] + a[1]) || b[0] - a[0];
+  });
+  return hand;
+}
+
 function cloneState(state) {
   var hands = {};
   state.players.forEach(function (p) {
@@ -115,6 +118,9 @@ function cloneState(state) {
     openingDouble: state.openingDouble != null ? state.openingDouble : null,
     lastScore: state.lastScore
       ? { playerId: state.lastScore.playerId, points: state.lastScore.points, total: state.lastScore.total }
+      : null,
+    lastPlay: state.lastPlay
+      ? { playerId: state.lastPlay.playerId, tile: state.lastPlay.tile.slice(), end: state.lastPlay.end, points: state.lastPlay.points || 0, opening: !!state.lastPlay.opening }
       : null,
     paused: !!state.paused,
     pauseRequestedBy: state.pauseRequestedBy || null,
@@ -155,11 +161,24 @@ function deal(players, scores, rand, opening, options) {
   if (!players || players.length < 2 || players.length > 4) {
     throw new Error('dealGame needs 2-4 players');
   }
-  var deck = shuffle(createSet(setSize), rand);
-  var hands = {};
+  // Auto-deal (Cullen): tiles are pulled for you — 9/7/5 by player
+  // count, sorted, boneyard keeps the rest. No click-drawing.
+  var target = drawCountFor(setSize, players.length);
+  var leaderId = opening && opening.leaderId ? opening.leaderId : null;
+  var deck; var hands; var best = null;
+  for (var attempt = 0; attempt < 50; attempt++) {
+    deck = shuffle(createSet(setSize), rand);
+    hands = {};
+    players.forEach(function (pl) {
+      hands[pl.id] = sortHand(deck.splice(0, target));
+    });
+    if (leaderId) break;
+    best = highestDoubleHolder({ players: players, hands: hands });
+    if (best) break;
+    // Nobody holds a double: redeal automatically.
+  }
   var keptScores = {};
   players.forEach(function (p) {
-    hands[p.id] = []; // players draw their own tiles from the boneyard
     keptScores[p.id] = scores && scores[p.id] ? scores[p.id] : 0;
   });
   return {
@@ -172,14 +191,15 @@ function deal(players, scores, rand, opening, options) {
     branchDown: [],
     centerValue: null,
     centerIndex: null,
-    openingLeaderId: opening && opening.leaderId ? opening.leaderId : null,
-    openingReason: opening && opening.reason ? opening.reason : null,
-    openingDouble: null,
+    openingLeaderId: leaderId || (best ? best.id : players[0].id),
+    openingReason: opening && opening.reason ? opening.reason : 'highestDouble',
+    openingDouble: !leaderId && best ? best.value : null,
     lastScore: null,
+    lastPlay: null,
     paused: false,
     pauseRequestedBy: null,
-    turn: opening && opening.leaderId ? opening.leaderId : players[0].id,
-    phase: 'drawing',
+    turn: leaderId || (best ? best.id : players[0].id),
+    phase: 'opening',
     winnerId: null,
     scores: keptScores,
     roundResult: null,
@@ -366,6 +386,7 @@ function drawOwn(state, playerId) {
   if (state.boneyard.length === 0) return state;
   var next = cloneState(state);
   next.hands[playerId].push(next.boneyard.pop());
+  sortHand(next.hands[playerId]);
   next.lastAction = 'drawOwn';
   var allFull = next.players.every(function (p) {
     return next.hands[p.id].length >= drawTarget(next);
@@ -521,6 +542,10 @@ function playTile(state, playerId, tileIndex, end) {
   if (count.points > 0) {
     next.scores[playerId] = (next.scores[playerId] || 0) + count.points;
   }
+  next.lastPlay = {
+    playerId: playerId, tile: tile.slice(), end: end,
+    points: count.points || 0, opening: !ends,
+  };
 
   if (next.hands[playerId].length === 0) {
     var points = 0;
@@ -540,6 +565,7 @@ function drawTile(state, playerId) {
   if (legalMoves(state, playerId).length > 0) return state;
   var next = cloneState(state);
   next.hands[playerId].push(next.boneyard.pop());
+  sortHand(next.hands[playerId]);
   next.lastScore = null;
   next.lastAction = 'draw'; // turn stays with the drawer
   return next;
@@ -629,6 +655,9 @@ function publicState(state) {
     openingDouble: state.openingDouble != null ? state.openingDouble : null,
     lastScore: state.lastScore
       ? { playerId: state.lastScore.playerId, points: state.lastScore.points, total: state.lastScore.total }
+      : null,
+    lastPlay: state.lastPlay
+      ? { playerId: state.lastPlay.playerId, tile: state.lastPlay.tile.slice(), end: state.lastPlay.end, points: state.lastPlay.points || 0, opening: !!state.lastPlay.opening }
       : null,
     count: countOf(state),
     paused: !!state.paused,
@@ -739,6 +768,25 @@ function turnHint(board, moves, opts) {
 }
 
 /** Clear opening banner: who leads and exactly what to play. */
+function lastPlayLine(state, myId) {
+  var lp = state && state.lastPlay;
+  if (!lp) return '';
+  var who = lp.playerId === myId ? 'You' : nameFor(state, lp.playerId);
+  var verb = lp.playerId === myId ? 'played' : 'played';
+  if (lp.opening) {
+    return who + ' opened with double-' + lp.tile[0] +
+      (state.openingReason === 'highestDouble' ? ' (highest double)' : '') +
+      (lp.points ? ' · +' + lp.points : '');
+  }
+  return who + ' ' + verb + ' ' + lp.tile[0] + '-' + lp.tile[1] +
+    (lp.points ? ' · +' + lp.points + ' pts' : '');
+}
+
+function nameFor(state, id) {
+  var p = (state.players || []).filter(function (x) { return x.id === id; })[0];
+  return p ? p.name : 'Player';
+}
+
 function openingLine(state, myId) {
   if (!state) return '';
   if (state.phase === 'drawing' && state.openingReason === 'redeal') {
@@ -800,10 +848,8 @@ module.exports = {
   scoreLine: scoreLine,
   highestDoubleHolder: highestDoubleHolder,
   openingLine: openingLine,
+  lastPlayLine: lastPlayLine,
   RULE_LINE: RULE_LINE,
   TURN_SECONDS: TURN_SECONDS,
   timerState: timerState,
 };
-
-window.DominoGame = module.exports;
-})();
