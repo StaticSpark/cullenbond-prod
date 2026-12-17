@@ -13,7 +13,7 @@
   [hidden]{display:none!important}
   html,body{margin:0;padding:0;overflow-x:hidden}
   body{background:radial-gradient(120% 90% at 50% 0%,var(--felt) 0%,var(--felt-dark) 70%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
-  main{max-width:640px;margin:0 auto;padding:16px 12px 48px}
+  main{max-width:720px;margin:0 auto;padding:16px 12px 48px}
   h1{margin:8px 0 2px;text-align:center;font-size:34px;letter-spacing:6px;font-weight:800}
   h1 .pip{color:var(--gold)}
   #tagline{text-align:center;color:var(--muted);font-size:16px;margin:0 0 14px}
@@ -39,7 +39,7 @@
   #meter-sweet{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.35)}
   #meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:#f2c14e}
   #wall-btn{width:100%;margin-top:10px}
-  #board{width:min(92vw,520px);height:auto;touch-action:none;cursor:crosshair}
+  #board{width:min(92vw,560px);height:auto;touch-action:none;cursor:crosshair}
   #banner{text-align:center;font-size:24px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:14px;margin:12px 0}
   #banner.bust{background:var(--danger);color:#2a0f08}
   #turn-line{text-align:center;font-size:26px;font-weight:800;margin:6px 0 2px}
@@ -105,9 +105,10 @@
   .segment.on{background:var(--gold);color:var(--gold-ink);border-color:#fff}
   #spin-wheel{width:100%}
   #wheel-result{font-size:20px;font-weight:800;color:#4ade80;min-height:26px;margin:10px 0 0}
-  #age-gate{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+  #age-gate{margin:0 0 14px}
+  #pull-hint{text-align:center;font-size:22px;font-weight:800;color:var(--gold);margin:2px 0 10px;line-height:1.35}
   #age-gate[hidden]{display:none}
-  .age-card{background:#173d24;border-radius:22px;padding:22px;max-width:min(440px,100%);width:100%}
+  .age-card{background:#173d24;border:2px solid var(--card-edge);border-radius:22px;padding:18px;max-width:100%;width:100%}
   .age-card h2{color:#fff;font-size:28px;text-transform:none;letter-spacing:0;text-align:center}
   .age-card p{color:#eaffea;font-size:18px;line-height:1.45;text-align:center}
   .age-card button{width:100%;margin-top:10px}
@@ -119,40 +120,18 @@
     <div class="tutorial-card">
       <h2>🏹 How to throw</h2>
       <p>1. Touch the board where you want to hit.</p>
-      <p>2. Pull back like a slingshot — green zone on the meter is the sweet spot. Weak drops low, too hard wobbles wild.</p>
+      <p>2. Pull DOWN like a slingshot — green zone on the meter is the sweet spot. Weak drops low, too hard wobbles wild.</p>
       <p>3. Release. The dart flies and sticks. Score counts itself.</p>
       <p>📷 Wall mode puts the board on your camera. 👥 Create a room and a friend scans the QR to join.</p>
       <button id="tutorial-ok" class="gold" type="button">Got it — play</button>
     </div>
   </div>
-  <div id="age-gate" hidden>
-    <div class="age-card">
-      <h2>🎯 Darts credits</h2>
-      <p>Join free: <b>200 credits</b>. A match costs <b>25 credits</b>.
-      Winner plays the next game free and spins the wheel.</p>
-      <p>Credits have no cash value and there is <b>no cashout</b> — ever.
-      You must be 18 or older to buy or earn credits.</p>
-      <button id="age-adult" class="gold" type="button">I'm 18 or older — get 200 free</button>
-      <button id="age-minor" class="ghost" type="button">Under 18 — play free</button>
-      <p style="font-size:14px">By continuing you agree to the credits terms below.</p>
-    </div>
-  </div>
   <h1>D<span class="pip">◎</span>RTS</h1>
   <p id="tagline">501 · double out · first to 2 legs</p>
 
-  <section id="credits">
-    <h2>🪙 Credits</h2>
-    <p id="credits-balance"></p>
-    <p id="credits-note"></p>
-    <details id="store-details"><summary>Buy credits — mock store</summary>
-    <div class="pack-grid" id="store-packs" style="margin-top:10px"></div>
-    <p id="mock-note">MOCK STORE — no real money is charged. Real purchases launch through the App Store / Google Play.</p></details>
-    <div class="row" style="margin-top:10px"><button id="age-redeclare" class="ghost" type="button" hidden>Actually, I'm 18 or older</button></div>
-    <details><summary>Recent activity</summary><div id="credits-ledger"></div></details>
-    <details><summary>Credits terms — 18+, no cash value, no cashout</summary><div id="credits-terms"></div></details>
-  </section>
 
   <section id="game">
+    <p id="pull-hint">🏹 Pull DOWN on the board like a slingshot — release to throw</p>
     <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Touch to aim, pull back, release to throw."></canvas></div>
     <div id="banner" hidden></div>
     <div id="winner-panel" hidden>
@@ -167,7 +146,7 @@
     <p id="checkout-line"></p>
     <div id="turn-darts"></div>
     <div id="meter"><div id="meter-sweet"></div><div id="meter-fill"></div></div>
-    <p id="aim-line">Pull back on the board, release to throw.</p>
+    <p id="aim-line">Pull DOWN on the board, release to throw.</p>
     <button id="wall-btn" class="ghost" type="button">📷 Wall mode (camera)</button>
     <p class="note" id="wall-note" hidden>Board overlaid on your camera view — point it at a wall. It isn't anchored to the wall yet.</p>
     <div class="row" style="margin-top:12px">
@@ -178,6 +157,30 @@
 
   <section id="scoreboard">
     <div id="players"></div>
+  </section>
+
+  <section id="credits">
+    <h2>🪙 Credits (optional)</h2>
+  <div id="age-gate" hidden>
+    <div class="age-card">
+      <h2>🎯 Darts credits</h2>
+      <p>Join free: <b>200 credits</b>. A match costs <b>25 credits</b>.
+      Winner plays the next game free and spins the wheel.</p>
+      <p>Credits have no cash value and there is <b>no cashout</b> — ever.
+      You must be 18 or older to buy or earn credits.</p>
+      <button id="age-adult" class="gold" type="button">I'm 18 or older — get 200 free</button>
+      <button id="age-minor" class="ghost" type="button">Under 18 — play free</button>
+      <p style="font-size:14px">By continuing you agree to the credits terms below.</p>
+    </div>
+  </div>
+    <p id="credits-balance"></p>
+    <p id="credits-note"></p>
+    <details id="store-details"><summary>Buy credits — mock store</summary>
+    <div class="pack-grid" id="store-packs" style="margin-top:10px"></div>
+    <p id="mock-note">MOCK STORE — no real money is charged. Real purchases launch through the App Store / Google Play.</p></details>
+    <div class="row" style="margin-top:10px"><button id="age-redeclare" class="ghost" type="button" hidden>Actually, I'm 18 or older</button></div>
+    <details><summary>Recent activity</summary><div id="credits-ledger"></div></details>
+    <details><summary>Credits terms — 18+, no cash value, no cashout</summary><div id="credits-terms"></div></details>
   </section>
 
   <details><summary>Players &amp; match setup</summary>

@@ -101,6 +101,7 @@
   function gameSynced() { return role === null || netReady; }
   function tryCharge() {
     if (isEphemeral) return true;
+    if (wallet.age === 'unknown') return true; // game-first: never gate first play on credits
     var r = Cr.chargeForGame(wallet, { synced: gameSynced() });
     if (r.ok) {
       wallet = r.wallet; lastAward = false; creditsNote = '';
@@ -281,6 +282,20 @@
       ctx.lineTo(px(aim.x) + jx, py(aim.y) + jy + 14);
       ctx.stroke();
     }
+    if (!pull && state.phase === 'playing' && canThrow()) {
+      // idle slingshot: fork, bands and pouch waiting below the board
+      var ix = C, iy = SIZE - 118;
+      ctx.strokeStyle = 'rgba(242,193,78,0.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(C - 108, SIZE - 20); ctx.lineTo(ix, iy);
+      ctx.moveTo(C + 108, SIZE - 20); ctx.lineTo(ix, iy);
+      ctx.stroke();
+      ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.moveTo(C, SIZE - 8); ctx.lineTo(C, SIZE - 34); ctx.stroke();
+      drawDartPx(ix, iy, 1.25, -90);
+      ctx.fillStyle = '#f2c14e'; ctx.font = '800 30px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('▼ pull down ▼', C, SIZE - 150);
+    }
     if (pull) {
       var pullX = px(aim.x) + pull.dx;
       var pullY = Math.min(SIZE - 14, py(aim.y) + pull.dy);
@@ -308,7 +323,7 @@
     var line = el('aim-line');
     if (line) {
       var z = pull ? L.slingZone(pull.power) : null;
-      line.textContent = !pull ? 'Pull back on the board, release to throw.'
+      line.textContent = !pull ? 'Pull DOWN on the board, release to throw.'
         : z === 'tap' ? 'Pull back…'
         : z === 'weak' ? 'Weak — it will drop low'
         : z === 'sweet' ? 'Sweet spot — release!'
@@ -1050,7 +1065,7 @@
 
   // tutorial on first visit (after the age gate)
   try {
-    if (!isEphemeral && wallet.age !== 'unknown' && !window.localStorage.getItem('darts-tutorial-seen')) {
+    if (!isEphemeral && !window.localStorage.getItem('darts-tutorial-seen')) {
       el('tutorial').hidden = false;
     }
   } catch (e) {}
