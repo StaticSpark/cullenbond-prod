@@ -39,7 +39,8 @@
   #meter-sweet{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.35)}
   #meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:#f2c14e}
   #wall-btn{width:100%;margin-top:10px}
-  #board{width:min(92vw,560px);height:auto;touch-action:none;cursor:crosshair}
+  #board{width:min(92vw,560px);height:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  #board:active{cursor:grabbing}
   #banner{text-align:center;font-size:24px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:14px;margin:12px 0}
   #banner.bust{background:var(--danger);color:#2a0f08}
   #turn-line{text-align:center;font-size:26px;font-weight:800;margin:6px 0 2px}
