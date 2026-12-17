@@ -1,0 +1,226 @@
+<!doctype html><html><head><meta charset=utf-8><title>OCTAGON — Browser Arena</title>
+<style>body{margin:0;overflow:hidden;background:#071018;color:#fff;font-family:system-ui}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;color:#5edecd;text-shadow:0 0 8px #000}#top{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#000a;padding:8px 18px;border-radius:99px;font-weight:800;letter-spacing:.15em}#score{position:absolute;top:14px;right:16px;background:#000a;padding:10px 14px;border-radius:12px;text-align:right}#help{position:absolute;left:16px;bottom:16px;background:#000a;padding:12px 14px;border-radius:12px;line-height:1.5}#pad{position:absolute;right:16px;bottom:16px;background:#000a;padding:10px 14px;border-radius:99px}#menu{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#123a4a,#050b12 70%);z-index:5;text-align:center}h1{font-size:72px;letter-spacing:.18em;margin:0;color:#5edecd;text-shadow:0 0 30px #5edecd88}button{pointer-events:auto;font-size:20px;font-weight:800;padding:14px 28px;margin:8px;border:0;border-radius:14px;background:#5edecd;cursor:pointer}button.alt{background:#ffd75e}
+#family{background:#000a;border:1px solid #5edecd66;border-radius:16px;padding:14px;margin:14px auto;max-width:560px}
+#family label{display:block;margin:8px 0;font-weight:700}#family input,#chatin{font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid #5edecd;background:#071018;color:#fff;text-align:center}
+#room{text-transform:uppercase;letter-spacing:.15em;font-weight:800}#roommsg{color:#ffd75e;line-height:1.45}
+#chat{position:absolute;left:16px;top:64px;width:min(340px,82vw);background:#000b;border:1px solid #5edecd66;border-radius:14px;padding:10px;pointer-events:auto;text-align:left}
+#chathead{font-weight:800;display:flex;gap:6px;align-items:center;flex-wrap:wrap}#chathead button,#send{font-size:13px;padding:6px 10px;margin:0;border-radius:99px}
+#msgs{height:148px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:14px;margin:8px 0;line-height:1.35}
+.msg{word-break:break-word}.msg b{color:#5edecd}.sys{color:#ffd75e;font-style:italic}
+#chatrow{display:flex;gap:6px}#chatin{flex:1;min-width:0;font-size:15px;text-align:left;padding:8px 10px}
+#presence{color:#b9c9bc;font-size:13px;margin-top:6px}
+@media(max-width:640px){h1{font-size:44px}#msgs{height:96px}#help{display:none}}</style></head>
+<body><div id=menu><div><h1>OCTAGON</h1><p>Browser arena · Octagon + Splash · Xbox controller supported</p><button onclick="start('octagon')">▶ OCTAGON</button><button class=alt onclick="start('splash')">▶ SPLASH</button><div id=family><div style="font-size:22px;font-weight:900">🏠 Private family room + text chat</div>
+<label>Your name <input id=name maxlength=16 placeholder="Dad" autocomplete=off></label>
+<label>Family room code <input id=room maxlength=9 placeholder="XXXX-XXXX" autocomplete=off autocapitalize=characters></label>
+<button class=alt onclick="createRoom()">🏠 Create family room</button>
+<p id=roommsg>Private family only — no public list, no strangers can find it.<br>Share the code / invite link only with family. Leave code blank for solo bots.</p></div>
+<p>Then pick a map. Click locks mouse. WASD move · Space jump · Click shoot · Enter chat<br>Xbox: left stick move · right stick look · RT shoot · A jump · Y switch map</p></div></div>
+<div id=hud><div id=top>OCTAGON · FFA</div><div id=score>HP 100<br>KO 0</div><div id=cross>⊕</div><div id=help>Battle Rifle · 12<br>Pull trigger / click to shoot the bots</div><div id=pad>🎮 no controller — press any Xbox button</div>
+<div id=chat><div id=chathead>🏠 <span id=roomcode>Solo vs bots</span><button id=copy type=button>Copy invite link</button><button id=hidechat type=button>Hide</button></div>
+<div id=msgs><div class="msg sys">Family chat appears here. Press Enter to type.</div></div>
+<div id=chatrow><input id=chatin maxlength=140 placeholder="Text your family…" autocomplete=off><button id=send type=button>Send</button></div>
+<div id=presence>Just you + bots</div></div></div>
+<script type=importmap>{"imports":{"three":"./three.module.js"}}</script>
+<script type=module>
+import * as THREE from 'three';
+import {createNet,familyTopics,makeRoomCode,cleanRoomCode,cleanName,cleanChat,randomToken} from './net.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87b7e8);scene.fog=new THREE.Fog(0x87b7e8,60,160);
+const cam=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.1,300);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.append(ren.domElement);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+scene.add(new THREE.HemisphereLight(0xffffff,0x334455,1.6));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(30,50,20);scene.add(sun);
+let world=new THREE.Group();scene.add(world);let colliders=[],bots=[],map='octagon';
+let started=false,switching=false,demoMode=false;
+const mat=(c,e=0)=>new THREE.MeshStandardMaterial({color:c,emissive:e?c:0,emissiveIntensity:e,roughness:.7});
+function box(p,s,c,ry=0,e=0){const m=new THREE.Mesh(new THREE.BoxGeometry(...s),mat(c,e));m.position.set(...p);m.rotation.y=ry;world.add(m);colliders.push(m);return m}
+async function loadOctagon(){const d=await(await fetch('octagon.json')).json();box([0,-6,0],[76,1,76],0x2a9d8f);
+ for(const q of d.parts){const c=(q.col[0]<<16)|(q.col[1]<<8)|q.col[2];box([q.p[0],q.p[1]+.5,q.p[2]],q.s,c,q.e[1],q.mat.includes('Neon')?.8:0)}}
+function loadSplash(){scene.background=new THREE.Color(0x9fe8ff);box([0,-6,0],[76,1,76],0x37c8e8); // aqua pool floor, Rivals Splash
+ box([0,-2,-12],[8,7,8],0xffe14d);box([-22,-3,14],[14,5,10],0xff8fd8);box([22,-3,14],[14,5,10],0x5edecd);
+ box([0,-5.2,18],[16,.6,10],0x111827,0,.2); // trampoline pad
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;box([Math.sin(a)*34,-1,Math.cos(a)*34],[10,9,1.2],0x123a4a,-a)}}
+function spawnBots(){bots.forEach(b=>world.remove(b.g));bots=[];
+ for(let i=0;i<5;i++){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.2,.8),mat([0xff5566,0xffd75e,0x5edecd,0xb18cff,0xff9f43][i]));body.position.y=1.1;const head=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat(0xffe0b3));head.position.y=2.8;g.add(body,head);g.position.set(-20+i*10,-5.5,-22+(i%2)*8);world.add(g);bots.push({g,hp:60,t:Math.random()*9})}}
+// --- Private family room + text chat (MQTT, same transport as Dominoes) ---
+// No public list/discovery: you can only join with the 8-char family code
+// or invite link. Topics are hashed from the code (see net.js).
+const myId=randomToken().slice(0,12);let myName='Family',roomCode='',net=null,topics=null;
+const peers=new Map(),seenMsg=new Set();let lastChatSend=0,chatHidden=false;
+const $=id=>document.getElementById(id);
+function addMsg(name,text,sys=false){const d=document.createElement('div');d.className='msg'+(sys?' sys':'');
+ if(sys)d.textContent=text;else{const b=document.createElement('b');b.textContent=name+': ';d.append(b,document.createTextNode(text))}
+ const box=$('msgs');box.append(d);while(box.children.length>60)box.firstChild.remove();box.scrollTop=box.scrollHeight}
+function presenceText(){const names=[...peers.values()].map(p=>p.name);
+ $('presence').textContent=roomCode?('In family room: '+[myName,...names].join(', ')+(names.length?'':' — waiting for family to join with the code')):'Just you + bots'}
+function inviteUrlFor(code){const u=new URL(location.href);u.search='';u.searchParams.set('room',code);return u.href}
+function inviteUrl(){const u=new URL(location.href);u.search='';if(roomCode)u.searchParams.set('room',roomCode);return u.href}
+window.createRoom=()=>{const c=makeRoomCode();$('room').value=c;
+ $('roommsg').textContent='Family room '+c+' created. Pick a map, then Copy invite link in-game and send it only to family.'};
+function nameSprite(name){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
+ x.fillStyle='#000a';x.beginPath();if(x.roundRect)x.roundRect(28,8,200,48,16);else x.rect(28,8,200,48);x.fill();x.fillStyle='#fff';x.font='bold 30px system-ui';
+ x.textAlign='center';x.textBaseline='middle';x.fillText(name,128,34);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));
+ sp.scale.set(3.2,.8,1);sp.position.y=4;return sp}
+function peerAvatar(peer){const g=new THREE.Group();
+ const colors=[0x5edecd,0xffd75e,0xff8fd8,0xb18cff,0xff9f43,0x7ee787];
+ let h=0;for(const ch of peer.id)h=(h*31+ch.charCodeAt(0))>>>0;
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.2,.8),mat(colors[h%colors.length]));body.position.y=1.1;
+ const head=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat(0xffe0b3));head.position.y=2.8;
+ g.add(body,head,nameSprite(peer.name));scene.add(g);return g}
+function publishPresence(type='presence'){if(net&&topics&&started)net.publish(topics.presence,
+ {type,id:myId,name:myName,map,pos:[pos.x,pos.y,pos.z],yaw,ts:Date.now()})}
+async function joinFamily(code){if(code===roomCode&&net)return;roomCode=code;
+ if(net){try{publishPresence('bye')}catch(e){}net.close();net=null}
+ peers.forEach(p=>scene.remove(p.g));peers.clear();
+ $('roomcode').textContent='Family room '+code;presenceText();
+ try{topics=await familyTopics(code)}catch(e){addMsg('','Could not open family room.',true);return}
+ net=createNet({onStatus:(st)=>{if(st==='connected'){addMsg('','Connected to private family room '+code+'. Only people with this code/link can join.',true);publishPresence('hello')}
+  else if(st==='closed')addMsg('','Family chat disconnected — game still works solo vs bots.',true)}});
+ net.subscribe(topics.chat,m=>{if(!m||m.id===myId||seenMsg.has(m.id))return;seenMsg.add(m.id);
+  const text=cleanChat(m.text);if(text)addMsg(cleanName(m.name),text)});
+ net.subscribe(topics.presence,m=>{if(!m||m.id===myId||typeof m.id!=='string')return;
+  if(m.type==='bye'){const p=peers.get(m.id);if(p){scene.remove(p.g);peers.delete(m.id);addMsg('',cleanName(m.name)+' left the family room.',true);presenceText()}return}
+  if(!Array.isArray(m.pos)||m.pos.some(v=>!Number.isFinite(v)))return;
+  let p=peers.get(m.id);const isNew=!p;
+  if(isNew){p={id:m.id,name:cleanName(m.name),g:null,target:new THREE.Vector3()};p.g=peerAvatar(p);
+   p.g.position.set(m.pos[0],m.pos[1]-3,m.pos[2]);peers.set(m.id,p);
+   addMsg('',p.name+' joined the family room 👋',true);if(m.type==='hello')publishPresence()}
+  p.name=cleanName(m.name);p.map=m.map;p.yaw=m.yaw||0;p.seen=Date.now();
+  p.target.set(Math.max(-35,Math.min(35,m.pos[0])),m.pos[1]-3,Math.max(-35,Math.min(35,m.pos[2])));
+  presenceText()});
+ net.connect().catch(()=>addMsg('','Could not connect to family chat — check internet. Solo bots still work.',true));
+ setInterval(()=>publishPresence(),300);
+ addEventListener('beforeunload',()=>publishPresence('bye'))}
+function sendChat(){const inp=$('chatin'),text=cleanChat(inp.value);inp.value='';
+ if(!text)return;if(!roomCode||!net){addMsg('','Solo mode — create/join a family room from the menu to text family.',true);return}
+ const now=Date.now();if(now-lastChatSend<800){addMsg('','Slow down a second 🙂',true);return}lastChatSend=now;
+ const id=myId+'-'+now;seenMsg.add(id);addMsg(myName,text);
+ net.publish(topics.chat,{type:'chat',id,from:myId,name:myName,text,ts:now})}
+$('send').onclick=()=>{sendChat();$('chatin').focus()};
+$('chatin').addEventListener('keydown',e=>{e.stopPropagation();
+ if(e.key==='Enter'){sendChat();$('chatin').blur();lockPointer()}
+ if(e.key==='Escape'){$('chatin').blur();lockPointer()}});
+$('copy').onclick=async()=>{if(!roomCode){addMsg('','Solo mode — no invite link. Create a family room from the menu.',true);return}
+ try{await navigator.clipboard.writeText(inviteUrl());addMsg('','Invite link copied — send it only to family.',true)}
+ catch(e){prompt('Copy this family invite link:',inviteUrl())}};
+$('hidechat').onclick=()=>{chatHidden=!chatHidden;
+ for(const id of['msgs','chatrow','presence'])$(id).style.display=chatHidden?'none':'';
+ $('hidechat').textContent=chatHidden?'Show chat':'Hide'};
+// Prefill from invite link ?room=XXXX-XXXX
+{const q=new URLSearchParams(location.search),r=cleanRoomCode(q.get('room')||'');
+ if(r){$('room').value=r;$('roommsg').textContent='Family invite loaded ('+r+'). Add your name, pick a map, and you are in.'}
+ if(q.get('name'))$('name').value=cleanName(q.get('name'))}
+// Pointer lock: request synchronously inside the click handler (before any
+// await) so the user-activation window is still open. Chrome returns a
+// Promise that rejects if re-locking too soon after Esc (~1.25s cooldown)
+// or when there is no user gesture (e.g. Y-button map switch) — catch it
+// so it never surfaces as an unhandled rejection or breaks the map switch.
+function lockPointer(){if(document.pointerLockElement===ren.domElement)return;
+ try{const p=ren.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+let yaw=0,pitch=0,pos=new THREE.Vector3(0,-2.5,26),velY=0,keys={},ko=0,ammo=12,lastShot=-1e9; // not 0: that would eat a shot fired <220ms after page load
+let grounded=true,jumpBuffer=0,prevJump=false;
+window.start=async m=>{if(switching)return;
+ myName=cleanName($('name').value);const rawRoom=$('room').value.trim(),code=cleanRoomCode(rawRoom);
+ if(rawRoom&&!code){$('roommsg').textContent='That code does not look right — family codes are 8 letters/numbers, like ABCD-2345. Fix it, or clear it for solo bots.';$('room').focus();return}
+ switching=true;map=m;started=true;
+ if(code){joinFamily(code);history.replaceState(null,'',inviteUrlFor(code))}
+ document.getElementById('menu').style.display='none';lockPointer();
+ world.clear();colliders=[];bots=[];scene.background=new THREE.Color(0x87b7e8);
+ pos.set(0,-2.5,26);velY=0;yaw=0;pitch=0;grounded=true;ammo=12;
+ try{if(m=='octagon')await loadOctagon();else loadSplash()}
+ catch(e){box([0,-6,0],[76,1,76],0x2a9d8f)} // fetch failed: bare arena floor, still playable
+ spawnBots();document.querySelector('#top').textContent=m.toUpperCase()+(roomCode?' · 🏠 '+roomCode:' · FFA');publishPresence();switching=false};
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;
+ if(started&&(e.code==='Enter'||e.code==='KeyT')){e.preventDefault();keys={};document.exitPointerLock&&document.exitPointerLock();
+  if(chatHidden)$('hidechat').click();setTimeout(()=>$('chatin').focus(),50);return}
+ if(e.code==='Space')e.preventDefault();keys[e.code]=1});
+addEventListener('keyup',e=>keys[e.code]=0);
+addEventListener('blur',()=>keys={});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)keys={}});
+addEventListener('mousemove',e=>{if(document.pointerLockElement===ren.domElement){
+ yaw-=e.movementX*.0022; // mouse right -> turn right
+ pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*.0022))}}); // mouse down -> look down
+function shoot(){if(!started)return;const now=performance.now();if(now-lastShot<220||ammo<=0)return;lastShot=now;ammo--;
+ const dir=new THREE.Vector3();cam.getWorldDirection(dir);
+ const ray=new THREE.Raycaster(cam.position.clone(),dir.clone(),0,80);
+ const hits=ray.intersectObjects(bots.map(b=>b.g),true);
+ let end=cam.position.clone().add(dir.clone().multiplyScalar(80));
+ if(hits[0]){end=hits[0].point;const b=bots.find(b=>b.g.children.includes(hits[0].object));if(b){b.hp-=34;if(b.hp<=0){ko++;b.hp=60;b.g.position.set((Math.random()-.5)*50,-5.5,-25)}}}
+ const geo=new THREE.BufferGeometry().setFromPoints([cam.position.clone().add(new THREE.Vector3(0,-.2,0)),end]);
+ const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe14d}));scene.add(line);setTimeout(()=>scene.remove(line),70);
+ if(ammo==0)setTimeout(()=>ammo=12,900)}
+// Click while locked shoots; click after Esc (menu hidden, not locked)
+// re-locks instead of firing — previously there was no way back in.
+addEventListener('mousedown',e=>{if(e.button!==0||!started)return;
+ if(e.target&&e.target.closest&&e.target.closest('#chat,#menu'))return;
+ if(demoMode||document.pointerLockElement===ren.domElement)shoot();else lockPointer()});
+// --- Xbox / standard-mapping gamepad ---
+// Standard mapping: axes 0/1 = left stick X/Y, 2/3 = right stick X/Y
+// (up/left negative); buttons 0=A, 1=B, 2=X, 3=Y, 6=LT, 7=RT (analog value).
+const padEl=document.querySelector('#pad');let padText='';
+function setPadText(t){if(t!==padText){padText=t;padEl.textContent=t}}
+addEventListener('gamepadconnected',e=>setPadText('🎮 '+e.gamepad.id.slice(0,42)));
+addEventListener('gamepaddisconnected',()=>setPadText('🎮 no controller — press any Xbox button'));
+// Poll a fresh snapshot every frame (required); prefer a standard-mapping
+// pad so a second/nonstandard device at index 0 can't hijack the indices.
+function getPad(){if(!navigator.getGamepads)return null;
+ const pads=[...navigator.getGamepads()].filter(p=>p&&p.connected!==false);
+ return pads.find(p=>p.mapping==='standard')||pads[0]||null}
+// Radial deadzone with rescaling: axial dz(v)=v past .16 snapped speed from
+// 0 to .16 and distorted diagonals. This keeps direction, maps the usable
+// ring [.16,1] onto [0,1], and caps magnitude at 1.
+function stick(x,y){x=x||0;y=y||0;const m=Math.hypot(x,y),dz=.16;
+ if(m<dz)return[0,0];const s=Math.min(1,(m-dz)/(1-dz))/m;return[x*s,y*s]}
+let prevY=false;const clock=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
+ let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0),mz=(keys.KeyS?1:0)-(keys.KeyW?1:0),jump=!!keys.Space;
+ const gp=getPad();
+ if(gp){const[lx,ly]=stick(gp.axes[0],gp.axes[1]); // left stick: up ly<0 = forward, same sign as W (mz<0)
+  const[rx,ry]=stick(gp.axes[2],gp.axes[3]); // right stick: right rx>0 turns right, down ry>0 looks down
+  if(started){mx+=lx;mz+=ly;
+   yaw-=rx*2.4*dt;pitch=Math.max(-1.3,Math.min(1.3,pitch-ry*2*dt));
+   if((gp.buttons[7]?.value??0)>.35)shoot(); // RT analog trigger
+   if(gp.buttons[0]?.pressed)jump=true; // A
+  }
+  const y=!!gp.buttons[3]?.pressed; // Y, edge-triggered map switch
+  if(started&&y&&!prevY)start(map=='octagon'?'splash':'octagon');prevY=y;
+  setPadText(gp.mapping==='standard'?'🎮 Xbox connected · RT shoot · A jump · Y map'
+   :'🎮 controller (non-standard mapping — buttons may differ)')}
+ if(!started){ren.render(scene,cam);return}
+ // Cap combined keyboard+stick / diagonal input to unit magnitude so
+ // diagonal and double-input movement isn't up to ~1.41x/2x faster.
+ const mag=Math.hypot(mx,mz);if(mag>1){mx/=mag;mz/=mag}
+ yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw)); // wrap, avoids float drift
+ // Movement in camera space. Camera forward (yaw about Y) is
+ // (-sin yaw, -cos yaw) in xz; right is (cos yaw, -sin yaw).
+ // W / stick-up is mz=-1, D / stick-right is mx=+1, so:
+ //   d = right*mx + forward*(-mz)
+ //     = (mx*cos + mz*sin, -mx*sin + mz*cos)
+ // (Previous signs made W/S and stick forward/back run backwards.)
+ const sp=16*dt,sin=Math.sin(yaw),cos=Math.cos(yaw);
+ pos.x+=(mx*cos+mz*sin)*sp;pos.z+=(-mx*sin+mz*cos)*sp;
+ pos.x=Math.max(-35,Math.min(35,pos.x));pos.z=Math.max(-35,Math.min(35,pos.z));
+ const tramp=map=='splash'&&Math.abs(pos.x)<8&&pos.z>13&&pos.z<23;
+ const floor=tramp?-4.6:-5.5,eye=floor+3;
+ // Edge-triggered jump with a small input buffer: holding Space/A no
+ // longer auto-bunny-hops, and a press just before landing still counts.
+ if(jump&&!prevJump)jumpBuffer=.12;else jumpBuffer=Math.max(0,jumpBuffer-dt);
+ prevJump=jump;
+ if(grounded&&jumpBuffer>0){velY=11;grounded=false;jumpBuffer=0}
+ velY-=28*dt;pos.y+=velY*dt;
+ if(pos.y<=eye){pos.y=eye;
+  // Bounce only when landing on the pad from the air; walking onto it
+  // sideways steps up instead of teleporting into a bounce.
+  if(tramp&&!grounded&&velY<0){velY=17;grounded=false}
+  else{velY=0;grounded=true}}
+ else grounded=false;
+ cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');
+ bots.forEach((b,i)=>{b.t+=dt;b.g.position.x+=Math.sin(b.t*.7+i)*dt*3;b.g.lookAt(pos.x,-5.5,pos.z)});
+ document.querySelector('#score').innerHTML='HP 100<br>KO '+ko;document.querySelector('#help').innerHTML='Battle Rifle · '+ammo+'<br>'+(map=='splash'?'Trampoline pad bounces you':'Clean sightlines, honest cover');
+ const nowMs=Date.now();peers.forEach((p,id)=>{if(nowMs-p.seen>7000){scene.remove(p.g);peers.delete(id);presenceText();return}
+  p.g.visible=p.map===map;p.g.position.lerp(p.target,Math.min(1,dt*10));p.g.rotation.y=(p.yaw||0)+Math.PI});
+ ren.render(scene,cam)}loop();
+// screenshot/demo mode: ?demo=octagon|splash auto-starts without pointer lock
+const demo=new URLSearchParams(location.search).get('demo');if(demo){document.getElementById('menu').style.display='none';map=demo;started=true;demoMode=true;(demo=='octagon'?loadOctagon().catch(()=>box([0,-6,0],[76,1,76],0x2a9d8f)):Promise.resolve(loadSplash())).then(spawnBots);document.querySelector('#top').textContent=demo.toUpperCase()+' · FFA'}
+</script></body></html>

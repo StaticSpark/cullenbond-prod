@@ -1,0 +1,847 @@
+{
+ "bounds": [
+  73.799,
+  13,
+  73.799
+ ],
+ "name": "octagon",
+ "parts": [
+  {
+   "tr": 0,
+   "p": [
+    0,
+    -3,
+    -10
+   ],
+   "s": [
+    7,
+    5,
+    2
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    255,
+    220,
+    90
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "CoverMidN"
+  },
+  {
+   "tr": 0.25,
+   "p": [
+    -30.6,
+    2.5,
+    0
+   ],
+   "s": [
+    0.4,
+    6,
+    30
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    16,
+    16,
+    22
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "BannerW"
+  },
+  {
+   "tr": 0.25,
+   "p": [
+    0,
+    2.5,
+    -30.6
+   ],
+   "s": [
+    30,
+    6,
+    0.4
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    16,
+    16,
+    22
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "BannerN"
+  },
+  {
+   "tr": 0.25,
+   "p": [
+    30.6,
+    2.5,
+    0
+   ],
+   "s": [
+    0.4,
+    6,
+    30
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    16,
+    16,
+    22
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "BannerE"
+  },
+  {
+   "tr": 0.25,
+   "p": [
+    0,
+    2.5,
+    30.6
+   ],
+   "s": [
+    30,
+    6,
+    0.4
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    16,
+    16,
+    22
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "BannerS"
+  },
+  {
+   "tr": 0,
+   "p": [
+    0,
+    -5.2,
+    29.5
+   ],
+   "s": [
+    4,
+    0.6,
+    2
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    140,
+    140
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "WatchPad"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -26,
+    -5.2,
+    0
+   ],
+   "s": [
+    6,
+    0.6,
+    6
+   ],
+   "mat": "Enum.Material.Grass",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    255,
+    165,
+    80
+   ],
+   "c": "SpawnLocation",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Pad-26x0"
+  },
+  {
+   "tr": 0.30000001192092896,
+   "p": [
+    0,
+    4.5,
+    -30.5
+   ],
+   "s": [
+    24,
+    4,
+    0.4
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    250,
+    248,
+    240
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "TitleSign"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -27,
+    0.5,
+    -27
+   ],
+   "s": [
+    2,
+    12,
+    26
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    38,
+    38,
+    45
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    -0.785,
+    0
+   ],
+   "n": "CornerNW"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -27,
+    0.5,
+    27
+   ],
+   "s": [
+    2,
+    12,
+    26
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    38,
+    38,
+    45
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0.785,
+    0
+   ],
+   "n": "CornerSW"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -20,
+    -5.4,
+    -20
+   ],
+   "s": [
+    6.8,
+    0.2,
+    6.8
+   ],
+   "mat": "Enum.Material.Neon",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    150,
+    145
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Trim_Pad-20x-20"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -20,
+    -5.2,
+    -20
+   ],
+   "s": [
+    6,
+    0.6,
+    6
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    150,
+    145
+   ],
+   "c": "SpawnLocation",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Pad-20x-20"
+  },
+  {
+   "tr": 0,
+   "p": [
+    0,
+    0.5,
+    -32
+   ],
+   "s": [
+    46,
+    12,
+    2
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    38,
+    38,
+    45
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "WallN"
+  },
+  {
+   "tr": 0,
+   "p": [
+    27,
+    0.5,
+    -27
+   ],
+   "s": [
+    2,
+    12,
+    26
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    38,
+    38,
+    45
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0.785,
+    0
+   ],
+   "n": "CornerNE"
+  },
+  {
+   "tr": 0,
+   "p": [
+    14,
+    -3.5,
+    0
+   ],
+   "s": [
+    4,
+    4,
+    4
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    110,
+    190,
+    255
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "CoverE"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -20,
+    -5.2,
+    20
+   ],
+   "s": [
+    6,
+    0.6,
+    6
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    150,
+    145
+   ],
+   "c": "SpawnLocation",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Pad-20x20"
+  },
+  {
+   "tr": 0,
+   "p": [
+    20,
+    -5.4,
+    20
+   ],
+   "s": [
+    6.8,
+    0.2,
+    6.8
+   ],
+   "mat": "Enum.Material.Neon",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    150,
+    145
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Trim_Pad20x20"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -20,
+    -5.4,
+    20
+   ],
+   "s": [
+    6.8,
+    0.2,
+    6.8
+   ],
+   "mat": "Enum.Material.Neon",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    150,
+    145
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Trim_Pad-20x20"
+  },
+  {
+   "tr": 0,
+   "p": [
+    27,
+    0.5,
+    27
+   ],
+   "s": [
+    2,
+    12,
+    26
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    38,
+    38,
+    45
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    -0.785,
+    0
+   ],
+   "n": "CornerSE"
+  },
+  {
+   "tr": 0,
+   "p": [
+    20,
+    -5.2,
+    20
+   ],
+   "s": [
+    6,
+    0.6,
+    6
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    150,
+    145
+   ],
+   "c": "SpawnLocation",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Pad20x20"
+  },
+  {
+   "tr": 0,
+   "p": [
+    0,
+    -6,
+    0
+   ],
+   "s": [
+    64,
+    1,
+    64
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    245,
+    243,
+    235
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Floor"
+  },
+  {
+   "tr": 0,
+   "p": [
+    26,
+    -5.2,
+    0
+   ],
+   "s": [
+    6,
+    0.6,
+    6
+   ],
+   "mat": "Enum.Material.Grass",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    110,
+    190,
+    255
+   ],
+   "c": "SpawnLocation",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Pad26x0"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -32,
+    0.5,
+    0
+   ],
+   "s": [
+    2,
+    12,
+    46
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    77,
+    115,
+    209
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "WallW"
+  },
+  {
+   "tr": 0,
+   "p": [
+    32,
+    0.5,
+    0
+   ],
+   "s": [
+    2,
+    12,
+    46
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    199,
+    77,
+    77
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "WallE"
+  },
+  {
+   "tr": 0,
+   "p": [
+    0,
+    -3,
+    10
+   ],
+   "s": [
+    7,
+    5,
+    2
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    110,
+    220,
+    130
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "CoverMidS"
+  },
+  {
+   "tr": 0,
+   "p": [
+    -14,
+    -3.5,
+    0
+   ],
+   "s": [
+    4,
+    4,
+    4
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    255,
+    90,
+    90
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "CoverW"
+  },
+  {
+   "tr": 0,
+   "p": [
+    20,
+    -5.4,
+    -20
+   ],
+   "s": [
+    6.8,
+    0.2,
+    6.8
+   ],
+   "mat": "Enum.Material.Neon",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    150,
+    145
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Trim_Pad20x-20"
+  },
+  {
+   "tr": 0,
+   "p": [
+    0,
+    0.5,
+    32
+   ],
+   "s": [
+    46,
+    12,
+    2
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    38,
+    38,
+    45
+   ],
+   "c": "Part",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "WallS"
+  },
+  {
+   "tr": 0,
+   "p": [
+    0,
+    -5.2,
+    -26
+   ],
+   "s": [
+    6,
+    0.6,
+    6
+   ],
+   "mat": "Enum.Material.Grass",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    77,
+    115,
+    209
+   ],
+   "c": "SpawnLocation",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Pad0x-26"
+  },
+  {
+   "tr": 0,
+   "p": [
+    0,
+    -5.2,
+    26
+   ],
+   "s": [
+    6,
+    0.6,
+    6
+   ],
+   "mat": "Enum.Material.Grass",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    199,
+    77,
+    77
+   ],
+   "c": "SpawnLocation",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Pad0x26"
+  },
+  {
+   "tr": 0,
+   "p": [
+    20,
+    -5.2,
+    -20
+   ],
+   "s": [
+    6,
+    0.6,
+    6
+   ],
+   "mat": "Enum.Material.SmoothPlastic",
+   "sh": "Enum.PartType.Block",
+   "col": [
+    60,
+    150,
+    145
+   ],
+   "c": "SpawnLocation",
+   "e": [
+    0,
+    0,
+    0
+   ],
+   "n": "Pad20x-20"
+  }
+ ]
+}
