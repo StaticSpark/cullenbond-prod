@@ -145,7 +145,7 @@
   // glowing end caps (tap a cap to play a selected both-ends tile there).
   // Board tiles stay neutral — gold means playable, and only in your hand.
   function boardHtml(v, ends, myTurn) {
-    var perRow = (window.innerWidth >= 900 || (window.innerWidth > window.innerHeight && window.innerWidth >= 640)) ? 7 : 4;
+    var perRow = window.innerWidth >= 900 ? 9 : (window.innerWidth > window.innerHeight && window.innerWidth >= 640) ? 8 : 5;
     var rows = (G && G.boardChain) ? G.boardChain(v.board, perRow) : [{ direction: 'ltr', cells: v.board.map(function (t, i) {
       return { index: i, tile: t, double: t[0] === t[1] };
     }) }];
@@ -315,7 +315,7 @@
       chainRowCount ? Math.floor(window.innerHeight * (v.phase === 'roundOver' ? 0.3 : wide ? 0.52 : 0.44) / (chainRowCount * 1.55)) : buCap));
     el('board').style.setProperty('--bu', bu + 'px');
     var hn = Math.max(myHand.length, 1);
-    var hh = Math.max(26, Math.min(wide ? 88 : 52, Math.floor((Math.min(window.innerWidth, 1180) - 36 - (hn - 1) * (wide ? 12 : 6)) / hn)));
+    var hh = Math.max(26, Math.min(wide ? 72 : 52, Math.floor((Math.min(window.innerWidth, 1180) - 36 - (hn - 1) * (wide ? 12 : 6)) / hn)));
     el('my-hand').style.setProperty('--hh', hh + 'px');
     var stuck = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
     el('draw-tile').hidden = !(stuck && v.boneyard > 0);

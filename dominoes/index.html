@@ -22,6 +22,7 @@
   button:active{transform:scale(.98)} button:disabled{opacity:.4;cursor:default;transform:none}
   button.gold{background:var(--gold);color:var(--gold-ink)}
   button.start-btn{display:block;width:100%;min-height:96px;font-size:40px;font-weight:900;letter-spacing:3px;border-radius:20px;background:#1d9e4b;color:#fff;box-shadow:0 6px 0 #0f5c2a,0 10px 24px rgba(0,0,0,.45)}
+  button.start-btn:disabled{color:#fff;opacity:.85}
   button.start-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #0f5c2a}
   button.ghost{background:transparent;color:var(--ink);border:2px solid var(--card-edge)}
   button.small{min-height:44px;font-size:15px;padding:8px 12px;border-radius:12px}
@@ -57,7 +58,7 @@
   #board .tile.double .half{width:34px;height:30px}
   #board .tile.double .half+.half{border-left:0;border-top:2px solid #bbb}
   #board-empty{color:var(--muted);font-size:17px}
-  .tile{display:inline-flex;background:#f7f3e3;border-radius:8px;border:2px solid #999;overflow:hidden;flex:none}
+  .tile{display:inline-flex;background:linear-gradient(180deg,#fffdf4,#f3ecd7);border-radius:10px;border:2px solid #8a8468;box-shadow:0 2px 5px rgba(0,0,0,.35),inset 0 1px 0 #fff;overflow:hidden;flex:none}
   .tile .half{width:30px;height:44px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:4px}
   .tile .half+.half{border-left:2px solid #bbb}
   .tile .dot{width:7px;height:7px;border-radius:50%;background:#1c1c1c;place-self:center}
@@ -121,9 +122,9 @@
   #hand-actions button{min-height:36px;font-size:16px;padding:6px 14px;border-radius:999px}
   #my-hand{flex-wrap:nowrap;gap:6px;margin:0;padding-top:8px}
   #my-hand .tile{flex-direction:column}
-  #my-hand .tile .half{width:var(--hh,36px);height:calc(var(--hh,36px)*.78)}
+  #my-hand .tile .half{width:var(--hh,36px);height:var(--hh,36px);padding:calc(var(--hh,36px)*.14)}
   #my-hand .tile .half+.half{border-left:0;border-top:2px solid #bbb}
-  #my-hand .tile .dot{width:calc(var(--hh,36px)*.22);height:calc(var(--hh,36px)*.22)}
+  #my-hand .tile .dot{width:calc(var(--hh,36px)*.17);height:calc(var(--hh,36px)*.17)}
   #round-over{font-size:19px;padding:10px;margin:0}
   /* Whose turn / opening: impossible to miss */
   body.my-turn #turn-line{color:var(--gold)}

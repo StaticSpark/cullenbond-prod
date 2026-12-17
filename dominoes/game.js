@@ -317,15 +317,20 @@ function countEnds(board, branch, centerValue, branchDown, centerIndex) {
     var leftCovered = idx != null && idx > 0;
     var rightCovered = idx != null && idx < board.length - 1;
     if (leftCovered && rightCovered) {
-      // Spinner is inside the chain: it counts nothing. Empty arms
-      // count nothing until a tile is played on them.
+      // Spinner sides are open: ALL FOUR ends count. An arm with no
+      // tile yet still counts the spinner value (Cullen's table rule:
+      // ends 2 + 3 + up 5 + down 5 = 15 scores 15).
       parts.push(endPart('left', leftTile, leftTile[0]));
       parts.push(endPart('right', rightTile, rightTile[1]));
       if (branch && branch.length) {
         parts.push(endPart('center', branch[branch.length - 1], branch[branch.length - 1][1]));
+      } else {
+        parts.push({ end: 'center', outer: centerValue, double: false, value: centerValue, emptyArm: true });
       }
       if (branchDown && branchDown.length) {
         parts.push(endPart('down', branchDown[branchDown.length - 1], branchDown[branchDown.length - 1][1]));
+      } else {
+        parts.push({ end: 'down', outer: centerValue, double: false, value: centerValue, emptyArm: true });
       }
     } else {
       // Spinner still on an end: both halves count (once), plus the
@@ -352,10 +357,11 @@ function countOf(state) {
 }
 
 function partLabel(part) {
-  var arrow = part.end === 'center' ? '↑' : part.end === 'down' ? '↓' : '';
-  if (part.end === 'spinner') return '(' + part.outer + '+' + part.outer + ' center)';
+  var arrow = part.end === 'center' ? '↑ ' : part.end === 'down' ? '↓ '
+    : part.end === 'left' ? '← ' : part.end === 'right' ? '→ ' : '';
+  if (part.end === 'spinner') return 'center (' + part.outer + '+' + part.outer + ')';
   if (part.double) return arrow + '(' + part.outer + '+' + part.outer + ')';
-  return arrow + part.outer;
+  return arrow + part.outer + (part.emptyArm ? ' (center)' : '');
 }
 
 /**
@@ -374,8 +380,12 @@ function scoreLine(state) {
     : count.points > 0
       ? ' → scores ' + count.points
       : '';
-  return 'Count ' + sum + ' = ' + count.total + tail +
-    ' \u00b7 double = both halves';
+  var locked = '';
+  if (state.centerValue != null && state.board.length > 1 &&
+      !armsOpen(state.board, state.branch, state.centerValue, state.branchDown, state.centerIndex)) {
+    locked = ' \u00b7 \u2191/\u2193 locked until both sides of center are played';
+  }
+  return 'Count: ' + sum + ' = ' + count.total + tail + locked;
 }
 
 /** Tap the boneyard to draw your own tile (drawing phase). */
