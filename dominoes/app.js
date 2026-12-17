@@ -238,12 +238,14 @@
     el('boneyard-line').innerHTML = v.lobby ? v.players.length + ' in the room' :
       '<button type="button" id="boneyard-btn" class="boneyard-btn">' + yardBacks +
       '<span>Boneyard ' + v.boneyard +
-      (v.phase === 'drawing' ? ' · tap to draw (' + myHand.length + '/' + v.drawTarget + ')' : '') +
+      (v.phase === 'drawing' ? ' · tap to draw (' + myHand.length + '/' + v.drawTarget + ')'
+        : ((v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && v.boneyard > 0)
+          ? ' · no playable tile — tap to draw' : '') +
       '</span></button>';
     var bb = el('boneyard-btn');
     if (bb) bb.addEventListener('click', function () {
       if (v.phase === 'drawing') doAction('drawOwn');
-      else if (v.phase === 'playing' && v.turnId === myId && !Object.keys(legalEnds(view())).length) doAction('draw');
+      else if ((v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legalEnds(view())).length) doAction('draw');
     });
     el('timer-line').textContent = (v.phase === 'playing' || v.phase === 'opening')
       ? (v.paused ? 'Paused' : secondsLeft + 's') : '';
@@ -309,7 +311,7 @@
     var hn = Math.max(myHand.length, 1);
     var hh = Math.max(26, Math.min(52, Math.floor((window.innerWidth - 36 - (hn - 1) * 6) / hn)));
     el('my-hand').style.setProperty('--hh', hh + 'px');
-    var stuck = v.phase === 'playing' && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
+    var stuck = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
     el('draw-tile').hidden = !(stuck && v.boneyard > 0);
     el('pass-turn').hidden = !(stuck && v.boneyard === 0);
     if (me && mode !== 'guest' && gs && G && G.handFor) { /* hand already synced */ }
@@ -425,12 +427,22 @@
     if (net) { try { net.close(); } catch (e) {} net = null; }
     mode = null; gs = null; pub = null; myHand = []; myId = null;
     topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; selected = null;
-    el('room-code').hidden = true; el('net-status').textContent = '';
+    el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('room-qr-note').hidden = true; el('net-status').textContent = '';
     renderGame();
   }
   function showRoomCode(code) {
     var c = el('room-code');
     c.hidden = false; c.textContent = code;
+    // Viral party flow: QR opens the WEB game — no Expo, no install.
+    var link = window.location.origin + window.location.pathname + '?join=' + code;
+    var qr = el('room-qr'), share = el('share-room');
+    if (window.QR) { qr.src = window.QR.qrBmpDataUri(link); qr.hidden = false; el('room-qr-note').hidden = false; }
+    share.hidden = false;
+    share.onclick = function () {
+      var msg = 'Play dominoes with me — no app needed, opens in your browser: ' + link;
+      if (navigator.share) navigator.share({ title: 'Dominoes room ' + code, text: msg, url: link });
+      else if (navigator.clipboard) { navigator.clipboard.writeText(msg); el('net-status').textContent = 'Join link copied — send it to your friends.'; }
+    };
   }
 
   function startSolo() {

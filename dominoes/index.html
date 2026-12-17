@@ -145,7 +145,10 @@
     </div>
     <div class="row"><button id="solo-start" class="gold" type="button">Solo vs bots</button></div>
     <div id="room-code" hidden></div>
-    <div class="row" style="margin-top:10px"><button id="create-party" type="button">Create party</button></div>
+    <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
+    <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
+    <div class="row"><button id="share-room" type="button" hidden>Share join link (no app needed)</button></div>
+    <div class="row" style="margin-top:10px"><button id="create-party" type="button">Create party — friends join by QR, no app</button></div>
     <div class="row" style="margin-top:10px">
       <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
       <button id="join-party" type="button">Join</button>
@@ -187,7 +190,7 @@
         <button id="play-right" class="gold" type="button">Right →</button>
       </div>
       <div id="hand-actions">
-        <button id="draw-tile" type="button" hidden>Draw</button>
+        <button id="draw-tile" type="button" hidden>No playable tile — draw</button>
         <button id="pass-turn" type="button" hidden>Pass</button>
         <button id="next-round" class="gold" type="button" hidden>Next round</button>
       </div>
@@ -195,6 +198,7 @@
     <div id="my-hand"></div>
   </section>
 
+  <details><summary>Prefer the phone app? (optional — browser play needs no install)</summary>
   <section id="get-app">
     <h2>Get the app</h2>
     <ol><li>Install <b>Expo Go</b> — App Store / Google Play</li><li>Scan the QR</li><li>Play</li></ol>
@@ -203,12 +207,14 @@
       <div id="qr-placeholder">QR coming with the app publish</div>
     </div>
   </section>
+  </details>
   <footer>Virtual dominoes — your hand stays on your phone.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
 <script src="logic.js"></script>
 <script src="game.js"></script>
 <script src="net.js"></script>
+<script src="qr.js"></script>
 <script src="balance-presence.js"></script>
 <script src="app.js"></script>
 </body>

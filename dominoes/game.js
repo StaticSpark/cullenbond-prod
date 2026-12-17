@@ -37,10 +37,12 @@ var exports = module.exports;
  */
 
 var SET_SIZES = [6, 9, 12];
+// Cullen's draw rules, every set: 2 players draw 9, 3 draw 7, 4 draw 5.
+// Bigger sets (double-9/12) just leave more tiles in the boneyard.
 var DRAW_COUNTS = {
   6: { 2: 9, 3: 7, 4: 5 },
-  9: { 2: 12, 3: 10, 4: 8 },
-  12: { 2: 15, 3: 12, 4: 10 },
+  9: { 2: 9, 3: 7, 4: 5 },
+  12: { 2: 9, 3: 7, 4: 5 },
 };
 function normalizeSetSize(v){ return SET_SIZES.indexOf(Number(v))>=0 ? Number(v) : 6; }
 function drawCountFor(setSize, playerCount){ return DRAW_COUNTS[normalizeSetSize(setSize)][playerCount] || null; }
@@ -714,7 +716,7 @@ function turnHint(board, moves, opts) {
     });
     return 'Play a gold tile — match ' + outs.join(', ');
   }
-  return o.boneyardCount > 0 ? 'No match — tap the boneyard to draw' : 'No match — pass';
+  return o.boneyardCount > 0 ? 'No playable tile — tap the boneyard to draw' : 'No match — pass';
 }
 
 /** Turn timer: 60s, then beeping until a move or a requested pause. */
