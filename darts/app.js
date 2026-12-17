@@ -1061,18 +1061,25 @@
   function showRoomQr() {
     var qr = el('room-qr');
     var share = el('share-room');
-    if (role !== 'host' || !state.roomCode) { qr.hidden = true; share.hidden = true; return; }
+    var copy = el('copy-room');
+    if (role !== 'host' || !state.roomCode) { qr.hidden = true; share.hidden = true; if (copy) copy.hidden = true; return; }
     var link = window.location.origin + window.location.pathname + '?join=' + state.roomCode;
-    qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=' + encodeURIComponent(link);
+    if (!window.QR) { qr.hidden = true; } else qr.src = window.QR.qrBmpDataUri(link); // local QR, link never leaves device
     qr.hidden = false;
     share.hidden = false;
+    var msg = 'Play darts with me: ' + link;
     share.onclick = function () {
-      if (navigator.share) navigator.share({ title: 'Darts room ' + state.roomCode, url: link });
-      else if (navigator.clipboard) {
-        navigator.clipboard.writeText(link);
-        setRoomStatus('Join link copied — send it to your friend.');
-      }
+      if (navigator.share) navigator.share({ title: 'Darts room ' + state.roomCode, text: msg, url: link });
+      else window.location.href = 'sms:?&body=' + encodeURIComponent(msg);
     };
+    if (copy) {
+      copy.hidden = false;
+      copy.onclick = function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(msg);
+        copy.textContent = 'Copied!';
+        setRoomStatus('Link copied — text it to your friend.');
+      };
+    }
   }
   var renderOrig = render;
   render = function () { renderOrig(); renderRoom(); renderCredits();

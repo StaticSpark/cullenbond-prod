@@ -213,7 +213,7 @@
       <button id="join-room" type="button">Join</button>
     </div>
     <img id="room-qr" alt="Scan to join this room" hidden>
-    <div class="row"><button id="share-room" type="button" hidden>Share join link</button></div>
+    <div class="row"><button id="share-room" class="gold" type="button" hidden>Text your friend</button><button id="copy-room" type="button" hidden>Copy link</button></div>
     <div id="room-players"></div>
     <div class="row" style="margin-top:10px">
       <button id="add-bot-room" type="button" hidden>Add bot</button>
@@ -221,7 +221,7 @@
     </div>
     <div id="presence"></div>
     <div class="row" style="margin-top:10px"><button id="leave-room" class="ghost" type="button" hidden>Leave room</button></div>
-    <p id="room-status">Create a room and a friend scans the QR to join — scores sync live on every phone, web or app. A room match costs 25 credits, same as local; the host phone must stay in the room.</p>
+    <p id="room-status">Create a room and a friend scans the QR to join in their browser — no app, no install — scores sync live on every phone, web or app. A room match costs 25 credits, same as local; the host phone must stay in the room.</p>
   </section>
 
   <details><summary>Get the phone app</summary>
@@ -241,6 +241,7 @@
 <script src="credits.js"></script>
 <script src="net.js"></script>
 <script src="room.js"></script>
+<script src="qr.js"></script>
 <script src="balance-presence.js"></script>
 <script src="app.js"></script>
 </body>
