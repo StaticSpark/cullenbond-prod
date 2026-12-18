@@ -46,8 +46,18 @@ const BROKERS = [
 
 const KEEPALIVE_SEC = 60;
 const PING_INTERVAL_MS = 30000; // comfortably inside the keepalive window
+// Half-open watchdog: a silently dead socket (emulator NAT drop, broker
+// restart, long idle) never fires onclose, so the client sits on a stale
+// board forever ("Room: closed" / missed moves). If nothing at all has
+// arrived for this long while connected (PINGRESP should land every
+// PING_INTERVAL_MS), force-close and let reconnect+resync recover.
+const RX_WATCHDOG_MS = 75000;
 const DEFAULT_CONNECT_TIMEOUT_MS = 8000;
-const DEFAULT_MAX_RECONNECT = 5;
+// Reconnect forever by default: a party game must survive a broker blip
+// or a phone sleeping through several backoff windows. Giving up after
+// a handful of tries left guests permanently stranded on a stale board.
+// Callers can still pass maxReconnect to bound it (tests do).
+const DEFAULT_MAX_RECONNECT = Infinity;
 
 // ---------------------------------------------------------------------------
 // Small helpers (no Buffer / crypto — must run in React Native/Hermes too)
@@ -207,10 +217,17 @@ const DISCONNECT = Uint8Array.from([0xe0, 0x00]);
 // Client
 // ---------------------------------------------------------------------------
 
-// createNet({ url, onStatus, connectTimeoutMs?, maxReconnect? })
+// createNet({ url, onStatus, onReconnect?, connectTimeoutMs?, maxReconnect? })
 //   -> { connect, subscribe, publish, close, isConnected }
 //
-// onStatus(status, detail): 'connecting' | 'connected' | 'closed' | 'error'
+// onStatus(status, detail): 'connecting' | 'reconnecting' | 'connected'
+//   | 'closed' | 'error'  ('closed' only on intentional close() or when a
+//   finite maxReconnect is exhausted; drops report 'reconnecting')
+// onReconnect(): fired on every CONNACK after the first, once
+//   subscriptions are re-sent. QoS 0 means moves published while this
+//   client was down are gone, so the app MUST resync here: guests
+//   re-send `join` (host re-publishes public state + hand), hosts
+//   re-broadcast lobby/game state.
 // subscribe(topic, cb) works before or after connect (queued, and
 // re-subscribed automatically after a reconnect). cb(payload, topic)
 // where payload is the parsed JSON (or the raw string if not JSON).
@@ -229,6 +246,9 @@ function createNet(options) {
   const opts = options || {};
   const url = opts.url || BROKERS[0];
   const onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : null;
+  const onReconnect = typeof opts.onReconnect === 'function' ? opts.onReconnect : null;
+  const pingIntervalMs = opts.pingIntervalMs || PING_INTERVAL_MS;
+  const rxWatchdogMs = opts.rxWatchdogMs || RX_WATCHDOG_MS;
   const connectTimeoutMs = opts.connectTimeoutMs || DEFAULT_CONNECT_TIMEOUT_MS;
   const maxReconnect = opts.maxReconnect == null ? DEFAULT_MAX_RECONNECT : opts.maxReconnect;
   const clientId = 'dominoes-' + randomToken().slice(0, 16);
@@ -248,6 +268,8 @@ function createNet(options) {
   let pendingConnect = null; // { resolve, reject } for connect()
   let pendingSubacks = new Set(); // SUBSCRIBE packet ids awaiting SUBACK
   let subackTimer = null;
+  let everConnected = false; // distinguishes first CONNACK from reconnects
+  let lastRxAt = 0; // last inbound packet time, for the half-open watchdog
 
   function status(s, detail) {
     if (!onStatus) return;
@@ -287,7 +309,15 @@ function createNet(options) {
 
   function startPing() {
     stopPing();
-    pingTimer = setInterval(() => { rawSend(PINGREQ); }, PING_INTERVAL_MS);
+    lastRxAt = Date.now();
+    pingTimer = setInterval(() => {
+      if (connected && Date.now() - lastRxAt > rxWatchdogMs) {
+        status('error', 'no broker traffic for ' + rxWatchdogMs + 'ms; forcing reconnect');
+        if (ws) { try { ws.close(); } catch (e) { /* close handler reconnects */ } }
+        return;
+      }
+      rawSend(PINGREQ);
+    }, pingIntervalMs);
     if (pingTimer && typeof pingTimer.unref === 'function') pingTimer.unref();
   }
 
@@ -306,6 +336,9 @@ function createNet(options) {
     }
     connected = true;
     reconnectAttempts = 0;
+    lastRxAt = Date.now();
+    const isReconnect = everConnected;
+    everConnected = true;
     if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
     // (Re)subscribe everything, then flush queued publishes.
     subscriptions.forEach((cbs, topic) => { if (cbs.size) sendSubscribe(topic); });
@@ -314,6 +347,9 @@ function createNet(options) {
     queued.forEach((bytes) => rawSend(bytes));
     startPing();
     status('connected', url);
+    if (isReconnect && onReconnect) {
+      try { onReconnect(); } catch (e) { /* app resync errors are not ours */ }
+    }
     if (pendingSubacks.size === 0) {
       settleConnect(null);
     } else {
@@ -366,6 +402,7 @@ function createNet(options) {
   }
 
   function feedBytes(bytes) {
+    if (bytes.length) lastRxAt = Date.now();
     const merged = new Uint8Array(rxBuffer.length + bytes.length);
     merged.set(rxBuffer, 0);
     merged.set(bytes, rxBuffer.length);
@@ -414,9 +451,9 @@ function createNet(options) {
       return;
     }
     reconnectAttempts += 1;
-    const backoff = Math.min(400 * Math.pow(2, reconnectAttempts - 1), 8000)
+    const backoff = Math.min(400 * Math.pow(2, reconnectAttempts - 1), 15000)
       + Math.floor(Math.random() * 250);
-    status('connecting', 'retry ' + reconnectAttempts + '/' + maxReconnect
+    status('reconnecting', 'retry ' + reconnectAttempts + '/' + maxReconnect
       + ' in ' + backoff + 'ms' + (reason ? ' (' + reason + ')' : ''));
     reconnectTimer = setTimeout(() => { reconnectTimer = null; openSocket(); }, backoff);
     if (reconnectTimer && typeof reconnectTimer.unref === 'function') reconnectTimer.unref();
