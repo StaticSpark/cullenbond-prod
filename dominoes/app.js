@@ -870,7 +870,13 @@
   el('solo-start').addEventListener('click', startSolo);
   el('join-toggle').addEventListener('click', function () {
     var p = el('join-panel'); p.hidden = !p.hidden;
-    if (!p.hidden) el('join-code').focus();
+    if (!p.hidden) {
+      el('join-code').focus();
+      // After the keyboard opens, keep code field + Join above it.
+      setTimeout(function () {
+        el('join-panel').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 350);
+    }
   });
   el('create-party').addEventListener('click', createParty);
   el('join-party').addEventListener('click', joinParty);
