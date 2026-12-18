@@ -321,6 +321,7 @@
     <p class="note">Install Expo Go, then scan:</p>
     <img src="expo-qr.png" alt="Scan with Expo Go to open Dominoes">
     <p class="note">Got a room code from a friend? Play right here — no app needed:</p>
+    <input id="splash-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
     <div class="row"><input id="splash-join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="splash-join" class="gold" type="button">Join room</button></div>
     <p class="note">Or <a href="?play=1" style="color:#ffd76a">play in the browser</a>.</p>
   </section>
@@ -335,6 +336,7 @@
       <button id="join-toggle" class="ghost" type="button">JOIN<small>enter a room code</small></button>
     </div>
     <div id="join-panel" hidden>
+      <input id="join-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
       <div class="row">
         <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
         <button id="join-party" type="button">Join</button>

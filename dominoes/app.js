@@ -41,7 +41,44 @@
   var stakePerRound = 5; // mock $/round, locked when the match starts
   var MATCH_TARGET = 150;
 
-  function myName() { return (el('play-name').value || '').trim() || (mode==='guest' ? 'Guest' : 'You'); }
+  // Name: one saved name shared by every name field (options, join
+  // panel, phone splash). Persisted so it survives the ?join= link
+  // navigation — before this, guests who typed a name then opened
+  // the invite link arrived as "Guest", and every guest was "Guest".
+  var NAME_KEY = 'dominoes-name';
+  function savedName() {
+    try { return (window.localStorage.getItem(NAME_KEY) || '').trim().slice(0, 24); }
+    catch (e) { return ''; }
+  }
+  function setName(name) {
+    var clean = String(name || '').trim().slice(0, 24);
+    ['play-name', 'join-name', 'splash-name'].forEach(function (id) {
+      var n = el(id); if (n && n.value !== clean) n.value = clean;
+    });
+    try {
+      if (clean) window.localStorage.setItem(NAME_KEY, clean);
+      else window.localStorage.removeItem(NAME_KEY);
+    } catch (e) {}
+    return clean;
+  }
+  function myName() {
+    var typed = (el('play-name').value || '').trim() ||
+      ((el('join-name') || {}).value || '').trim() ||
+      ((el('splash-name') || {}).value || '').trim() || savedName();
+    return typed || (mode === 'guest' ? 'Guest' : 'You');
+  }
+  // Host side: never two identical names in a room. A second "Guest"
+  // (or second "Gabe") becomes "Guest 2" so turn/score lines are clear.
+  function uniqueName(name, taken) {
+    var base = String(name || '').trim().slice(0, 24) || 'Guest';
+    var lower = taken.map(function (n) { return String(n).toLowerCase(); });
+    if (lower.indexOf(base.toLowerCase()) === -1) return base;
+    for (var i = 2; i < 10; i++) {
+      var cand = (base + ' ' + i).slice(0, 24);
+      if (lower.indexOf(cand.toLowerCase()) === -1) return cand;
+    }
+    return base;
+  }
   function turnIdOf(s) {
     if (!s) return null;
     if (typeof s.turn === 'number') return s.players && s.players[s.turn] ? s.players[s.turn].id : null;
@@ -614,6 +651,7 @@
   }
 
   function startSolo() {
+    var typedName = myName(); if (typedName !== 'Guest' && typedName !== 'You') setName(typedName);
     if (!G) return;
     leaveGame();
     mode = 'solo';
@@ -626,6 +664,7 @@
     window.scrollTo(0, 0);
   }
   function createParty() {
+    var typedName = myName(); if (typedName !== 'Guest' && typedName !== 'You') setName(typedName);
     if (!G || !N) return;
     leaveGame();
     mode = 'host';
@@ -664,7 +703,7 @@
         pid = 'guest' + (Object.keys(tokenToPlayer).length + 1);
         tokenToPlayer[m.token] = pid;
         if (gs && gs.lobby) {
-          lobbyPlayers.push({ id: pid, name: String(m.name || 'Guest').slice(0, 24), bot: false });
+          lobbyPlayers.push({ id: pid, name: uniqueName(m.name, lobbyPlayers.map(function (p) { return p.name; })), bot: false });
           gs.players = lobbyPlayers;
           gs.scores = lobbyPlayers.map(function () { return 0; });
           renderGame(); broadcastLobby();
@@ -696,6 +735,7 @@
     window.scrollTo(0, 0);
   }
   function joinParty() {
+    var typedName = myName(); if (typedName !== 'Guest' && typedName !== 'You') setName(typedName);
     if (!N) return;
     var code = L.normalizeRoomCode(el('join-code').value);
     if (!code) { el('join-error').textContent = 'Codes are 4 letters.'; return; }
@@ -826,8 +866,17 @@
   var splashJoin = el('splash-join');
   if (splashJoin) splashJoin.addEventListener('click', function () {
     var code = (el('splash-join-code').value || '').trim().toUpperCase();
-    if (code.length === 4) window.location.href = window.location.pathname + '?join=' + code;
+    if (code.length === 4) {
+      setName(myName() === 'Guest' || myName() === 'You' ? '' : myName());
+      window.location.href = window.location.pathname + '?join=' + code;
+    }
   });
+  // Keep every name field + the saved name in sync as they type.
+  ['play-name', 'join-name', 'splash-name'].forEach(function (id) {
+    var n = el(id);
+    if (n) n.addEventListener('input', function () { setName(n.value); });
+  });
+  if (savedName()) setName(savedName());
   el('add-bot').addEventListener('click', function () {
     if (mode !== 'host' || !gs || !gs.lobby || lobbyPlayers.length >= 4) return;
     var n = lobbyPlayers.filter(function (p) { return p.bot; }).length + 1;
@@ -906,6 +955,16 @@
       status: roomCode ? 'in a room' : 'in lobby' }; },
     function (code) { el('join-code').value = code; joinParty(); }, window.DominoNet);
   var joinParam = /[?&]join=([A-Za-z]{4})/.exec(window.location.search);
-  if (joinParam && !isDemo) { el('join-code').value = joinParam[1].toUpperCase(); joinParty(); }
+  if (joinParam && !isDemo && savedName()) {
+    el('join-code').value = joinParam[1].toUpperCase(); joinParty();
+  } else if (joinParam && !isDemo) {
+    // Invite link but no name yet: ask first (one field + Join), so
+    // friends show up as themselves, not another "Guest".
+    el('join-code').value = joinParam[1].toUpperCase();
+    el('join-panel').hidden = false;
+    el('join-error').textContent = 'Room ' + joinParam[1].toUpperCase() + ' — add your name, then Join.';
+    if (el('join-name')) el('join-name').focus();
+    renderGame();
+  }
   else if (isDemo) startDemo(); else renderGame();
 })();
