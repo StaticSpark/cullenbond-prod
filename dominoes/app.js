@@ -140,6 +140,7 @@
       balance: s.balance || { stake: stakePerRound, entries: [] },
       passStreak: s.passStreak || 0,
       lastAction: s.lastAction || null, lastActionBy: s.lastActionBy || null,
+      hostLeft: !!s.hostLeft,
       counts: players.map(function (p, i) { return countOf(s, p, i); }),
       scores: players.map(function (p, i) { return scoreOf(s, p, i); }),
       lobby: !!s.lobby
@@ -357,7 +358,9 @@
         '<span class="opp-count">×' + (v.counts[i] || 0) + '</span></div>' +
         '<div class="opp-tiles">' + backs + '</div></div>';
     }).join('');
-    if (v.lobby) {
+    if (v.phase === 'closed' || v.hostLeft) {
+      el('turn-line').textContent = 'Host left — tap Leave game';
+    } else if (v.lobby) {
       var hostP = v.players[0];
       el('turn-line').textContent = mode === 'guest'
         ? 'Waiting for host' + (hostP && hostP.name && hostP.name !== 'You' ? ' ' + hostP.name : '') + ' to start'
@@ -598,7 +601,23 @@
     }, { retain: true });
   }
   function leaveGame() {
+    // Tell the room before closing (publish is synchronous when
+    // connected): host leaving closes the room for guests instead of
+    // stranding them; guest leaving frees the seat / hands it to a bot.
+    if (net && topics && mode === 'host') {
+      net.publish(topics.public, {
+        lobby: false, phase: 'closed', hostLeft: true, board: [],
+        branch: [], branchDown: [], centerValue: null, centerIndex: null,
+        players: lobbyPlayers, counts: {}, scores: {}, turn: null,
+        boneyardCount: 0, matchTarget: MATCH_TARGET,
+        balance: { stake: stakePerRound, entries: [] }
+      }, { retain: true });
+    } else if (net && topics && mode === 'guest' && myToken) {
+      net.publish(topics.action, { type: 'leave', token: myToken,
+        id: myToken + '-leave-' + Date.now() });
+    }
     joinRetries.forEach(clearTimeout); joinRetries = [];
+    document.body.classList.remove('joining');
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
     if (net) { try { net.close(); } catch (e) {} net = null; }
     resyncOnReconnect = null;
@@ -718,10 +737,27 @@
       });
       net.subscribe(topics.action, function (msg) {
         var m = parseMsg(msg);
-        if (!m || !m.token || !gs || gs.lobby) return;
+        if (!m || !m.token || !gs) return;
         var pid = tokenToPlayer[m.token];
         if (!pid) return;
         if (m.id) { if (seenActionIds[m.id]) return; seenActionIds[m.id] = 1; }
+        if (m.type === 'leave') {
+          delete tokenToPlayer[m.token];
+          if (gs.lobby) {
+            lobbyPlayers = lobbyPlayers.filter(function (p) { return p.id !== pid; });
+            gs.players = lobbyPlayers;
+            gs.scores = lobbyPlayers.map(function () { return 0; });
+            renderGame(); broadcastLobby();
+          } else {
+            gs = Object.assign({}, gs, { players: gs.players.map(function (p) {
+              return p.id === pid
+                ? Object.assign({}, p, { bot: true, name: p.name + ' (bot)' }) : p;
+            }) });
+            afterHostChange();
+          }
+          return;
+        }
+        if (gs.lobby) return;
         if (turnIdOf(gs) !== pid && m.type !== 'drawOwn' && m.type !== 'pause' && m.type !== 'settleBalance') return;
         var ok = false;
         if (m.type === 'play') ok = apply(function () { return G.playTile(gs, pid, m.tileIndex, m.end); });
@@ -870,6 +906,7 @@
   el('solo-start').addEventListener('click', startSolo);
   el('join-toggle').addEventListener('click', function () {
     var p = el('join-panel'); p.hidden = !p.hidden;
+    document.body.classList.toggle('joining', !p.hidden);
     if (!p.hidden) {
       el('join-code').focus();
       // After the keyboard opens, keep code field + Join above it.
@@ -880,6 +917,20 @@
   });
   el('create-party').addEventListener('click', createParty);
   el('join-party').addEventListener('click', joinParty);
+  // Keyboard join: Enter in the code (or name) field joins, same as
+  // tapping Join — no hunting for the button with the keyboard up.
+  ['join-code', 'join-name'].forEach(function (id) {
+    var input = el(id);
+    if (input) input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); joinParty(); }
+    });
+  });
+  ['splash-join-code', 'splash-name'].forEach(function (id) {
+    var input = el(id);
+    if (input) input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); var b = el('splash-join'); if (b) b.click(); }
+    });
+  });
   var splashJoin = el('splash-join');
   if (splashJoin) splashJoin.addEventListener('click', function () {
     var code = (el('splash-join-code').value || '').trim().toUpperCase();

@@ -380,6 +380,9 @@
   .balance-strip{white-space:normal;overflow:visible;text-overflow:clip}
   body.playing #board{min-height:0}
   body.playing #install-bar{display:none!important} /* never cover the hand */
+  body.joining #install-bar{display:none!important} /* never cover JOIN/code */
+  main{padding-bottom:132px} /* home scrolls clear of the install bar */
+  body.playing main{padding-bottom:8px}
   #hand-head{flex-wrap:wrap;row-gap:4px}
   #hand-title{font-size:clamp(13px,.875rem,18px)}
   #end-choice button,#hand-actions button{font-size:clamp(15px,1rem,20px)}
@@ -414,10 +417,10 @@
   <p class="note" style="margin:0 0 14px">All Fives · first to 150 · ends add to 5, 10, 15… to score — a double on an end counts both halves</p>
 
   <section id="play">
-    <button id="solo-start" class="start-btn" type="button">PLAY</button>
-    <p class="note" style="margin:8px 0 4px">vs bots · instant — your tiles are dealt for you, play a gold tile.</p>
+    <button id="create-party" class="start-btn" type="button">PARTY</button>
+    <p class="note" style="margin:8px 0 4px">friends scan the QR to join in their browser — no app needed</p>
     <div id="home-cards">
-      <button id="create-party" class="gold" type="button">PARTY<small>friends scan the QR to join — no app needed</small></button>
+      <button id="solo-start" class="gold" type="button">PRACTICE<small>vs bots · instant — play a gold tile</small></button>
       <button id="join-toggle" class="ghost" type="button">JOIN<small>enter a room code</small></button>
     </div>
     <div id="join-panel" hidden>
