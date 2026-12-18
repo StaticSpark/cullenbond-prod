@@ -48,7 +48,10 @@
   // 0.06 was elite-pro: sim avg turn 87, T20 on 27% of darts, 100+ on
   // 48% of turns. 0.095 + occasional T19 cover (below): avg turn ~61,
   // T20 ~11%, 100+ ~11%, 180 ~0.1% — a decent pub player, beatable.
-  const BOT_SPREAD = 0.16; // harder bot // human pub bot: misses plenty, avg turn ~45
+  const BOT_SPREAD = 0.13; // same as app DEFAULT_BOT_SIGMA. Sim: avg turn ~49,
+  // T20 ~4.9%/dart, 100+ ~3.5% — weaker than a random-release human in
+  // the sweet zone (~63/turn aiming T20), far weaker than a timed one.
+  // The bot was never hacking; the human throw was broken (see slingSigma).
   const BOT_COVER_T19 = 0.35; // scoring darts aimed at T19 instead of T20
 
   // ---- geometry -------------------------------------------------------
@@ -534,14 +537,28 @@
 
   function slingSigma(power) {
     const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
-  // Flat-ish in the sweet zone: the old curve more than doubled across
-  // it (0.018 -> 0.046), so the far half of "green" was a trap. Now
-  // 0.018 -> 0.030 across sweet, then wild grows fast.
-  // Whole-board wobble radius: sigma 0.07-0.115 in sweet zone
-  // (board r=1), so the circle spans segments, not just T/D ring.
-  if (p < SLING.sweetLow) return 0.05 + 0.04 * (p / SLING.sweetLow);
-  if (p <= SLING.sweetHigh) return 0.09 + 0.05 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
-  return 0.14 * Math.exp(6 * (p - SLING.sweetHigh));
+    // Weak pulls are WILD, not precise: the old curve made a 16px pull
+    // (p=0.1, sigma 0.061) drop a T20 aim straight into the bull 57% of
+    // the time for a 65/turn exploit. Now sigma blows up below sweet
+    // (p=0.1 -> 0.235), so drop-compensating a weak pull hits Bull ~1%.
+    // Sweet zone is flat-ish (0.085 -> 0.105): the old 0.09 -> 0.14 made
+    // the far half of "green" a trap (turn 65 at p=0.35, 43 at p=0.75).
+    if (p < SLING.sweetLow) return 0.085 + 0.6 * (SLING.sweetLow - p);
+    if (p <= SLING.sweetHigh) return 0.085 + 0.02 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
+    return 0.105 * Math.exp(6 * (p - SLING.sweetHigh));
+  }
+  
+  // The ONE wobble formula: crosshair display and release landing must
+  // use this exact offset, or timing the crosshair is a lie (the app
+  // once displayed sin(t/85ms)/cos(t/110ms) but released on this curve).
+  // Residual gaussian on release is WOBBLE_RESIDUAL * sigma, so a
+  // well-timed release can hit every number (triples/doubles ~38%,
+  // bull ~28% in sim) while a random release stays rough (~13%/19%/5%).
+  const WOBBLE_RESIDUAL = 0.35;
+  function wobbleOffset(nowMs, sigma) {
+    const sg = Number.isFinite(sigma) ? sigma : 0;
+    const t = (Number.isFinite(nowMs) ? nowMs : 0) / 1000;
+    return { x: Math.sin(t * 2.7) * sg, y: Math.sin(t * 3.9 + 1.3) * sg, sigma: sg };
   }
 
   function slingDrop(power) {
@@ -690,6 +707,7 @@
     setLegsToWin, startMatch, currentPlayer, dartsLeft, throwDart,
     nextLeg, gaussian, botAim, botThrow, botTakeTurn,
     pullPower, slingSigma, slingDrop, slingZone, slingLanding,
+    WOBBLE_RESIDUAL, wobbleOffset,
     ASSIST, assistScale, flickPower, boardSizeFor,
     genRoomCode, normalizeRoomCode,
     startPot, togglePotPlayer, cancelPot, potTotal, pickWinner,

@@ -194,8 +194,8 @@
   try { guidedDone = !!window.localStorage.getItem('darts-guided-done'); } catch (e) {}
   if (isDemo) guidedDone = false; // screenshot shows the guided hint
   function currentSigma() { return L.slingSigma(pull ? pull.power : 0.55) * L.assistScale(assist); }
-  function wobbleOffset(now) { var sg = currentSigma(); var t = now / 1000;
-    return { x: Math.sin(t * 2.7) * sg, y: Math.sin(t * 3.9 + 1.3) * sg, sigma: sg }; }
+  // Shared logic wobble: display and release use the identical offset.
+  function wobbleOffset(now) { return L.wobbleOffset(now, currentSigma()); }
   function zoneColor() {
     var z = L.slingZone(pull ? pull.power : 0);
     return z === 'sweet' ? '#4ade80' : z === 'wild' ? '#e07a5f' : '#f2c14e';
@@ -345,7 +345,7 @@
     var line = el('aim-line');
     if (line) {
       var z = pull ? L.slingZone(pull.power) : null;
-      line.textContent = !pull ? 'Rough target ' + L.scoreAt(aim.x, aim.y).label + ' · wobble decides · pull BACK far, release in the circle.'
+      line.textContent = !pull ? 'Rough target ' + L.scoreAt(aim.x, aim.y).label + ' · pull down, release in green.'
         : z === 'tap' ? 'Pull DOWN…'
         : z === 'weak' ? 'Weak — it will drop low'
         : z === 'sweet' ? 'Sweet spot — release!'
@@ -362,7 +362,7 @@
       var pl = el('pouch-label');
       var dleft = 3 - state.turnDarts.length;
       var icons = '➶'.repeat(Math.max(0, dleft)) + '·'.repeat(state.turnDarts.length);
-      if (pl) pl.innerHTML = live ? icons + ' Dart ' + (state.turnDarts.length + 1) + ' of 3 — ' + dleft + ' left<br>▼ PULL BACK ▼<br><small>pull far down, release to throw</small>'
+      if (pl) pl.innerHTML = live ? icons + ' Dart ' + (state.turnDarts.length + 1) + ' of 3 — ' + dleft + ' left<br>▼ PULL BACK ▼<br><small>release in green</small>'
         : state.phase !== 'playing' ? 'Match over — rematch or Home'
         : 'Waiting…';
       var pd = el('pouch-dart');
@@ -828,7 +828,7 @@
     var steer = Math.max(-0.4, Math.min(0.4, -cssDx / 110));
     var wo = wobbleOffset(performance.now());
     var roughAim = { x: aim.x + wo.x, y: aim.y + wo.y }; // tap = rough target; release timing in wobble decides
-    var dart = L.slingLanding(roughAim, power, steer, Math.random, L.assistScale(assist) * 0.45);
+    var dart = L.slingLanding(roughAim, power, steer, Math.random, L.assistScale(assist) * L.WOBBLE_RESIDUAL);
     if (!guidedDone) {
       guidedDone = true;
       try { window.localStorage.setItem('darts-guided-done', '1'); } catch (e) {}
@@ -1401,7 +1401,7 @@
     var prev = state.players;
     state = L.setPlayers(state, Array.from({ length: count }, function (_, i) {
       var pn = prev[i] && prev[i].name; if (pn === 'You' || pn === 'Bot') pn = null;
-      return { name: pn || ['Cullen', 'Gabe', 'Player 3'][i], type: types[i] || 'human' };
+      return { name: pn || ['You', 'Player 2', 'Player 3'][i], type: types[i] || 'human' };
     }));
     state = L.setStartScore(state, score);
     setAim(L.pointFor(20, 3)); showMatch(true); update(L.startMatch(state)); renderSetup();
@@ -1414,7 +1414,7 @@
     var prev = state.players;
     state = L.setPlayers(state, [0, 1, 2].map(function (i) {
       var pn2 = prev[i] && prev[i].name; if (pn2 === 'You' || pn2 === 'Bot') pn2 = null;
-      return { name: pn2 || ['Cullen', 'Gabe', 'Player 3'][i], type: 'human' };
+      return { name: pn2 || ['You', 'Player 2', 'Player 3'][i], type: 'human' };
     }));
     state = L.setStartScore(state, 'cricket');
     setAim(L.pointFor(20, 3));
@@ -1423,15 +1423,18 @@
     renderSetup();
   });
   el('mm-cricket-room').addEventListener('click', function () {
+    el('room').hidden = false;
     state = L.setStartScore(state, 'cricket');
     createRoom();
     el('room').scrollIntoView({ behavior: 'smooth' });
   });
   el('mm-create').addEventListener('click', function () {
+    el('room').hidden = false;
     createRoom();
     el('room').scrollIntoView({ behavior: 'smooth' });
   });
   el('mm-join').addEventListener('click', function () {
+    el('room').hidden = false;
     el('room').scrollIntoView({ behavior: 'smooth' });
     var jc = el('join-code'); if (jc) jc.focus();
   });
@@ -1444,6 +1447,7 @@
   // still have it open — status says so honestly until assigned).
   var roomParam = /[?&](?:room|join)=([A-Za-z]{4})/.exec(window.location.search);
   if (roomParam && !isEphemeral) {
+    el('room').hidden = false;
     el('join-code').value = roomParam[1].toUpperCase();
     joinRoom(roomParam[1].toUpperCase());
     el('room').scrollIntoView();
