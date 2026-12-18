@@ -177,9 +177,12 @@
     el('rematch').textContent = 'Rematch' + cost;
   }
 
-  // Aim point in logic coords; default is the T20 bed.
+  // Aim point in logic coords; starts on T20, then the HUMAN's last
+  // aim persists across darts and turns (bot aim never overwrites it).
   var aim = L.pointFor(20, 3);
-  var lastTurnPlayerId = null; // aim resets to T20 when a human turn starts
+  var humanAim = { x: aim.x, y: aim.y };
+  function setAim(p) { aim = p; humanAim = { x: p.x, y: p.y }; }
+  var lastTurnPlayerId = null;
   var pull = isDemo ? { dx: -24, dy: 150, power: L.pullPower(150, 240) } : null; // frozen mid-pull, sweet zone
   var flying = null;
   var wallOn = false;
@@ -340,7 +343,7 @@
     var line = el('aim-line');
     if (line) {
       var z = pull ? L.slingZone(pull.power) : null;
-      line.textContent = !pull ? 'Tap board to aim · pull DOWN in gold area, release to throw.'
+      line.textContent = !pull ? 'Aiming ' + L.scoreAt(aim.x, aim.y).label + ' · tap board to move · pull DOWN, release.'
         : z === 'tap' ? 'Pull DOWN…'
         : z === 'weak' ? 'Weak — it will drop low'
         : z === 'sweet' ? 'Sweet spot — release!'
@@ -529,13 +532,12 @@
   function applyState(next) {
     var wasOver = state.phase === 'matchOver';
     state = next;
-    // Fresh human turn starts aimed at T20. Without this the crosshair
-    // kept wherever the bot last aimed (or a stray drag left it — the
-    // bottom edge), so every dart of the turn hit the 3/bottom.
+    // Human turn: restore the human's own last aim (bot aim is
+    // separate). No forced T20 reset — tap elsewhere and it stays.
     var curNow = L.currentPlayer(state);
     if (state.phase === 'playing' && curNow && curNow.type === 'human' &&
         curNow.id !== lastTurnPlayerId && state.turnDarts.length === 0) {
-      aim = L.pointFor(20, 3);
+      aim = { x: humanAim.x, y: humanAim.y };
     }
     if (curNow) lastTurnPlayerId = curNow.id;
     if (!wasOver && state.phase === 'matchOver' && !isEphemeral && !isProd) {
@@ -591,7 +593,7 @@
     var y = (C - pt.y) / SCALE;
     var r = Math.hypot(x, y);
     if (r > 1.15) { x = x / r * 1.15; y = y / r * 1.15; }
-    aim = { x: x, y: y };
+    setAim({ x: x, y: y });
   }
   var pullStart = null; // {x,y,t} CSS px in the pouch zone
   var pullRaf = 0;
@@ -658,12 +660,12 @@
     // Drag only — never hover. Hover-aim meant travelling from the board
     // down to the pouch re-aimed all the way to the bottom edge, so
     // every mouse throw hit the bottom (or missed below it).
-    if (!aimDrag || !aimDrag.mouse || aimDrag.locked) { aimEvent(e); return; }
+    if (!aimDrag || aimDrag.locked) { aimEvent(e); return; }
     if (aimDrag.pulling) { updatePull(e); return; }
     var dx = e.clientX - aimDrag.startX;
     var dy = e.clientY - aimDrag.startY;
     if (dy > BOARD_PULL_PX && dy > Math.abs(dx)) {
-      aim = { x: aimDrag.aimX, y: aimDrag.aimY }; // target = press point
+      setAim({ x: aimDrag.aimX, y: aimDrag.aimY }); // target = press point
       aimDrag.pulling = true;
       startPull(aimDrag.startX, aimDrag.startY);
       updatePull(e);
@@ -778,6 +780,24 @@
     });
   }
   pouch.addEventListener('pointerup', releasePull);
+  // Yellow throw area: press anywhere around the board (not on the
+  // board/pouch themselves, which have their own handlers), pull
+  // down/back, release to throw.
+  var throwZone = el('throw-zone');
+  if (throwZone) {
+    throwZone.addEventListener('pointerdown', function (e) {
+      if (!canThrow() || pull) return;
+      if (e.target === canvas || e.target === pouch || e.target.closest('#pouch') ||
+          e.target.closest('button')) return;
+      e.preventDefault();
+      try { throwZone.setPointerCapture(e.pointerId); } catch (err) {}
+      startPull(e.clientX, e.clientY);
+    });
+    throwZone.addEventListener('pointermove', function (e) { if (pull && pullStart) updatePull(e); });
+    throwZone.addEventListener('pointerup', function (e) {
+      if (pull && e.target !== canvas && !e.target.closest('#pouch')) releasePull(e);
+    });
+  }
   pouch.addEventListener('pointercancel', function () {
     pullStart = null;
     pull = null;
@@ -875,21 +895,21 @@
     if (role !== null) { setRoomStatus('Use Start room match in the Room section.'); return; }
     if (!tryCharge()) return;
     readSetupNames();
-    aim = L.pointFor(20, 3);
+    setAim(L.pointFor(20, 3));
     showMatch(false);
     update(L.startMatch(state));
     el('game').scrollIntoView({ behavior: 'smooth' });
   });
   el('next-leg').addEventListener('click', function () {
     if (role === 'guest') return; // host advances the match
-    aim = L.pointFor(20, 3);
+    setAim(L.pointFor(20, 3));
     update(L.nextLeg(state));
   });
   el('rematch').addEventListener('click', function () {
     if (role === 'guest') return; // host starts the rematch; guest charges on start
     if (role === 'host' && !netReady) { setRoomStatus('Not connected — rematch not started, not charged.'); return; }
     if (!tryCharge()) return;
-    aim = L.pointFor(20, 3);
+    setAim(L.pointFor(20, 3));
     update(L.startMatch(state));
   });
   el('new-game').addEventListener('click', function () {
@@ -1166,7 +1186,7 @@
     });
     roomStarted = true;
     syncLobby();
-    aim = L.pointFor(20, 3);
+    setAim(L.pointFor(20, 3));
     showMatch(false);
     setRoomStatus('Match live — every phone sees the same board.');
     applyState(state); // renders + broadcasts to guests
@@ -1316,7 +1336,7 @@
       { name: 'Bot', type: 'bot' },
     ]);
     state = L.setStartScore(state, 501);
-    aim = L.pointFor(20, 3);
+    setAim(L.pointFor(20, 3));
     showMatch(true);
     update(L.startMatch(state));
     renderSetup();

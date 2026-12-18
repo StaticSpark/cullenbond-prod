@@ -542,7 +542,7 @@
 
   function slingDrop(power) {
     const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
-    if (p < 0.22) return (0.22 - p) * 0.9; // weak: falls low
+    if (p < 0.4) return (0.4 - p) * 5; // weak: falls hard (14px pull T20->3, ~5px->miss)
     if (p > 0.9) return -(p - 0.9) * 0.5; // overpowered: sails high
     return 0;
   }

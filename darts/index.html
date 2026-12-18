@@ -33,6 +33,10 @@
   #legs-picker button{font-size:16px;padding:12px 6px}
   /* Board */
   #board-wrap{text-align:center;position:relative}
+  /* Yellow throw area wraps the board AND pouch: pull back anywhere in it. */
+  #throw-zone{border:3px solid var(--gold);border-radius:20px;background:rgba(242,193,78,.07);padding:4px 6px 6px;display:flex;flex-direction:column;gap:3px;touch-action:none}
+  body.playing #throw-zone{flex:1 1 0;min-height:0}
+  #throw-zone-label{text-align:center;color:var(--gold);font-weight:900;font-size:15px;letter-spacing:1px;pointer-events:none}
   #wall-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:18px}
   #board{position:relative}
   #meter{position:relative;height:22px;border-radius:11px;background:#0b2418;overflow:hidden;margin:10px 0 4px}
@@ -163,7 +167,7 @@
     <div class="tutorial-card">
       <h2>🏹 How to throw</h2>
       <p>1. Tap the board where you want to hit. Aim stays there.</p>
-      <p>2. Grab the dart at the top of the big gold area, PULL DOWN like a slingshot, and let go. Release throws it.</p>
+      <p>2. Press anywhere in the YELLOW area around the board, PULL DOWN like a slingshot, and let go. Release throws it.</p>
       <p>📷 Wall mode puts the board on your camera. 👥 Create a room and a friend scans the QR to join.</p>
       <button id="tutorial-ok" class="gold" type="button">Got it — play</button>
     </div>
@@ -189,10 +193,12 @@
       <button id="home-btn" class="ghost" type="button">Home</button>
     </div>
     <div id="scoreboard"><div id="players"></div></div>
+    <div id="throw-zone">
+    <div id="throw-zone-label">▼ YELLOW AREA = THROW · PULL BACK ANYWHERE IN HERE ▼</div>
     <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Click to aim, drag down to throw, or pull the pouch below."></canvas></div>
     <div id="banner-slot">
       <div id="banner" hidden></div>
-      <p id="pull-hint" hidden>① Tap board to aim ② PULL DOWN in big gold area ③ Let go to throw</p>
+      <p id="pull-hint" hidden>① Tap board to aim ② PULL BACK anywhere in yellow area ③ Let go to throw</p>
       <p class="note" id="wall-note" hidden>Board overlaid on your camera view — point it at a wall. It isn't anchored to the wall yet.</p>
     </div>
     <div id="winner-panel" hidden>
@@ -204,7 +210,7 @@
     </div>
     <div id="balance" hidden></div>
     <div id="meter"><div id="meter-sweet"></div><div id="meter-fill"></div></div>
-    <p id="aim-line">Tap board to aim · pull DOWN below, release to throw.</p>
+    <p id="aim-line">Aiming T20 · tap board to move · pull DOWN, release.</p>
     <p id="turn-line"></p>
     <p id="checkout-line"></p>
     <div id="turn-darts"></div>
@@ -212,6 +218,7 @@
       <span id="pouch-label">▼ PULL DOWN ▼<br><small>like a slingshot — release to throw</small></span>
       <span id="pouch-dart">➶</span>
       <span id="pouch-release">↓ pull down into here, then let go ↓</span>
+    </div>
     </div>
     <div id="assist-row">
       <span class="assist-label">Aim assist</span>
@@ -306,12 +313,12 @@
   <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261218d"></script>
-<script src="credits.js?v=20261218d"></script>
-<script src="net.js?v=20261218d"></script>
-<script src="room.js?v=20261218d"></script>
-<script src="qr.js?v=20261218d"></script>
-<script src="balance-presence.js?v=20261218d"></script>
-<script src="app.js?v=20261218d"></script>
+<script src="logic.js?v=20261218e"></script>
+<script src="credits.js?v=20261218e"></script>
+<script src="net.js?v=20261218e"></script>
+<script src="room.js?v=20261218e"></script>
+<script src="qr.js?v=20261218e"></script>
+<script src="balance-presence.js?v=20261218e"></script>
+<script src="app.js?v=20261218e"></script>
 </body>
 </html>
