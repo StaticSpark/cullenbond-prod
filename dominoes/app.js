@@ -250,11 +250,11 @@
     var unitCap = boardW >= 1400 ? 84 : boardW >= 900 ? 68 : 54;
     // Margins fit a full ghost tile past each arm tip (2 units long).
     var unit = Math.max(7, Math.min(unitCap,
-      boardW / (b.maxX - b.minX + 3.6), boardH / (b.maxY - b.minY + 3.6)));
-    var W = (b.maxX - b.minX + 3.6) * unit;
-    var H = (b.maxY - b.minY + 3.6) * unit;
-    function px(x) { return (x - b.minX + 1.8) * unit; }
-    function py(y) { return (y - b.minY + 1.8) * unit; }
+      boardW / (b.maxX - b.minX + 4.4), boardH / (b.maxY - b.minY + 4.4)));
+    var W = (b.maxX - b.minX + 4.4) * unit;
+    var H = (b.maxY - b.minY + 4.4) * unit;
+    function px(x) { return (x - b.minX + 2.2) * unit; }
+    function py(y) { return (y - b.minY + 2.2) * unit; }
     var tiles = layout.placements.map(function (p) {
       var w = (p.dir === 'h' ? 2 : 1) * unit;
       var h = (p.dir === 'h' ? 1 : 2) * unit;
@@ -266,21 +266,35 @@
         p.tile[0] + '-' + p.tile[1] + '">' + halfHtml(p.tile[0]) + halfHtml(p.tile[1]) + '</span>';
     }).join('');
     function cap(end, label, value) {
+      if (value == null) value = v.centerValue; // locked arms: spinner value
       var anchor = null;
       layout.placements.forEach(function (p) { if (p.end === end) anchor = p; });
+      var armTip = !!anchor;
       if (!anchor) anchor = layout.placements.filter(function (p) { return p.spinner; })[0];
       if (!anchor) return '';
       // Arms bend: the cap sits past the tip along the arm's final
-      // heading, not its starting direction.
-      var head = anchor.heading || end;
+      // heading. An empty arm has no tip tile: anchor on the spinner
+      // but head out this end's own direction (using the spinner's
+      // 'up' heading stacked all four ghosts on top of each other).
+      var head = armTip ? (anchor.heading || end) : (end === 'center' ? 'up' : end);
       var dx = head === 'left' ? -1 : head === 'right' ? 1 : 0;
       var dy = head === 'up' ? -1 : head === 'down' ? 1 : 0;
       // Ghost tile: board-tile size, long axis along the heading,
       // touching the arm tip so the end reads as the next tile slot.
       var tip = dx ? (anchor.dir === 'h' ? 1 : 0.5) : (anchor.dir === 'h' ? 0.5 : 1);
-      var reach = tip + 0.82; // ghost overlaps tip edge, still reads as next slot
+      var reach = tip + 1.08; // ghost half-length 1 + gap: no overlap
       var capW = (dx ? 2 : 1) * unit;
       var capH = (dx ? 1 : 2) * unit;
+      // Bent arms can grow back toward another branch: if the full
+      // ghost slot would sit on a played tile, shrink to a label pill.
+      var gx = anchor.x + dx * reach, gy = anchor.y + dy * reach;
+      var gw = dx ? 2 : 1, gh = dx ? 1 : 2;
+      var hits = layout.placements.some(function (p) {
+        var pw = p.dir === 'h' ? 2 : 1, ph = p.dir === 'h' ? 1 : 2;
+        return Math.abs(gx - p.x) < (gw + pw) / 2 - 0.02 &&
+          Math.abs(gy - p.y) < (gh + ph) / 2 - 0.02;
+      });
+      if (hits) { reach = tip + 0.62; capW = 1.25 * unit; capH = 0.6 * unit; }
       var x = px(anchor.x + dx * reach);
       var y = py(anchor.y + dy * reach);
       var capStyle = 'left:' + x + 'px;top:' + y + 'px;width:' + capW +
@@ -291,7 +305,7 @@
       if (!ends.armsOpen && (end === 'center' || end === 'down')) {
         return '<span class="end-cap locked" style="' + capStyle +
           '" title="Locked until both sides of center are played">' +
-          arrow + ' locked</span>';
+          '<span>' + arrow + ' ' + value + '</span><span class="lock-tag">locked</span></span>';
       }
       // Pulse only ends you can use: selected tile's, else any playable.
       var usable = myTurn && legal && (selected != null
@@ -333,6 +347,7 @@
     document.body.classList.toggle('playing', !!mode);
     document.body.classList.toggle('my-turn', !!(mode && v && (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId));
     document.body.classList.toggle('opening', !!(mode && v && (v.phase === 'opening' || v.phase === 'drawing')));
+    document.body.classList.toggle('lobby', !!(mode && (!v || v.lobby)));
     el('game').hidden = !mode;
     if (!mode) return;
     if (!v) { // guest waiting for host
@@ -362,8 +377,9 @@
       for (var k = 0; k < v.counts[i]; k++) backs += '<span class="facedown"></span>';
       return '<div class="opp' + (p.id === v.turnId && (v.phase === 'playing' || v.phase === 'opening') ? ' turn' : '') + '">' +
         '<span class="avatar" aria-hidden="true">' + esc(String(p.name || '?').slice(0, 1).toUpperCase()) + '</span>' +
-        '<div class="opp-name">' + (i === leaderIdx ? '★ ' : '') + esc(p.name) +
-        ' · ' + (v.scores[i] || 0) + 'pts</div>' +
+        '<div class="opp-name"><span class="opp-who">' + (i === leaderIdx ? '<span class="opp-star">★ </span>' : '') + esc(p.name) +
+        '</span><span class="opp-pts">' + (v.scores[i] || 0) + 'pts</span>' +
+        '<span class="opp-count">×' + (v.counts[i] || 0) + '</span></div>' +
         '<div class="opp-tiles">' + backs + '</div></div>';
     }).join('');
     if (v.lobby) {
@@ -390,9 +406,9 @@
     el('boneyard-line').innerHTML = v.lobby ? v.players.length + ' in the room' :
       '<button type="button" id="boneyard-btn" class="boneyard-btn' + ((v.phase === 'drawing' && myHand.length < v.drawTarget) || (myTurn && !Object.keys(legal).length && v.boneyard > 0) ? ' live' : '') + '">' + yardBacks +
       '<span>Boneyard ' + v.boneyard +
-      (v.phase === 'drawing' ? ' · tap to draw (' + myHand.length + '/' + v.drawTarget + ')'
+      (v.phase === 'drawing' ? ' · draw ' + myHand.length + '/' + v.drawTarget
         : ((v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && v.boneyard > 0)
-          ? ' · no playable tile — tap to draw' : '') +
+          ? ' · tap to draw' : '') +
       '</span></button>';
     var bb = el('boneyard-btn');
     if (bb) bb.addEventListener('click', function () {
@@ -466,11 +482,15 @@
     var hhCap = wide
       ? (window.innerWidth >= 1600 ? 64 : window.innerWidth >= 1200 ? 56 : 50)
       : landscapePhone ? 36 : 44;
-    var hh = hhCap;
-    var tileW = landscapePhone ? hh * 2 : hh;
     var avail = (el('my-hand').clientWidth > 40 ? el('my-hand').clientWidth : Math.min(window.innerWidth, wide ? 1560 : 640) - 36) - 4;
     var n = Math.max(myHand.length, 1);
-    var step = n > 1 ? Math.min(tileW + 6, (avail - tileW) / (n - 1)) : tileW;
+    // No fan overlap: shrink tiles so the whole hand fits one row
+    // with gaps (9-11 tile hands overlapped each other before).
+    var gap = n > 12 ? 3 : 6;
+    var hh = Math.max(14, Math.min(hhCap,
+      Math.floor((avail - (n - 1) * gap) / (landscapePhone ? 2 * n : n))));
+    var tileW = landscapePhone ? hh * 2 : hh;
+    var step = tileW + gap;
     el('my-hand').style.setProperty('--hh', hh + 'px');
     el('my-hand').style.setProperty('--fan-margin', Math.round(step - tileW) + 'px');
     // No hand-length condition: an empty-hand opening leader still

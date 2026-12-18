@@ -308,6 +308,40 @@
   #phone-splash .splash-tile{font-size:54px;letter-spacing:6px}
   #phone-splash a.download-btn{display:block;margin:14px auto;max-width:340px;padding:20px;border-radius:18px;background:#1d9e4b;color:#fff;font-size:22px;font-weight:900;text-decoration:none;box-shadow:0 6px 0 #0f5c2a}
   #phone-splash img{width:200px;height:200px;border-radius:14px;background:#fff;padding:8px}
+  /* Overlap pass 2026-12-18: chips share the strip, points never
+     clip; lobby fits one screen with Start visible. */
+  #game-strip #opponents{flex:1 1 auto;min-width:0}
+  .opp{flex:1 1 0;min-width:0}
+  .opp-name{display:flex;gap:6px;align-items:baseline;min-width:0}
+  .opp-who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .opp-pts{flex:none;color:var(--gold)}
+  .opp-count{flex:none;color:var(--muted);font-size:12px}
+  #boneyard-line{flex:none}
+  .cross .end-cap{flex-direction:column;gap:0;line-height:1.1}
+  .lock-tag{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.85}
+  body.lobby #board,body.lobby #hint-line,body.lobby #score-line,
+  body.lobby #balance,body.lobby #my-hand{display:none!important}
+  body.lobby #game{flex:none}
+  body.lobby #room-invite .row{display:none}
+  body.lobby main{height:auto;min-height:100dvh}
+  #room-code{font-size:44px;margin:0}
+  #room-invite .note{margin:4px 0}
+  #lobby-controls button{min-height:64px;font-size:22px}
+  #start-party{font-weight:900}
+  @media (min-width:900px){.opp{flex:0 1 300px}}
+  @media (max-width:640px){
+    .opp-tiles{display:none}
+    .boneyard-btn .facedown{display:none}
+    .boneyard-btn{font-size:14px;padding:7px 10px}
+    .opp .avatar{display:none}
+    .opp-who{font-size:13px}
+    .opp-star{display:none}
+    .opp-pts{font-size:12.5px}
+    #mode-line{display:none}
+    #room-qr{width:170px!important;height:170px!important}
+    .balance-strip{white-space:normal;overflow:visible;text-overflow:clip;font-size:11px;line-height:1.3}
+    #leave-game{border:2px solid var(--card-edge);border-radius:999px;padding:4px 12px}
+  }
 </style>
 </head>
 <body>
