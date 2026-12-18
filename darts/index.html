@@ -48,10 +48,13 @@
   body.playing #throw-zone{flex:1 1 0;min-height:0}
   #throw-zone-label{text-align:center;color:var(--gold);font-weight:900;font-size:0.9375rem;letter-spacing:1px;pointer-events:none}
   #board{position:relative}
-  #dart-rack{position:absolute;left:2px;top:40px;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;z-index:5;background:rgba(0,0,0,.62);border:2px solid var(--gold);border-radius:18px;padding:6px 8px}
-  #dart-rack .rack-dart{font-size:4rem;line-height:.85;color:var(--gold);transform:rotate(45deg);text-shadow:2px 3px 0 rgba(0,0,0,.45);transition:opacity .25s,transform .25s}
-  #dart-rack .rack-dart.gone{opacity:.12;transform:rotate(45deg) translate(30px,-30px)}
-  @media (max-width:899px){#dart-rack{left:0;top:36px;padding:4px 6px}#dart-rack .rack-dart{font-size:3.5rem}}
+  #dart-rack{position:absolute;left:4px;top:38px;width:68px;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;z-index:6;background:rgba(0,0,0,.78);border:2px solid var(--gold);border-radius:18px;padding:6px 4px 5px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  #rack-count{color:var(--gold);font-size:.9375rem;font-weight:900;line-height:1.15;white-space:nowrap}
+  #flying-dart{position:absolute;left:0;top:0;z-index:7;pointer-events:none;opacity:0;color:var(--gold);font-size:clamp(44px,3.5rem,60px);line-height:1;text-shadow:2px 3px 0 rgba(0,0,0,.5);will-change:transform,left,top}
+  #flying-dart.on{opacity:1}
+  #dart-rack .rack-dart{display:block;font-size:4rem;line-height:.78;color:var(--gold);transform:rotate(45deg);text-shadow:2px 3px 0 rgba(0,0,0,.45);transition:opacity .25s,transform .25s}
+  #dart-rack .rack-dart.gone{opacity:.12;transform:rotate(45deg) scale(.8)}
+  @media (max-width:899px){#dart-rack{left:2px;top:34px;width:60px;padding:5px 2px 4px}#dart-rack .rack-dart{font-size:3.5rem}}
   #meter{position:relative;height:22px;border-radius:11px;background:#0b2418;overflow:hidden;margin:10px 0 4px}
   #meter-sweet{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.35)}
   #meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:#f2c14e}
@@ -84,9 +87,10 @@
   #pouch-label small{font-size:1rem;font-weight:700}
   #pouch-dart{font-size:4.5rem;line-height:1;margin-top:2px;color:var(--gold);pointer-events:none;transform:rotate(-45deg)}
   #pouch-release{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:var(--muted);font-weight:700;font-size:0.9375rem;pointer-events:none}
-  #assist-row{display:flex;align-items:center;gap:8px}
+  #assist-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   #assist-row .assist-label{color:var(--muted);font-weight:700;font-size:0.875rem}
-  #assist-row button{flex:1;min-height:44px;font-size:0.875rem;padding:4px 8px;border-radius:10px}
+  #assist-row button{flex:1 1 52px;min-height:44px;font-size:0.875rem;padding:4px 8px;border-radius:10px;overflow-wrap:anywhere}
+  #assist-row #sound-btn{flex:1 1 96px}
   body.playing .player{padding:6px}
   body.playing .player-remaining{font-size:1.5rem;line-height:1.05}
   body.playing .player-name{font-size:0.9375rem}
@@ -258,7 +262,8 @@
     <div id="scoreboard"><div id="players"></div></div>
     <div id="throw-zone">
     <div id="throw-zone-label">▼ PULL DOWN · RELEASE IN GREEN ▼</div>
-    <div id="dart-rack" aria-label="Darts remaining"><span class="rack-dart">➶</span><span class="rack-dart">➶</span><span class="rack-dart">➶</span></div>
+    <div id="dart-rack" aria-label="3 darts remaining"><span class="rack-dart">➶</span><span class="rack-dart">➶</span><span class="rack-dart">➶</span><span id="rack-count">3 left</span></div>
+    <div id="flying-dart" aria-hidden="true">➶</div>
     <div id="board-wrap"><canvas id="board" width="720" height="720" aria-label="Dartboard. Click to aim, drag down to throw, or pull the pouch below."></canvas></div>
     <div id="banner-slot">
       <div id="banner" hidden></div>
@@ -284,10 +289,11 @@
     </div>
     </div>
     <div id="assist-row">
-      <span class="assist-label">Aim assist</span>
+      <span class="assist-label">Aim Assist</span>
       <button type="button" data-assist="high" class="gold">High</button>
       <button type="button" data-assist="med" class="out">Med</button>
       <button type="button" data-assist="off" class="out">Off</button>
+      <button type="button" id="sound-btn" class="out" aria-pressed="true">🔊 Sound on</button>
     </div>
     <div class="row" style="margin-top:6px">
       <button id="next-leg" class="gold" type="button" hidden>Next leg</button>
@@ -376,13 +382,13 @@
   <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261218n"></script>
-<script src="credits.js?v=20261218n"></script>
-<script src="net.js?v=20261218n"></script>
-<script src="room.js?v=20261218n"></script>
-<script src="qr.js?v=20261218n"></script>
-<script src="balance-presence.js?v=20261218n"></script>
-<script src="app.js?v=20261218n"></script>
+<script src="logic.js?v=20261218o"></script>
+<script src="credits.js?v=20261218o"></script>
+<script src="net.js?v=20261218o"></script>
+<script src="room.js?v=20261218o"></script>
+<script src="qr.js?v=20261218o"></script>
+<script src="balance-presence.js?v=20261218o"></script>
+<script src="app.js?v=20261218o"></script>
 <script src="install.js"></script>
 </body>
 </html>

@@ -15,9 +15,11 @@
   var isEphemeral = isDemo || isCreditsDemo; // demos never touch saved state
   var isProd = /[?&]prod=1\b/.test(window.location.search) ||
     /(^|\.)cullenbond\.com$/.test(window.location.hostname); // production host: mock store hidden, no charging (no ?prod=1 needed)
-  // Matchmaking first: board stays hidden until a match is picked
-  // (bot / room / resumed save / demo / join link).
-  var matchChosen = isEphemeral || /[?&](?:room|join)=[A-Za-z]{4}/.test(window.location.search);
+  // Matchmaking first: board stays hidden until a match is picked.
+  // A ?join=CODE link lands in the visible room lobby (joined/waiting/
+  // full status) — board appears only when the host starts. Opening
+  // the board on join hid #room (body.playing) and joining looked dead.
+  var matchChosen = isEphemeral;
   function showMatch(scroll) {
     matchChosen = true;
     var g = el('game'); if (g) g.hidden = false;
@@ -193,6 +195,69 @@
   var guidedDone = false;
   try { guidedDone = !!window.localStorage.getItem('darts-guided-done'); } catch (e) {}
   if (isDemo) guidedDone = false; // screenshot shows the guided hint
+
+  // ---------- subtle synthesized sounds (no audio files) ----------
+  // WebAudio only, created/resumed inside a user gesture. Whoosh on
+  // release, soft thock on the board, duller thud on a miss. Bot
+  // throws reuse the unlocked context quietly; nothing plays before
+  // the player has touched the game, and the toggle persists.
+  var soundOn = true;
+  try { soundOn = window.localStorage.getItem('darts-sound') !== 'off'; } catch (e) {}
+  var audioCtx = null;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function noiseBuffer(ctx, seconds) {
+    var buf = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * seconds)), ctx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+  function playWhoosh() {
+    var ctx = audioCtx; if (!ctx || !soundOn) return;
+    try {
+      var t = ctx.currentTime;
+      var src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 0.3);
+      var filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 1.1;
+      filter.frequency.setValueAtTime(520, t);
+      filter.frequency.exponentialRampToValueAtTime(1900, t + 0.24);
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.1, t + 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      src.start(t); src.stop(t + 0.32);
+    } catch (e) {}
+  }
+  function playThock(hit) {
+    var ctx = audioCtx; if (!ctx || !soundOn) return;
+    try {
+      var t = ctx.currentTime;
+      var osc = ctx.createOscillator(); osc.type = 'triangle';
+      osc.frequency.setValueAtTime(hit ? 165 : 110, t);
+      osc.frequency.exponentialRampToValueAtTime(hit ? 72 : 52, t + 0.13);
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(hit ? 0.16 : 0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.18);
+      var src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 0.07);
+      var filter = ctx.createBiquadFilter(); filter.type = 'lowpass';
+      filter.frequency.value = hit ? 950 : 520;
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(hit ? 0.07 : 0.05, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      src.connect(filter); filter.connect(ng); ng.connect(ctx.destination);
+      src.start(t); src.stop(t + 0.09);
+    } catch (e) {}
+  }
   function currentSigma() { return L.slingSigma(pull ? pull.power : 0.55) * L.assistScale(assist); }
   // Shared logic wobble: display and release use the identical offset.
   function wobbleOffset(now) { return L.wobbleOffset(now, currentSigma()); }
@@ -328,7 +393,7 @@
       ctx.stroke();
       drawDartPx(pullX, pullY, 1.25, -90 + Math.max(-35, Math.min(35, pull.dx / 4)));
     }
-    if (flying) drawDartPx(flying.x, flying.y, flying.scale, -18);
+    if (flying) drawDartPx(flying.x, flying.y, flying.scale, flying.angle == null ? -18 : flying.angle);
     ctx.globalAlpha = 1;
     var pd = el('pouch-dart');
     if (pd) pd.style.transform = 'rotate(-45deg) translate(' + (pull ? Math.max(-60, Math.min(60, pull.cssDx || 0)) : 0) + 'px,' + (pull ? Math.min(150, Math.max(0, pull.cssDy || 0)) : 0) + 'px) scale(' + (pull ? 1 + pull.power * 0.5 : 1) + ')';
@@ -361,8 +426,7 @@
       pouchEl.className = live ? '' : 'idle';
       var pl = el('pouch-label');
       var dleft = 3 - state.turnDarts.length;
-      var icons = '➶'.repeat(Math.max(0, dleft)) + '·'.repeat(state.turnDarts.length);
-      if (pl) pl.innerHTML = live ? icons + ' Dart ' + (state.turnDarts.length + 1) + ' of 3 — ' + dleft + ' left<br>▼ PULL BACK ▼<br><small>release in green</small>'
+      if (pl) pl.innerHTML = live ? 'Dart ' + (state.turnDarts.length + 1) + ' of 3 — ' + dleft + ' left<br>▼ PULL BACK ▼<br><small>release in green</small>'
         : state.phase !== 'playing' ? 'Match over — rematch or Home'
         : 'Waiting…';
       var pd = el('pouch-dart');
@@ -388,22 +452,54 @@
     ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.restore();
   }
-  function flyTo(landX, landY, fromX, fromY, done) {
-    var toX = px(landX);
-    var toY = py(landY);
+  // Frame-by-frame flight: 10 stepped poses (~44ms each) from the
+  // hand/pouch below the board up to the landing spot — a DOM dart
+  // over the throw zone, so it is visible the whole way (canvas
+  // would clip it below the board). Subtle: small arc, slight tilt,
+  // shrinks a little. Reduced-motion = land immediately.
+  function flyTo(landX, landY, fromX, fromY, done, fromClient) {
+    playWhoosh();
+    var zone = el('throw-zone');
+    var dartEl = el('flying-dart');
+    var rect = canvas.getBoundingClientRect();
+    var zr = zone.getBoundingClientRect();
+    var to = {
+      x: rect.left - zr.left + px(landX) / SIZE * rect.width,
+      y: rect.top - zr.top + py(landY) / SIZE * rect.height,
+    };
+    var from;
+    if (fromClient && typeof fromClient.x === 'number') {
+      from = { x: fromClient.x - zr.left, y: fromClient.y - zr.top }; // the hand that released
+    } else {
+      var pd = el('pouch-dart');
+      var pr = pd ? pd.getBoundingClientRect() : null;
+      from = pr && pr.width
+        ? { x: pr.left + pr.width / 2 - zr.left, y: pr.top + pr.height / 2 - zr.top }
+        : { x: rect.left - zr.left + fromX / SIZE * rect.width, y: rect.top - zr.top + rect.height };
+    }
+    var reduced = false;
+    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    var FRAMES = reduced ? 1 : 10;
+    var DURATION = reduced ? 0 : 440;
     var startedAt = performance.now();
-    var DURATION = 680; // arched flight
+    flying = { x: fromX, y: fromY, scale: 1 }; // locks input while airborne
     function frame(now) {
-      var t = Math.min(1, (now - startedAt) / DURATION);
-      var e = 1 - Math.pow(1 - t, 2);
-      flying = {
-        x: fromX + (toX - fromX) * e,
-        y: fromY + (toY - fromY) * e - Math.sin(Math.PI * t) * 150, // arc up then down onto board
-        scale: 2.6 - 1.6 * e,
-      };
-      drawBoard();
+      var t = DURATION ? Math.min(1, (now - startedAt) / DURATION) : 1;
+      var q = t >= 1 ? 1 : Math.floor(t * FRAMES) / FRAMES; // stepped poses, not smooth glide
+      var e = 1 - Math.pow(1 - q, 2);
+      if (dartEl) {
+        dartEl.className = 'on';
+        dartEl.style.left = (from.x + (to.x - from.x) * e) + 'px';
+        dartEl.style.top = (from.y + (to.y - from.y) * e - Math.sin(Math.PI * q) * 28) + 'px';
+        dartEl.style.transform = 'translate(-50%,-50%) rotate(' + (-52 + 34 * e) + 'deg) scale(' + (1.15 - 0.35 * e) + ')';
+      }
       if (t < 1) window.requestAnimationFrame(frame);
-      else { flying = null; done(); }
+      else {
+        if (dartEl) dartEl.className = '';
+        flying = null;
+        playThock(L.scoreAt(landX, landY).score > 0);
+        done();
+      }
     }
     window.requestAnimationFrame(frame);
   }
@@ -491,7 +587,8 @@
     var rack = el('dart-rack');
     if (rack) { var rd = rack.querySelectorAll('.rack-dart');
       rd.forEach(function (d, i) { d.className = 'rack-dart' + (i < state.turnDarts.length ? ' gone' : ''); });
-      rack.setAttribute('aria-label', (3 - state.turnDarts.length) + ' darts remaining'); }
+      rack.setAttribute('aria-label', (3 - state.turnDarts.length) + ' darts remaining');
+      var rc = el('rack-count'); if (rc) rc.textContent = (3 - state.turnDarts.length) + ' left'; }
 
     el('players').innerHTML = state.players.map(function (p, i) {
       var legs = '';
@@ -544,12 +641,14 @@
           }).join('') + '</tr>';
         }).join('') +
         '<tr><td>Points</td>' + state.players.map(function (p) {
-          return '<td>' + (((state.points || {})[p.id]) || 0) + '</td>'; }).join('') + '</tr></table>' +
-        '<div id="rail-owes">' + state.players.map(function (p) {
+          return '<td>' + (((state.points || {})[p.id]) || 0) + '</td>'; }).join('') + '</tr></table>';
+      // Owes line ABOVE the table so it is visible without scrolling
+      // the mobile scoreboard.
+      table = '<div id="rail-owes">' + state.players.map(function (p) {
           var pts = ((state.points || {})[p.id]) || 0;
           var best = Math.max.apply(null, state.players.map(function (q) { return ((state.points || {})[q.id]) || 0; }));
           return esc(p.name) + (best > pts ? ' owes ' + (best - pts) : ' leads/tied');
-        }).join(' · ') + '</div>';
+        }).join(' · ') + '</div>' + table;
     }
     return names + tally + table;
   }
@@ -671,6 +770,7 @@
     drawBoard();
   }
   function startPull(x, y) {
+    ensureAudio();
     pullStart = { x: x, y: y, t: performance.now() };
     pull = { dx: 0, dy: 0, cssDy: 0, power: 0, samples: [{ y: y, t: pullStart.t }] };
     pullLoop();
@@ -839,12 +939,12 @@
       if (dart.score === 0) { // fall off board
         var fallStart = performance.now();
         (function fall(now) { var ft = Math.min(1, (now - fallStart) / 450);
-          flying = { x: px(dart.x), y: py(dart.y) + ft * ft * 260, scale: 1 }; drawBoard();
+          flying = { x: px(dart.x), y: py(dart.y) + ft * ft * 260, scale: 0.9, angle: -18 + ft * 60 }; drawBoard();
           if (ft < 1) window.requestAnimationFrame(fall); else { flying = null; finishThrow(); } })(fallStart);
         return;
       }
       finishThrow();
-    });
+    }, e && typeof e.clientX === 'number' ? { x: e.clientX, y: e.clientY } : null);
     function finishThrow() {
       if (role === 'guest') {
         // Coordinates only — the host recomputes the score and
@@ -997,11 +1097,12 @@
   }
   // Try each public broker in order, like the app. onFail fires only
   // when none connect — the room then honestly stays unstarted.
-  function connectRoom(onReady) {
-    var i = 0;
+  function connectRoom(onReady, startIndex, onFail) {
+    var i = startIndex || 0;
     function attempt() {
       if (i >= Net.BROKERS.length) {
         netReady = false;
+        if (onFail) { onFail(); return; }
         setRoomStatus('Could not connect to the sync server — check internet, leave the room and try again. Nothing was charged.');
         render();
         return;
@@ -1017,11 +1118,12 @@
         },
       });
       i += 1;
+      var brokerIndex = i - 1;
       net.connect().then(function () {
         if (role === null) { try { net.close(); } catch (e) {} return; }
         roomNet = net;
         netReady = true;
-        onReady(net);
+        onReady(net, brokerIndex);
       }, function () {
         try { net.close(); } catch (e) {}
         attempt();
@@ -1069,82 +1171,109 @@
     if (role !== null || isEphemeral) return;
     role = 'guest';
     myPlayerId = null;
-    myToken = Net.randomToken();
+    // Persistent per-room token: leave/rejoin (or reload + QR again)
+    // reclaims the same seat instead of duplicating/full-ing the room.
+    try {
+      myToken = window.localStorage.getItem('darts-token-' + code) || Net.randomToken();
+      window.localStorage.setItem('darts-token-' + code, myToken);
+    } catch (e) { myToken = Net.randomToken(); }
     lobby = null;
     roomStarted = false;
     prevGuestPhase = null;
     pendingThrow = false;
     state.roomCode = code;
     roomTopics = Net.topicsFor(code);
+    hideMatch(); // lobby first: room + status visible, board on start
+    el('room').hidden = false;
     setRoomStatus('Joining room ' + code + ' — waiting for the host…');
     render();
-    connectRoom(function (net) {
-      net.subscribe(roomTopics.public, function (msg) {
-        if (!msg) return;
-        if (msg.kind === 'lobby' && msg.lobby) {
-          lobby = msg.lobby;
-          if (myPlayerId) {
-            setRoomStatus('Joined room ' + code + ' — waiting for the host to start.');
-          }
-          render();
-        } else if (msg.kind === 'game' && msg.state) {
-          var next = R.fromWireState(msg.state, code);
-          if (!next) return;
-          var matchStarting = next.phase === 'playing' &&
-            (prevGuestPhase === null || prevGuestPhase === 'lobby' ||
-             prevGuestPhase === 'matchOver');
-          prevGuestPhase = next.phase;
-          roomStarted = true;
-          pendingThrow = false;
-          if (matchStarting && myPlayerId && !isProd && wallet.age === 'adult') {
-            // Charged once, when the host's synced match actually starts.
-            // Production / age-unknown / minor: free, never charged.
-            var r = Cr.chargeForGame(wallet, { synced: true });
-            if (r.ok) { wallet = r.wallet; lastAward = false; saveWallet(); }
-            else {
-              creditsNote = 'Match started — top up credits for the next one (mock store, $0 charged).';
+    // Host may be on a fallback broker (first broker blocked on their
+    // network). If no host answers here, rotate to the next broker
+    // instead of failing — host/guest must land on the same broker.
+    function attemptBroker(brokerIndex) {
+      if (role !== 'guest') return;
+      connectRoom(function (net) {
+        net.subscribe(roomTopics.public, function (msg) {
+          if (!msg) return;
+          if (msg.kind === 'lobby' && msg.lobby) {
+            lobby = msg.lobby;
+            if (myPlayerId) {
+              setRoomStatus('Joined room ' + code + ' — waiting for the host to start.');
             }
-          } else if (!myPlayerId) {
-            setRoomStatus('That match already started — you are watching. Join before the host starts to play.');
+            render();
+          } else if (msg.kind === 'game' && msg.state) {
+            var next = R.fromWireState(msg.state, code);
+            if (!next) return;
+            var matchStarting = next.phase === 'playing' &&
+              (prevGuestPhase === null || prevGuestPhase === 'lobby' ||
+               prevGuestPhase === 'matchOver');
+            prevGuestPhase = next.phase;
+            roomStarted = true;
+            pendingThrow = false;
+            if (matchStarting && myPlayerId && !isProd && wallet.age === 'adult') {
+              var r = Cr.chargeForGame(wallet, { synced: true });
+              if (r.ok) { wallet = r.wallet; lastAward = false; saveWallet(); }
+              else {
+                creditsNote = 'Match started — top up credits for the next one (mock store, $0 charged).';
+              }
+            } else if (!myPlayerId) {
+              setRoomStatus('That match already started — you are watching. Join before the host starts to play.');
+            }
+            showMatch(false); // host started: board appears
+            applyState(next);
           }
-          showMatch(false); // host started: board appears
-          applyState(next);
-        }
-      });
-      net.subscribe(roomTopics.hand(myToken), function (msg) {
-        if (!msg) return;
-        if (msg.kind === 'you') {
-          myPlayerId = msg.playerId;
-          window.clearInterval(joinTimer);
-          if (!roomStarted) {
-            setRoomStatus('Joined room ' + code + ' — waiting for the host to start.');
+        });
+        net.subscribe(roomTopics.hand(myToken), function (msg) {
+          if (!msg) return;
+          if (msg.kind === 'you') {
+            myPlayerId = msg.playerId;
+            window.clearInterval(joinTimer);
+            if (!roomStarted) {
+              setRoomStatus('Joined room ' + code + ' — waiting for the host to start.');
+            }
+            render();
+          } else if (msg.kind === 'full') {
+            window.clearInterval(joinTimer);
+            setRoomStatus('Room full or the match already started — ask the host for a new room, or leave and play local.');
+            render();
           }
-          render();
-        } else if (msg.kind === 'full') {
-          window.clearInterval(joinTimer);
-          setRoomStatus('Room full or the match already started — ask the host for a new room, or leave and play local.');
-          render();
-        }
-      });
-      var myName = (state.players[0] && state.players[0].name) || 'Guest';
-      var sendJoin = function () {
-        net.publish(roomTopics.join, { token: myToken, name: myName });
-      };
-      sendJoin();
-      var tries = 0;
-      window.clearInterval(joinTimer);
-      joinTimer = window.setInterval(function () {
-        tries += 1;
-        if (myPlayerId || role !== 'guest') { window.clearInterval(joinTimer); return; }
-        if (tries > 10) {
-          window.clearInterval(joinTimer);
-          setRoomStatus('No host answered for room ' + code + '. Check the code and that the host still has the room open, then leave and try again.');
-          render();
-          return;
-        }
+        });
+        var myName = (state.players[0] && state.players[0].name) || 'Guest';
+        var sendJoin = function () {
+          net.publish(roomTopics.join, { token: myToken, name: myName });
+        };
         sendJoin();
-      }, 3000);
-    });
+        var tries = 0;
+        window.clearInterval(joinTimer);
+        joinTimer = window.setInterval(function () {
+          tries += 1;
+          if (myPlayerId || role !== 'guest') { window.clearInterval(joinTimer); return; }
+          if (tries > 4) { // ~12s with no host on this broker
+            window.clearInterval(joinTimer);
+            if (brokerIndex + 1 < Net.BROKERS.length) {
+              setRoomStatus('No host yet — trying another sync server…');
+              render();
+              try { net.close(); } catch (e) {}
+              if (roomNet === net) { roomNet = null; netReady = false; }
+              attemptBroker(brokerIndex + 1);
+            } else {
+              setRoomStatus('No host answered for room ' + code + '. Check the code and that the host still has the room open, then leave and try again.');
+              render();
+            }
+            return;
+          }
+          sendJoin();
+        }, 3000);
+      }, brokerIndex, function () {
+        // This broker unreachable: try the next, else honest failure.
+        if (brokerIndex + 1 < Net.BROKERS.length) attemptBroker(brokerIndex + 1);
+        else {
+          setRoomStatus('Could not connect to the sync server — check internet, leave the room and try again. Nothing was charged.');
+          render();
+        }
+      });
+    }
+    attemptBroker(0);
   }
   function leaveRoom() {
     window.clearInterval(joinTimer);
@@ -1193,13 +1322,18 @@
     showRoomQr();
   }
   el('create-room').addEventListener('click', createRoom);
-  el('join-room').addEventListener('click', function () {
+  function submitJoinCode() {
     var code = L.normalizeRoomCode(el('join-code').value);
     if (!code) {
+      el('room').hidden = false;
       setRoomStatus('Enter the 4-letter code from the host phone.');
       return;
     }
     joinRoom(code);
+  }
+  el('join-room').addEventListener('click', submitJoinCode);
+  el('join-code').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitJoinCode(); }
   });
   el('leave-room').addEventListener('click', leaveRoom);
   el('add-bot-room').addEventListener('click', function () {
@@ -1340,11 +1474,24 @@
     drawBoard();
   });
   function syncAssist() {
-    el('assist-row').querySelectorAll('button').forEach(function (b) {
+    el('assist-row').querySelectorAll('button[data-assist]').forEach(function (b) {
       b.className = b.getAttribute('data-assist') === assist ? 'gold' : 'out';
     });
   }
   syncAssist();
+  function syncSound() {
+    var b = el('sound-btn'); if (!b) return;
+    b.textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off';
+    b.className = soundOn ? 'gold' : 'out';
+    b.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  }
+  el('sound-btn').addEventListener('click', function () {
+    soundOn = !soundOn;
+    try { window.localStorage.setItem('darts-sound', soundOn ? 'on' : 'off'); } catch (err) {}
+    if (soundOn) { ensureAudio(); playThock(true); }
+    syncSound();
+  });
+  syncSound();
   el('tutorial-ok').addEventListener('click', function () {
     el('tutorial').hidden = true;
     try { window.localStorage.setItem('darts-tutorial-seen', '1'); } catch (e) {}
