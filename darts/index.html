@@ -6,7 +6,7 @@
 <title>Darts — 301 · 501 · Cricket vs bots or the table</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Darts — 301 · 501 · Cricket">
-<meta name="description" content="Play 501/301 darts: pull back like a slingshot and release. Solo vs bots or pass-and-play, with a camera wall mode.">
+<meta name="description" content="Play 501/301 darts: pull back like a slingshot and release. Solo vs bots, pass-and-play, or Cricket.">
 <style>
   :root{--felt:#123524;--felt-dark:#0b2418;--card:#1a4630;--card-edge:#2a5f42;--ink:#f4f1e6;--muted:#b9c9bc;--gold:#f2c14e;--gold-ink:#3a2a05;--chip:#f4f1e6;--chip-ink:#1c1c1c;--danger:#e07a5f}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -37,7 +37,6 @@
   #throw-zone{border:3px solid var(--gold);border-radius:20px;background:rgba(242,193,78,.07);padding:4px 6px 6px;display:flex;flex-direction:column;gap:3px;touch-action:none}
   body.playing #throw-zone{flex:1 1 0;min-height:0}
   #throw-zone-label{text-align:center;color:var(--gold);font-weight:900;font-size:15px;letter-spacing:1px;pointer-events:none}
-  #wall-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:18px}
   #board{position:relative}
   #meter{position:relative;height:22px;border-radius:11px;background:#0b2418;overflow:hidden;margin:10px 0 4px}
   #meter-sweet{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.35)}
@@ -130,6 +129,35 @@
   .tutorial-card p{color:#eaffea;font-size:18px;line-height:1.45}
   #tutorial-ok{width:100%}
   @supports (height:1dvh){#board{width:min(calc(100vw - 32px),32dvh,420px)}}
+  #rail-names{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  #rail-names label{flex:1;min-width:90px;color:var(--muted);font-weight:700}
+  #rail-names input{min-height:40px;font-size:16px;padding:6px 8px}
+  #rail-tally,#rail-owes{text-align:center;color:var(--gold);font-weight:800;margin-top:8px;line-height:1.5}
+  #cricket-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:18px;text-align:center}
+  #cricket-table th,#cricket-table td{border:1px solid var(--card-edge);padding:6px 4px}
+  .player-wins{color:var(--gold);font-weight:700;font-size:14px}
+  @media (max-width:899px){
+    body.playing .player{flex:1 1 28%;padding:4px}
+    body.playing .player-remaining{font-size:26px}
+    body.playing .player-name{font-size:14px}
+    #rail-names input{min-height:34px;font-size:14px}
+    #cricket-table{font-size:13px;margin-top:4px}
+    #cricket-table th,#cricket-table td{padding:2px}
+    #rail-tally,#rail-owes{font-size:13px;margin-top:4px}
+    body.playing #scoreboard{max-height:21dvh;overflow:auto} body.playing #pouch{min-height:110px} #board{width:min(calc(100vw - 32px),27dvh,420px)} body.playing #pull-hint{display:none}
+  }
+  @media (min-width:900px){
+    body.playing main{max-width:1500px}
+    body.playing #game{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px}
+    body.playing #topbar{grid-column:1/-1}
+    body.playing #throw-zone{grid-column:1;grid-row:2}
+    body.playing #scoreboard{grid-column:2;grid-row:2;overflow:auto;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:18px;padding:14px}
+    body.playing #players{flex-direction:column}
+    body.playing .player-remaining{font-size:64px}
+    body.playing .player-name{font-size:24px}
+    body.playing #assist-row{grid-column:2;grid-row:3}
+    #board{width:min(52vh,560px)}
+  }
   details section{margin-top:12px}
   summary{cursor:pointer;font-weight:800;font-size:18px;padding:12px 4px;color:var(--muted);overflow-wrap:anywhere}
   #room-qr{display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px}
@@ -166,9 +194,9 @@
   <div id="tutorial" hidden>
     <div class="tutorial-card">
       <h2>🏹 How to throw</h2>
-      <p>1. Tap the board where you want to hit. Aim stays there.</p>
+      <p>1. Move your mouse / tap the board where you want to hit — any part of the board.</p>
       <p>2. Press anywhere in the YELLOW area around the board, PULL DOWN like a slingshot, and let go. Release throws it.</p>
-      <p>📷 Wall mode puts the board on your camera. 👥 Create a room and a friend scans the QR to join.</p>
+      <p>👥 Create a room and a friend scans the QR to join.</p>
       <button id="tutorial-ok" class="gold" type="button">Got it — play</button>
     </div>
   </div>
@@ -177,17 +205,20 @@
 
 
   <section id="matchmaking">
-    <h2>Pick a match</h2>
-    <button id="mm-bot" class="gold" type="button">▶ Play vs Bot · 501</button>
+    <h2>Pick a game</h2>
+    <button id="mm-bot" class="gold" type="button">▶ 501 vs Bot</button>
+    <button id="mm-301" type="button">301 vs Bot</button>
+    <button id="mm-cricket2" type="button">🏏 Cricket · 2 players here</button>
+    <button id="mm-cricket3" type="button">🏏 3-player Cricket — pass &amp; play here</button>
     <button id="mm-create" type="button">👥 Create room — friend joins by QR</button>
+    <button id="mm-cricket-room" type="button">🏏 Cricket room — friends join by QR</button>
     <button id="mm-join" class="ghost" type="button">Join a room with a code</button>
-    <p class="note">Free to play — credits optional. Board appears after you pick. 301 / Cricket / pass-and-play are in setup below; store is at the bottom.</p>
+    <p class="note">Free to play. Pick a game above — names and players are editable on the scoreboard.</p>
   </section>
 
   <section id="game" hidden>
     <div id="topbar">
       <span class="mode" id="mode-line">501 · double out · first to 2 legs</span>
-      <button id="wall-btn" class="ghost" type="button" title="Wall mode (camera)" aria-label="Wall mode (camera)">📷</button>
       <button id="wallet-btn" class="ghost" type="button" title="Credits store" aria-label="Credits store">🪙</button>
       <button id="help-btn" class="ghost" type="button" title="How to throw" aria-label="How to throw">?</button>
       <button id="home-btn" class="ghost" type="button">Home</button>
@@ -195,11 +226,10 @@
     <div id="scoreboard"><div id="players"></div></div>
     <div id="throw-zone">
     <div id="throw-zone-label">▼ YELLOW AREA = THROW · PULL BACK ANYWHERE IN HERE ▼</div>
-    <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Click to aim, drag down to throw, or pull the pouch below."></canvas></div>
+    <div id="board-wrap"><canvas id="board" width="720" height="720" aria-label="Dartboard. Click to aim, drag down to throw, or pull the pouch below."></canvas></div>
     <div id="banner-slot">
       <div id="banner" hidden></div>
-      <p id="pull-hint" hidden>① Tap board to aim ② PULL BACK anywhere in yellow area ③ Let go to throw</p>
-      <p class="note" id="wall-note" hidden>Board overlaid on your camera view — point it at a wall. It isn't anchored to the wall yet.</p>
+      <p id="pull-hint" hidden>① Move mouse / tap to aim anywhere ② PULL BACK in yellow area ③ Let go to throw</p>
     </div>
     <div id="winner-panel" hidden>
       <p id="winner-line">🏆 Winner plays free!</p>
@@ -210,7 +240,7 @@
     </div>
     <div id="balance" hidden></div>
     <div id="meter"><div id="meter-sweet"></div><div id="meter-fill"></div></div>
-    <p id="aim-line">Aiming T20 · tap board to move · pull DOWN, release.</p>
+    <p id="aim-line">Aiming T20 · move mouse / tap to aim · pull DOWN anywhere yellow, release.</p>
     <p id="turn-line"></p>
     <p id="checkout-line"></p>
     <div id="turn-darts"></div>
@@ -313,12 +343,12 @@
   <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261218e"></script>
-<script src="credits.js?v=20261218e"></script>
-<script src="net.js?v=20261218e"></script>
-<script src="room.js?v=20261218e"></script>
-<script src="qr.js?v=20261218e"></script>
-<script src="balance-presence.js?v=20261218e"></script>
-<script src="app.js?v=20261218e"></script>
+<script src="logic.js?v=20261218f"></script>
+<script src="credits.js?v=20261218f"></script>
+<script src="net.js?v=20261218f"></script>
+<script src="room.js?v=20261218f"></script>
+<script src="qr.js?v=20261218f"></script>
+<script src="balance-presence.js?v=20261218f"></script>
+<script src="app.js?v=20261218f"></script>
 </body>
 </html>

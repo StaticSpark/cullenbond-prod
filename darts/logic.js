@@ -48,7 +48,7 @@
   // 0.06 was elite-pro: sim avg turn 87, T20 on 27% of darts, 100+ on
   // 48% of turns. 0.095 + occasional T19 cover (below): avg turn ~61,
   // T20 ~11%, 100+ ~11%, 180 ~0.1% — a decent pub player, beatable.
-  const BOT_SPREAD = 0.13; // human pub bot: misses plenty, avg turn ~45
+  const BOT_SPREAD = 0.11; // human pub bot: misses plenty, avg turn ~45
   const BOT_COVER_T19 = 0.35; // scoring darts aimed at T19 instead of T20
 
   // ---- geometry -------------------------------------------------------
@@ -522,7 +522,7 @@
   // center), so a 72-125px sweet zone was physically unreachable
   // with a mouse — normal 30-50px pulls always read "weak". At 110
   // the sweet zone is a 50-86px pull and drop ends at ~39px.
-  const SLING = { minPower: 0.06, sweetLow: 0.4, sweetHigh: 0.85, maxDragPx: 70 }; // short swipe: sweet 28-60px
+  const SLING = { minPower: 0.12, sweetLow: 0.3, sweetHigh: 0.85, maxDragPx: 60 }; // easy: sweet 18-51px, short trackpad pull works
 
   function pullPower(dragDownPx, maxDragPx) {
     const max = Number.isFinite(maxDragPx) && maxDragPx > 0 ? maxDragPx : SLING.maxDragPx;
@@ -542,7 +542,7 @@
 
   function slingDrop(power) {
     const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
-    if (p < 0.4) return (0.4 - p) * 5; // weak: falls hard (14px pull T20->3, ~5px->miss)
+    if (p < 0.3) return (0.3 - p) * 1.6; // weak: drops a bit, not to the 3 (12px pull still hits 20)
     if (p > 0.9) return -(p - 0.9) * 0.5; // overpowered: sails high
     return 0;
   }
