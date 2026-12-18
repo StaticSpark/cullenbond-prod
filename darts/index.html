@@ -38,10 +38,48 @@
   #meter{position:relative;height:22px;border-radius:11px;background:#0b2418;overflow:hidden;margin:10px 0 4px}
   #meter-sweet{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.35)}
   #meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:#f2c14e}
-  #wall-btn{width:100%;margin-top:10px}
-  #board{width:min(92vw,560px);height:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  #board{width:min(calc(100vw - 32px),62vh,560px,max(160px,calc(100vh - 460px)));height:auto;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;display:block;margin:0 auto} /* P0 budget: min(width-16,62vh,560) */
+  #game{padding:6px 8px}
+  /* P0 game-first: while playing, one fixed screen — score top, board,
+     banner slot below board (never over the 20), meter, pouch. Store,
+     setup, room and credits live behind Home, below the fold. */
+  body.playing{overflow:hidden}
+  body.playing.over{overflow:auto}
+  body.playing.over main{height:auto;min-height:100vh;min-height:100dvh}
+  body.playing.over #game{overflow:visible}
+  body.playing main{max-width:640px;height:100vh;height:100dvh;padding:4px 8px;display:flex;flex-direction:column}
+  body.playing h1,body.playing #tagline,body.playing #matchmaking,body.playing #room,
+  body.playing #credits,body.playing details,body.playing footer{display:none!important}
+  body.playing #game{flex:1;display:flex;flex-direction:column;gap:3px;margin:0;overflow:hidden}
+  body.playing #game>*{flex:none}
+  #topbar{display:flex;align-items:center;gap:6px;min-height:44px}
+  #topbar .mode{flex:1;font-weight:800;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden}
+  #topbar button{min-height:44px;min-width:40px;padding:6px 8px;font-size:16px;border-radius:12px}
+  #banner-slot{min-height:38px;display:flex;align-items:center;justify-content:center}
+  #banner-slot #banner{margin:0;width:100%}
+  #pull-hint{margin:0;width:100%;background:#1d7a3a;color:#eaffea;border-radius:12px;padding:6px 8px;font-size:14px}
+  #pouch{height:76px;border:2px solid var(--gold);border-radius:18px;background:rgba(242,193,78,.08);
+    display:flex;flex-direction:column;align-items:center;padding-top:8px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden;position:relative}
+  #pouch:active{cursor:grabbing}
+  #pouch.idle{border-color:var(--card-edge);background:transparent}
+  #pouch-label{color:var(--gold);font-weight:800;font-size:16px;text-align:center;pointer-events:none}
+  #pouch-dart{font-size:40px;line-height:1;margin-top:-2px;color:var(--gold);pointer-events:none;transform:rotate(-90deg)}
+  #assist-row{display:flex;align-items:center;gap:8px}
+  #assist-row .assist-label{color:var(--muted);font-weight:700;font-size:14px}
+  #assist-row button{flex:1;min-height:32px;font-size:14px;padding:4px 8px;border-radius:10px}
+  body.playing .player{padding:6px}
+  body.playing .player-remaining{font-size:30px;line-height:1.05}
+  body.playing .player-name{font-size:15px}
+  body.playing .player-legs{font-size:14px;min-height:17px}
+  body.playing #turn-line{font-size:19px;margin:0}
+  body.playing #checkout-line{font-size:15px;min-height:18px;margin:0}
+  body.playing #turn-darts{margin:2px 0}
+  body.playing .dart-chip{min-width:56px;padding:4px 8px;font-size:17px}
+  body.playing #meter{margin:4px 0 2px}
+  body.playing #aim-line{margin:2px 0;font-size:15px}
+  #matchmaking button{width:100%;margin-top:10px;min-height:64px;font-size:21px}
   #board:active{cursor:grabbing}
-  #banner{text-align:center;font-size:24px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:14px;margin:12px 0}
+  #banner{text-align:center;font-size:22px;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:8px 12px;margin:12px 0}
   #banner.bust{background:var(--danger);color:#2a0f08}
   #turn-line{text-align:center;font-size:26px;font-weight:800;margin:6px 0 2px}
   #checkout-line{text-align:center;color:var(--gold);font-size:19px;font-weight:700;min-height:24px;margin:2px 0}
@@ -84,6 +122,7 @@
   .tutorial-card h2{color:#fff;font-size:26px;text-transform:none;letter-spacing:0;text-align:center}
   .tutorial-card p{color:#eaffea;font-size:18px;line-height:1.45}
   #tutorial-ok{width:100%}
+  @supports (height:1dvh){#board{width:min(calc(100vw - 32px),62dvh,560px,max(160px,calc(100dvh - 460px)))}}
   details section{margin-top:12px}
   summary{cursor:pointer;font-weight:800;font-size:18px;padding:12px 4px;color:var(--muted);overflow-wrap:anywhere}
   #room-qr{display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px}
@@ -107,7 +146,7 @@
   #spin-wheel{width:100%}
   #wheel-result{font-size:20px;font-weight:800;color:#4ade80;min-height:26px;margin:10px 0 0}
   #age-gate{margin:0 0 14px}
-  #pull-hint{text-align:center;font-size:22px;font-weight:800;color:var(--gold);margin:2px 0 10px;line-height:1.35}
+  #pull-hint{text-align:center;font-weight:800;line-height:1.3}
   #age-gate[hidden]{display:none}
   .age-card{background:#173d24;border:2px solid var(--card-edge);border-radius:22px;padding:18px;max-width:100%;width:100%}
   .age-card h2{color:#fff;font-size:28px;text-transform:none;letter-spacing:0;text-align:center}
@@ -120,9 +159,9 @@
   <div id="tutorial" hidden>
     <div class="tutorial-card">
       <h2>🏹 How to throw</h2>
-      <p>1. Touch the board where you want to hit.</p>
-      <p>2. Pull DOWN like a slingshot — green zone on the meter is the sweet spot. Weak drops low, too hard wobbles wild.</p>
-      <p>3. Release. The dart flies and sticks. Score counts itself.</p>
+      <p>1. Touch the board to aim — the crosshair floats above your finger.</p>
+      <p>2. Grab the pouch under the board and pull DOWN like a slingshot into the green zone — or flick UP fast. Weak drops low, too hard wobbles wild.</p>
+      <p>3. Release. The dart flies and sticks. The wobble circle is your spread — small + green is the throw.</p>
       <p>📷 Wall mode puts the board on your camera. 👥 Create a room and a friend scans the QR to join.</p>
       <button id="tutorial-ok" class="gold" type="button">Got it — play</button>
     </div>
@@ -131,10 +170,29 @@
   <p id="tagline">501 · double out · first to 2 legs</p>
 
 
-  <section id="game">
-    <p id="pull-hint">🏹 Pull DOWN on the board like a slingshot — release to throw</p>
-    <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Touch to aim, pull back, release to throw."></canvas></div>
-    <div id="banner" hidden></div>
+  <section id="matchmaking">
+    <h2>Pick a match</h2>
+    <button id="mm-bot" class="gold" type="button">▶ Play vs Bot · 501</button>
+    <button id="mm-create" type="button">👥 Create room — friend joins by QR</button>
+    <button id="mm-join" class="ghost" type="button">Join a room with a code</button>
+    <p class="note">Free to play — credits optional. Board appears after you pick. 301 / Cricket / pass-and-play are in setup below; store is at the bottom.</p>
+  </section>
+
+  <section id="game" hidden>
+    <div id="topbar">
+      <span class="mode" id="mode-line">501 · double out · first to 2 legs</span>
+      <button id="wall-btn" class="ghost" type="button" title="Wall mode (camera)" aria-label="Wall mode (camera)">📷</button>
+      <button id="wallet-btn" class="ghost" type="button" title="Credits store" aria-label="Credits store">🪙</button>
+      <button id="help-btn" class="ghost" type="button" title="How to throw" aria-label="How to throw">?</button>
+      <button id="home-btn" class="ghost" type="button">Home</button>
+    </div>
+    <div id="scoreboard"><div id="players"></div></div>
+    <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Touch to aim, then pull the pouch below or flick up to throw."></canvas></div>
+    <div id="banner-slot">
+      <div id="banner" hidden></div>
+      <p id="pull-hint" hidden>① Aim on board ② Pull pouch DOWN (green) or flick UP ③ Release</p>
+      <p class="note" id="wall-note" hidden>Board overlaid on your camera view — point it at a wall. It isn't anchored to the wall yet.</p>
+    </div>
     <div id="winner-panel" hidden>
       <p id="winner-line">🏆 Winner plays free!</p>
       <div id="wheel"></div>
@@ -143,45 +201,25 @@
       <p class="note">Wheel odds: 0 credits · 12.5% — 5 credits · 37.5% — 10 credits · 25% — 25 credits · 12.5% — 40 credits · 12.5%. Spins are earned by winning, never sold. Credits only, no cash value.</p>
     </div>
     <div id="balance" hidden></div>
+    <div id="meter"><div id="meter-sweet"></div><div id="meter-fill"></div></div>
+    <p id="aim-line">Touch board to aim · pull pouch DOWN or flick UP to throw.</p>
     <p id="turn-line"></p>
     <p id="checkout-line"></p>
     <div id="turn-darts"></div>
-    <div id="meter"><div id="meter-sweet"></div><div id="meter-fill"></div></div>
-    <p id="aim-line">Pull DOWN on the board, release to throw.</p>
-    <button id="wall-btn" class="ghost" type="button">📷 Wall mode (camera)</button>
-    <p class="note" id="wall-note" hidden>Board overlaid on your camera view — point it at a wall. It isn't anchored to the wall yet.</p>
-    <div class="row" style="margin-top:12px">
+    <div id="pouch" role="button" aria-label="Throw pouch. Pull down like a slingshot, or flick up, then release.">
+      <span id="pouch-label">▼ pull pouch down ▼ &nbsp;or flick up ▲</span>
+      <span id="pouch-dart">➶</span>
+    </div>
+    <div id="assist-row">
+      <span class="assist-label">Aim assist</span>
+      <button type="button" data-assist="high" class="gold">High</button>
+      <button type="button" data-assist="med" class="out">Med</button>
+      <button type="button" data-assist="off" class="out">Off</button>
+    </div>
+    <div class="row" style="margin-top:6px">
       <button id="next-leg" class="gold" type="button" hidden>Next leg</button>
       <button id="rematch" class="gold" type="button" hidden>Rematch</button>
     </div>
-  </section>
-
-  <section id="scoreboard">
-    <div id="players"></div>
-  </section>
-
-  <section id="credits">
-    <h2>🪙 Credits (optional)</h2>
-  <div id="age-gate" hidden>
-    <div class="age-card">
-      <h2>🎯 Darts credits</h2>
-      <p>Join free: <b>200 credits</b>. A match costs <b>25 credits</b>.
-      Winner plays the next game free and spins the wheel.</p>
-      <p>Credits have no cash value and there is <b>no cashout</b> — ever.
-      You must be 18 or older to buy or earn credits.</p>
-      <button id="age-adult" class="gold" type="button">I'm 18 or older — get 200 free</button>
-      <button id="age-minor" class="ghost" type="button">Under 18 — play free</button>
-      <p style="font-size:14px">By continuing you agree to the credits terms below.</p>
-    </div>
-  </div>
-    <p id="credits-balance"></p>
-    <p id="credits-note"></p>
-    <details id="store-details"><summary>Buy credits — mock store</summary>
-    <div class="pack-grid" id="store-packs" style="margin-top:10px"></div>
-    <p id="mock-note">MOCK STORE — no real money is charged. Real purchases launch through the App Store / Google Play.</p></details>
-    <div class="row" style="margin-top:10px"><button id="age-redeclare" class="ghost" type="button" hidden>Actually, I'm 18 or older</button></div>
-    <details><summary>Recent activity</summary><div id="credits-ledger"></div></details>
-    <details><summary>Credits terms — 18+, no cash value, no cashout</summary><div id="credits-terms"></div></details>
   </section>
 
   <details><summary>Players &amp; match setup</summary>
@@ -228,6 +266,30 @@
     <p id="room-status">Create a room and a friend scans the QR to join in their browser — no app, no install — scores sync live on every phone, web or app. A room match costs 25 credits, same as local; the host phone must stay in the room.</p>
   </section>
 
+  <section id="credits">
+    <h2>🪙 Credits (optional)</h2>
+  <div id="age-gate" hidden>
+    <div class="age-card">
+      <h2>🎯 Darts credits</h2>
+      <p>Join free: <b>200 credits</b>. A match costs <b>25 credits</b>.
+      Winner plays the next game free and spins the wheel.</p>
+      <p>Credits have no cash value and there is <b>no cashout</b> — ever.
+      You must be 18 or older to buy or earn credits.</p>
+      <button id="age-adult" class="gold" type="button">I'm 18 or older — get 200 free</button>
+      <button id="age-minor" class="ghost" type="button">Under 18 — play free</button>
+      <p style="font-size:14px">By continuing you agree to the credits terms below.</p>
+    </div>
+  </div>
+    <p id="credits-balance"></p>
+    <p id="credits-note"></p>
+    <details id="store-details"><summary>Buy credits — mock store</summary>
+    <div class="pack-grid" id="store-packs" style="margin-top:10px"></div>
+    <p id="mock-note">MOCK STORE — no real money is charged. Real purchases launch through the App Store / Google Play.</p></details>
+    <div class="row" style="margin-top:10px"><button id="age-redeclare" class="ghost" type="button" hidden>Actually, I'm 18 or older</button></div>
+    <details><summary>Recent activity</summary><div id="credits-ledger"></div></details>
+    <details><summary>Credits terms — 18+, no cash value, no cashout</summary><div id="credits-terms"></div></details>
+  </section>
+
   <details><summary>Get the phone app</summary>
   <section id="get-app">
     <h2>Get the app</h2>
@@ -241,12 +303,12 @@
   <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js"></script>
-<script src="credits.js"></script>
-<script src="net.js"></script>
-<script src="room.js"></script>
-<script src="qr.js"></script>
-<script src="balance-presence.js"></script>
-<script src="app.js"></script>
+<script src="logic.js?v=20261217b"></script>
+<script src="credits.js?v=20261217b"></script>
+<script src="net.js?v=20261217b"></script>
+<script src="room.js?v=20261217b"></script>
+<script src="qr.js?v=20261217b"></script>
+<script src="balance-presence.js?v=20261217b"></script>
+<script src="app.js?v=20261217b"></script>
 </body>
 </html>

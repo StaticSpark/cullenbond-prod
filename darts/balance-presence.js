@@ -32,25 +32,28 @@
   window.startPresence = function (mount, game, getInfo, onJoin, netLib) {
     if (!mount || !netLib) return;
     var id = netLib.randomToken().slice(0,12), people = {}, blocked = {}, visible = false, topic = 'cullen-games-v1/presence/'+game;
-    var net = netLib.createNet({onStatus:function(){}});
+    var net = null; // lazy: no broker connection until opt-in tap
+    function ensureNet(){
+      if (net) return;
+      net = netLib.createNet({onStatus:function(){}});
+      net.subscribe(topic, function(msg){
+        if (!msg || !msg.id || msg.id===id) return;
+        people[msg.id]=Object.assign({},msg,{seen:Date.now()}); draw();
+      });
+    }
     function draw(){
       var now=Date.now(), list=Object.values(people).filter(function(p){return now-p.seen<14000 && !blocked[p.id];});
       mount.innerHTML = '<h2>Playing now (worldwide)</h2>' +
-        '<p class="note">Not nearby — no location is used. '+(visible?'Your display name'+(game==='darts'?' and room code are':' is')+' shared publicly while this is on.':'Nothing about you is shared until you tap Show me.')+'</p>' +
+        '<p class="note">Not nearby — no location is used. '+(visible?'Your display name is shared publicly while this is on. Room codes are never shared.':'Nothing about you is shared — and no connection is made — until you tap Show me.')+'</p>' +
         '<button type="button" data-visible="1">'+(visible?'Hide me / stop sharing':'Show me as playing')+'</button>' +
         (list.length ? list.map(function(p){
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0"><span>\u25cf '+esc(p.name)+' \u00b7 '+esc(p.status||'in lobby')+(p.room?' \u00b7 room '+esc(p.room):'')+'</span>' +
-          '<span>'+(p.room?'<button type="button" data-join="'+esc(p.room)+'">Join</button> ':'')+'<button type="button" data-block="'+esc(p.id)+'">Block</button></span></div>';
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0"><span>\u25cf '+esc(p.name)+' \u00b7 '+esc(p.status||'in lobby')+'</span>' +
+          '<span><button type="button" data-block="'+esc(p.id)+'">Block</button></span></div>'; // room codes are never shared/shown
       }).join('') : '<p class="note">Nobody else is showing right now.</p>');
-      mount.querySelectorAll('[data-visible]').forEach(function(b){b.onclick=function(){visible=!visible; if(visible) beat(); draw();};});
-      mount.querySelectorAll('[data-join]').forEach(function(b){b.onclick=function(){onJoin(b.dataset.join);};});
+      mount.querySelectorAll('[data-visible]').forEach(function(b){b.onclick=function(){visible=!visible; if(visible){ensureNet(); beat();} draw();};});
       mount.querySelectorAll('[data-block]').forEach(function(b){b.onclick=function(){blocked[b.dataset.block]=true; draw();};});
     }
-    net.subscribe(topic, function(msg){
-      if (!msg || !msg.id || msg.id===id) return;
-      people[msg.id]=Object.assign({},msg,{seen:Date.now()}); draw();
-    });
-    function beat(){ if(!visible) return; var i=getInfo()||{}; net.publish(topic,{id:id,game:game,name:i.name||'Player',room:i.room||null,status:i.status||'in lobby',ts:Date.now()}); }
+    function beat(){ if(!visible) return; if(!net) return; var i=getInfo()||{}; net.publish(topic,{id:id,game:game,name:i.name||'Player',status:i.status||'in lobby',ts:Date.now()}); }
     setInterval(function(){beat(); draw();},5000); draw();
   };
 })();

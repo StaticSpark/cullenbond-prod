@@ -37,7 +37,7 @@
   var mode = null, gs = null, pub = null, myHand = [], myId = null;
   var net = null, topics = null, myToken = null, roomCode = null;
   var tokenToPlayer = {}, lobbyPlayers = [], selected = null, botCount = 1, setSize = 6;
-  var botTimer = null, joinRetries = [];
+  var botTimer = null, joinRetries = [], seenActionIds = {}, actionSeq = 0;
   var stakePerRound = 5; // mock $/round, locked when the match starts
   var MATCH_TARGET = 150;
 
@@ -89,6 +89,7 @@
       openingLeaderId: s.openingLeaderId || null,
       openingReason: s.openingReason || null,
       openingDouble: s.openingDouble != null ? s.openingDouble : null,
+      openingAnyTile: !!s.openingAnyTile,
       lastScore: s.lastScore || null, lastPlay: s.lastPlay || null,
       paused: !!s.paused, pauseRequestedBy: s.pauseRequestedBy || null,
       drawTarget: s.drawTarget || (players.length === 2 ? 9 : players.length === 3 ? 7 : 5),
@@ -122,12 +123,22 @@
     var out = {};
     if (!v || v.turnId !== myId) return out;
     if (v.phase !== 'playing' && v.phase !== 'opening') return out;
+    // Deadlock-guard lead as guest: host's public openingAnyTile says
+    // any tile may lead (a boneyard count alone cannot prove it).
+    if (v.phase === 'opening' && v.openingAnyTile) {
+      myHand.forEach(function (t, i) { out[i] = ['center']; });
+      return out;
+    }
     if (G && G.legalMoves) {
       var hands = {}; hands[myId] = myHand;
+      // Host/solo know the boneyard faces, so the guard (yard cannot
+      // supply a double) evaluates exactly; guests pass count only.
+      var yard = (mode !== 'guest' && gs && Array.isArray(gs.boneyard))
+        ? gs.boneyard : { length: v.boneyard || 0 };
       G.legalMoves({ players: v.players, hands: hands, board: v.board,
         branch: v.branch, branchDown: v.branchDown, centerValue: v.centerValue,
         centerIndex: v.centerIndex, openingReason: v.openingReason,
-        openingDouble: v.openingDouble, boneyard: { length: v.boneyard || 0 },
+        openingDouble: v.openingDouble, boneyard: yard,
         turn: v.turnId,
         phase: v.phase }, myId).forEach(function (m) { out[m.tileIndex] = m.ends; });
       return out;
@@ -181,21 +192,32 @@
     if (!G || !G.crossLayout || !v.board.length) {
       return '<span id="board-empty">Board is empty</span>';
     }
-    var layout = G.crossLayout(v);
-    var b = layout.bounds;
     // Size from the measured board box (flex remainder), no unit floor
     // that clips arms in landscape: shrink to fit, caps included.
+    // boardHtml runs last in renderGame, after hand/chrome heights are
+    // final, so this measurement is the real flex remainder — measuring
+    // earlier sized tiles for a taller board and clipped them.
     var boardEl = el('board');
-    var boardW = (boardEl && boardEl.clientWidth > 40 ? boardEl.clientWidth - 16
-      : Math.min(window.innerWidth, 1180) - 56);
-    var boardH = (boardEl && boardEl.clientHeight > 40 ? boardEl.clientHeight - 16
+    var padX = 16, padY = 16;
+    if (boardEl && window.getComputedStyle) {
+      var cs = window.getComputedStyle(boardEl);
+      padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    }
+    var boardW = (boardEl && boardEl.clientWidth > 40 ? boardEl.clientWidth - padX
+      : Math.min(window.innerWidth, 1560) - 56);
+    var boardH = (boardEl && boardEl.clientHeight > 40 ? boardEl.clientHeight - padY
       : window.innerHeight * 0.36);
-    var unit = Math.max(7, Math.min(54,
-      boardW / (b.maxX - b.minX + 2.4), boardH / (b.maxY - b.minY + 1.9)));
-    var W = (b.maxX - b.minX + 2.4) * unit;
-    var H = (b.maxY - b.minY + 1.9) * unit;
-    function px(x) { return (x - b.minX + 1.2) * unit; }
-    function py(y) { return (y - b.minY + 0.95) * unit; }
+    var layout = G.crossLayout(v, { aspect: boardW / Math.max(boardH, 1) });
+    var b = layout.bounds;
+    var unitCap = boardW >= 1400 ? 84 : boardW >= 900 ? 68 : 54;
+    // Margins fit a full ghost tile past each arm tip (2 units long).
+    var unit = Math.max(7, Math.min(unitCap,
+      boardW / (b.maxX - b.minX + 3.6), boardH / (b.maxY - b.minY + 3.6)));
+    var W = (b.maxX - b.minX + 3.6) * unit;
+    var H = (b.maxY - b.minY + 3.6) * unit;
+    function px(x) { return (x - b.minX + 1.8) * unit; }
+    function py(y) { return (y - b.minY + 1.8) * unit; }
     var tiles = layout.placements.map(function (p) {
       var w = (p.dir === 'h' ? 2 : 1) * unit;
       var h = (p.dir === 'h' ? 1 : 2) * unit;
@@ -211,19 +233,28 @@
       layout.placements.forEach(function (p) { if (p.end === end) anchor = p; });
       if (!anchor) anchor = layout.placements.filter(function (p) { return p.spinner; })[0];
       if (!anchor) return '';
-      var dx = end === 'left' ? -1 : end === 'right' ? 1 : 0;
-      var dy = end === 'center' ? -1 : end === 'down' ? 1 : 0;
-      var reach = (dx ? (anchor.dir === 'h' ? 1 : 0.5) : (anchor.dir === 'h' ? 0.5 : 1)) + 0.8;
-      var capW = Math.max(34, Math.min(58, unit * 2.1));
-      var x = Math.max(capW / 2, Math.min(W - capW / 2, px(anchor.x + dx * reach)));
-      var y = Math.max(16, Math.min(H - 16, py(anchor.y + dy * reach)));
-      var capStyle = 'left:' + x + 'px;top:' + y + 'px;min-width:' + capW +
-        'px;min-height:' + Math.max(28, Math.min(42, unit * 1.5)) +
-        'px;font-size:' + Math.max(12, Math.min(19, unit * 0.68)) + 'px';
+      // Arms bend: the cap sits past the tip along the arm's final
+      // heading, not its starting direction.
+      var head = anchor.heading || end;
+      var dx = head === 'left' ? -1 : head === 'right' ? 1 : 0;
+      var dy = head === 'up' ? -1 : head === 'down' ? 1 : 0;
+      // Ghost tile: board-tile size, long axis along the heading,
+      // touching the arm tip so the end reads as the next tile slot.
+      var tip = dx ? (anchor.dir === 'h' ? 1 : 0.5) : (anchor.dir === 'h' ? 0.5 : 1);
+      var reach = tip + 0.82; // ghost overlaps tip edge, still reads as next slot
+      var capW = (dx ? 2 : 1) * unit;
+      var capH = (dx ? 1 : 2) * unit;
+      var x = px(anchor.x + dx * reach);
+      var y = py(anchor.y + dy * reach);
+      var capStyle = 'left:' + x + 'px;top:' + y + 'px;width:' + capW +
+        'px;height:' + capH + 'px;min-width:0;min-height:0' +
+        ';font-size:' + Math.max(11, Math.min(19, unit * 0.68)) + 'px';
+      var arrow = head === 'left' ? '←' : head === 'right' ? '→'
+        : head === 'up' ? '↑' : '↓';
       if (!ends.armsOpen && (end === 'center' || end === 'down')) {
         return '<span class="end-cap locked" style="' + capStyle +
           '" title="Locked until both sides of center are played">' +
-          (end === 'center' ? '↑' : '↓') + ' locked</span>';
+          arrow + ' locked</span>';
       }
       // Pulse only ends you can use: selected tile's, else any playable.
       var usable = myTurn && legal && (selected != null
@@ -231,7 +262,8 @@
         : Object.keys(legal).some(function (k) { return legal[k].indexOf(end) !== -1; }));
       return '<button type="button" class="end-cap cross-cap' + (usable ? ' active' : '') +
         '" data-end="' + end + '" style="' + capStyle +
-        '" aria-label="Play on the ' + end + ' end, match ' + value + '">' + label + '</button>';
+        '" aria-label="Play on the ' + end + ' end, match ' + value + '">' +
+        arrow + ' ' + value + '</button>';
     }
     var caps = cap('left', labels ? labels.left : '← ' + ends.left, ends.left) +
       cap('right', labels ? labels.right : ends.right + ' →', ends.right) +
@@ -242,6 +274,23 @@
     return '<div class="cross" style="width:' + W + 'px;height:' + H + 'px">' + tiles + caps + '</div>';
   }
 
+  // State for G.openingLine, including the leader's hand when this
+  // device may know it (host/solo full state, or my own hand as guest)
+  // so the deadlock guard can say "lead any tile" instead of "a double".
+  function openingState(v) {
+    var leaderHand = null;
+    if (mode !== 'guest' && gs && gs.hands && gs.hands[v.turnId]) {
+      leaderHand = gs.hands[v.turnId];
+    } else if (v.turnId === myId) {
+      leaderHand = myHand;
+    }
+    return { phase: v.phase, turn: v.turnId, players: v.players,
+      openingReason: v.openingReason, openingDouble: v.openingDouble,
+      openingAnyTile: v.openingAnyTile,
+      leaderHand: leaderHand, boneyardCount: v.boneyard,
+      boneyard: (mode !== 'guest' && gs && Array.isArray(gs.boneyard))
+        ? gs.boneyard : null };
+  }
   function renderGame() {
     var v = view();
     document.body.classList.toggle('playing', !!mode);
@@ -252,7 +301,7 @@
     if (!v) { // guest waiting for host
       el('turn-line').textContent = 'Joining room ' + (roomCode || '') + '…';
       el('opponents').innerHTML = ''; el('board').innerHTML = '<span id="board-empty">Waiting for host…</span>';
-      el('my-hand').innerHTML = ''; el('match-scores').innerHTML = '';
+      el('my-hand').innerHTML = '';
       el('boneyard-line').textContent = ''; el('hint-line').textContent = '';
       el('score-line').textContent = ''; el('round-over').hidden = true;
       el('lobby-controls').hidden = true; el('end-choice').hidden = true;
@@ -262,13 +311,23 @@
     var me = v.players.filter(function (p) { return p.id === myId; })[0];
     var turnPlayer = v.players.filter(function (p) { return p.id === v.turnId; })[0];
     // Opponents: name + face-down tiles only, never faces.
+    // Star only a unique points leader / match winner, never 0-0/tie.
+    var leaderIdx = -1;
+    if (v.matchWinnerId) leaderIdx = v.players.map(function (p) { return p.id; }).indexOf(v.matchWinnerId);
+    else if (v.players.length) {
+      var topScore = Math.max.apply(null, v.scores);
+      var uniqueLeader = topScore > 0 && v.scores.filter(function (s) { return s === topScore; }).length === 1;
+      if (uniqueLeader) leaderIdx = v.scores.indexOf(topScore);
+    }
     el('opponents').innerHTML = v.players.map(function (p, i) {
       if (p.id === myId) return '';
       var backs = '';
       for (var k = 0; k < v.counts[i]; k++) backs += '<span class="facedown"></span>';
-      return '<div class="opp' + (p.id === v.turnId && v.phase === 'playing' ? ' turn' : '') + '">' +
-        '<div class="opp-name">' + esc(p.name) + (p.bot ? ' (bot)' : '') + '</div>' +
-        '<div class="opp-tiles">' + backs + '</div><div>' + v.counts[i] + ' tiles</div></div>';
+      return '<div class="opp' + (p.id === v.turnId && (v.phase === 'playing' || v.phase === 'opening') ? ' turn' : '') + '">' +
+        '<span class="avatar" aria-hidden="true">' + esc(String(p.name || '?').slice(0, 1).toUpperCase()) + '</span>' +
+        '<div class="opp-name">' + (i === leaderIdx ? '★ ' : '') + esc(p.name) +
+        ' · ' + (v.scores[i] || 0) + 'pts</div>' +
+        '<div class="opp-tiles">' + backs + '</div></div>';
     }).join('');
     if (v.lobby) {
       el('turn-line').textContent = 'Room ' + roomCode + ' — waiting to start';
@@ -279,8 +338,7 @@
       el('turn-line').textContent = 'Draw your dominoes';
     } else if (v.phase === 'opening' || v.openingReason === 'redeal') {
       el('turn-line').textContent = (G && G.openingLine)
-        ? G.openingLine({ phase: v.phase, turn: v.turnId, players: v.players,
-            openingReason: v.openingReason, openingDouble: v.openingDouble }, myId)
+        ? G.openingLine(openingState(v), myId)
         : 'Highest double starts';
     } else if (v.turnId === myId) {
       el('turn-line').textContent = 'Your turn';
@@ -309,7 +367,9 @@
     el('pause-btn').hidden = !(v.phase === 'playing' || v.phase === 'opening');
     el('pause-btn').textContent = v.paused ? 'Resume' : 'Pause';
     el('hint-line').textContent = (G && G.turnHint && !v.lobby)
-      ? G.turnHint(v.board, Object.keys(legal).map(function (k) { return { tileIndex: Number(k) }; }),
+      ? G.turnHint(v.board, Object.keys(legal).map(function (k) {
+          return { tileIndex: Number(k), tile: myHand[Number(k)] };
+        }),
           { isMyTurn: myTurn, phase: v.phase, boneyardCount: v.boneyard,
             branch: v.branch, branchDown: v.branchDown, centerValue: v.centerValue,
             centerIndex: v.centerIndex, openingReason: v.openingReason,
@@ -322,20 +382,7 @@
           : ((v.players.filter(function (p) { return p.id === v.lastActionBy; })[0] || {}).name || 'Player') + ' passed')
         : (G.lastPlayLine ? G.lastPlayLine(v, myId) : ''),
       (G.scoreLine ? G.scoreLine(v) : '')].filter(Boolean).join(' · ') : '';
-    el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal)
-      : '<span id="board-empty">' + (v.lobby ? 'Text your friend the link, then Start game.' : ((G && G.openingLine && G.openingLine({phase:v.phase,turn:v.turnId,players:v.players,openingReason:v.openingReason,openingDouble:v.openingDouble},myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
-    var leaderIdx = v.players.map(function (p) { return p.id; }).indexOf(v.leaderId);
-    if (leaderIdx < 0 && v.players.length) {
-      leaderIdx = v.scores.indexOf(Math.max.apply(null, v.scores));
-    }
-    el('match-scores').innerHTML =
-      '<span class="scoreboard-label">🏆 Points · first to ' + v.matchTarget + '</span>' +
-      v.players.map(function (p, i) {
-        return '<span class="score-chip' + (i === leaderIdx ? ' leader' : '') +
-          (p.id === v.turnId && (v.phase === 'playing' || v.phase === 'opening') ? ' turn' : '') + '">' +
-          (i === leaderIdx ? '★ ' : '') + esc(p.name) + (p.bot ? ' (bot)' : '') +
-          (p.id === myId ? ' (you)' : '') + ' · ' + v.counts[i] + ' tiles · ' + v.scores[i] + 'pts</span>';
-      }).join('');
+    el('mode-line').textContent = 'FIVES to ' + v.matchTarget;
     // Round over
     var ro = el('round-over');
     if ((v.phase === 'roundOver' || v.phase === 'matchOver') && !v.lobby) {
@@ -370,21 +417,34 @@
     }
     var meIdx = v.players.map(function (p) { return p.id; }).indexOf(myId);
     el('hand-title').textContent = 'Your hand' + (meIdx >= 0 ? ' · ' + v.scores[meIdx] + 'pts' : '');
-    var wide = window.innerWidth >= 900 || (window.innerWidth > window.innerHeight && window.innerWidth >= 640);
+    var wide = window.innerWidth >= 900;
     var landscapePhone = window.innerWidth > window.innerHeight && window.innerHeight < 540;
     // >9 tiles -> 2 rows; tile size from the per-row count, no floor
     // that pushes drawn-up hands off-screen.
-    var handRowCount = myHand.length > 9 ? 2 : 1;
-    var perRow = Math.max(Math.ceil(myHand.length / handRowCount), 1);
-    el('my-hand').classList.toggle('two-rows', handRowCount > 1);
-    var hhCap = wide ? 72 : landscapePhone ? (handRowCount > 1 ? 30 : 36) : 52;
-    var hh = Math.max(18, Math.min(hhCap,
-      Math.floor((Math.min(window.innerWidth, 1180) - 36 - (perRow - 1) * (wide ? 12 : 6)) / perRow)));
+    // Fan rack: one row always. Tile size is fixed by tier (44x88
+    // portrait, 80x40 landscape); past what fits, tiles overlap
+    // (negative margin) instead of wrapping or clipping. Playable /
+    // selected tiles sit above neighbours (z-index in CSS).
+    var hhCap = wide
+      ? (window.innerWidth >= 1600 ? 64 : window.innerWidth >= 1200 ? 56 : 50)
+      : landscapePhone ? 36 : 44;
+    var hh = hhCap;
+    var tileW = landscapePhone ? hh * 2 : hh;
+    var avail = (el('my-hand').clientWidth > 40 ? el('my-hand').clientWidth : Math.min(window.innerWidth, wide ? 1560 : 640) - 36) - 4;
+    var n = Math.max(myHand.length, 1);
+    var step = n > 1 ? Math.min(tileW + 6, (avail - tileW) / (n - 1)) : tileW;
     el('my-hand').style.setProperty('--hh', hh + 'px');
-    var stuck = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length && myHand.length > 0;
+    el('my-hand').style.setProperty('--fan-margin', Math.round(step - tileW) + 'px');
+    // No hand-length condition: an empty-hand opening leader still
+    // needs Draw/Pass (pass hands the lead on) instead of a dead UI.
+    var stuck = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId && !Object.keys(legal).length;
     el('draw-tile').hidden = !(stuck && v.boneyard > 0);
     el('pass-turn').hidden = !(stuck && v.boneyard === 0);
     if (me && mode !== 'guest' && gs && G && G.handFor) { /* hand already synced */ }
+    // Board last: boardHtml measures the board's flex remainder, which
+    // is only final once hand size and chrome above/below are set.
+    el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal)
+      : '<span id="board-empty">' + (v.lobby ? 'Text your friend the link, then Start game.' : ((G && G.openingLine && G.openingLine(openingState(v),myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
   }
 
   function syncMyHand() {
@@ -423,6 +483,7 @@
       return;
     }
     if (v.phase !== 'playing' && v.phase !== 'opening') return;
+    if (v.paused) return;
     var turnPlayer = v.players.filter(function (p) { return p.id === v.turnId; })[0];
     if (!turnPlayer || !turnPlayer.bot) return;
     botTimer = setTimeout(function () {
@@ -434,7 +495,11 @@
   function doAction(type, tileIndex, end) {
     if (mode === 'guest') {
       selected = null;
-      if (net && topics) net.publish(topics.action, { type: type, token: myToken, tileIndex: tileIndex, end: end });
+      if (net && topics) net.publish(topics.action, { type: type, token: myToken,
+        id: myToken + '-' + (++actionSeq) + '-' + Date.now(),
+        tileIndex: tileIndex, end: end,
+        fromId: type === 'settleBalance' ? tileIndex : undefined,
+        toId: type === 'settleBalance' ? end : undefined });
       renderGame();
       return;
     }
@@ -498,7 +563,7 @@
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
     if (net) { try { net.close(); } catch (e) {} net = null; }
     mode = null; gs = null; pub = null; myHand = []; myId = null;
-    topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; selected = null;
+    topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; selected = null; seenActionIds = {};
     el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('copy-room').hidden = true; el('lobby-share').hidden = true; el('share-feedback').textContent = ''; el('room-qr-note').hidden = true; el('net-status').textContent = '';
     renderGame();
   }
@@ -577,8 +642,25 @@
     connectNet(function () {
       net.subscribe(topics.join, function (msg) {
         var m = parseMsg(msg);
-        if (!m || !m.token || tokenToPlayer[m.token]) return;
-        var pid = 'guest' + (Object.keys(tokenToPlayer).length + 1);
+        if (!m || !m.token) return;
+        var pid = tokenToPlayer[m.token];
+        if (pid) {
+          // Guest join retry: broker retain is unreliable, re-send.
+          if (gs && gs.lobby) {
+            broadcastLobby();
+            net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] }, { retain: true });
+          } else {
+            broadcast();
+          }
+          return;
+        }
+        if (gs && gs.lobby && lobbyPlayers.length >= 4) {
+          // Room full: show the lobby, never deal a 5-player game.
+          broadcastLobby();
+          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [] }, { retain: true });
+          return;
+        }
+        pid = 'guest' + (Object.keys(tokenToPlayer).length + 1);
         tokenToPlayer[m.token] = pid;
         if (gs && gs.lobby) {
           lobbyPlayers.push({ id: pid, name: String(m.name || 'Guest').slice(0, 24), bot: false });
@@ -597,6 +679,7 @@
         if (!m || !m.token || !gs || gs.lobby) return;
         var pid = tokenToPlayer[m.token];
         if (!pid) return;
+        if (m.id) { if (seenActionIds[m.id]) return; seenActionIds[m.id] = 1; }
         if (turnIdOf(gs) !== pid && m.type !== 'drawOwn' && m.type !== 'pause' && m.type !== 'settleBalance') return;
         var ok = false;
         if (m.type === 'play') ok = apply(function () { return G.playTile(gs, pid, m.tileIndex, m.end); });
@@ -604,7 +687,7 @@
         else if (m.type === 'drawOwn') ok = apply(function () { return G.drawOwn(gs, pid); });
         else if (m.type === 'pause') ok = apply(function () { return G.togglePause(gs, pid); });
         else if (m.type === 'pass') ok = apply(function () { return G.passTurn(gs, pid); });
-        else if (m.type === 'settleBalance') ok = apply(function () { return G.settleBalance(gs, m.tileIndex, m.end); });
+        else if (m.type === 'settleBalance') ok = apply(function () { return G.settleBalance(gs, m.fromId || m.tileIndex, m.toId || m.end); });
         if (ok) afterHostChange();
       });
       broadcastLobby();
@@ -726,6 +809,10 @@
     });
   });
   el('solo-start').addEventListener('click', startSolo);
+  el('join-toggle').addEventListener('click', function () {
+    var p = el('join-panel'); p.hidden = !p.hidden;
+    if (!p.hidden) el('join-code').focus();
+  });
   el('create-party').addEventListener('click', createParty);
   el('join-party').addEventListener('click', joinParty);
   el('add-bot').addEventListener('click', function () {
@@ -792,12 +879,15 @@
   }
 
   var renderGameOrig = renderGame;
-  renderGame = function () { renderGameOrig();
+  renderGame = function () {
     var v = view();
+    // Balance first: its strip height is part of the chrome the board
+    // measurement must already account for.
     if (window.renderBalance) window.renderBalance(el('balance'),
       v && !v.lobby ? v.players : [], v ? v.balance : null,
       function (fromId, toId) { doAction('settleBalance', fromId, toId); },
-      v ? v.phase : null); };
+      v ? v.phase : null);
+    renderGameOrig(); };
   if (window.startPresence) window.startPresence(el('presence'), 'dominoes',
     function () { return { name: el('play-name').value || 'Player', room: roomCode || null,
       status: roomCode ? 'in a room' : 'in lobby' }; },

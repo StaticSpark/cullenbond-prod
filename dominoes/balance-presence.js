@@ -35,13 +35,16 @@
     var humans = players.filter(function(p){return !isBot(p);});
     var rounds = entries.filter(function(e){return e.kind==='round';}).length;
     var history = entries.slice(-6).reverse().map(function(e){
-      if(e.kind==='settle') return '<div>Settled: '+e.debts.map(function(d){return esc(d.toName)+' \u2190 '+money(d.amount);}).join(', ')+'</div>';
+      if(e.kind==='settle') return '<div>Settled: '+e.debts.map(function(d){return esc(d.fromName)+' \u2190 '+money(d.amount)+' from '+esc(d.toName);}).join(', ')+'</div>';
       var deltas = Object.keys(e.deltas||{}).map(function(id){
         var pl=players.filter(function(x){return x.id===id;})[0]; var v=e.deltas[id];
         return esc(pl?pl.name:id)+' '+(v>0?'+':'')+money(v);
       }).join(' \u00b7 ');
       return '<div>Round '+(e.round||'?')+': '+esc(e.winnerName)+' won'+(deltas?' \u00b7 '+deltas:'')+'</div>';
     }).join('');
+    if ((phase === 'playing' || phase === 'opening' || phase === 'drawing') && humans.length < 2) {
+      mount.hidden = true; mount.innerHTML = ''; return;
+    }
     mount.hidden = false;
     if (phase === 'playing' || phase === 'opening' || phase === 'drawing') {
       // Compact one-line strip during play; full ledger at round end.
@@ -77,6 +80,7 @@
     if (!mount || !netLib) return;
     var id = netLib.randomToken().slice(0,12), people = {}, blocked = {}, visible = false, topic = 'cullen-games-v1/presence/'+game;
     var net = netLib.createNet({onStatus:function(){}});
+    if (net.connect) { var cp = net.connect(); if (cp && cp.catch) cp.catch(function(){}); }
     function draw(){
       var now=Date.now(), list=Object.values(people).filter(function(p){return now-p.seen<14000 && !blocked[p.id];});
       mount.innerHTML = '<h2>Playing now (worldwide)</h2>' +

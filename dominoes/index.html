@@ -44,7 +44,7 @@
   .opp.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
   .opp-name{font-weight:800;font-size:17px}
   .opp-tiles{display:flex;gap:3px;justify-content:center;margin-top:6px;flex-wrap:wrap}
-  .facedown{width:14px;height:24px;border-radius:3px;background:repeating-linear-gradient(45deg,#7a2e2e 0 4px,#5c2222 4px 8px);border:1px solid #d8c9a3}
+  .facedown{width:14px;height:28px;border-radius:3px;background:repeating-linear-gradient(45deg,#7a2e2e 0 4px,#5c2222 4px 8px);border:1px solid #d8c9a3}
   #hint-line{text-align:center;color:var(--gold);font-size:22px;font-weight:800;margin:0 0 10px;min-height:28px}
   #board{display:flex;align-items:center;justify-content:center;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:16px;padding:16px 8px;min-height:96px;margin-bottom:12px}
   .chain{display:flex;flex-direction:column;gap:6px;width:fit-content;max-width:100%}
@@ -53,19 +53,23 @@
   .end-cap{min-height:46px;min-width:56px;border-radius:999px;background:#3a3205;color:var(--gold);border:3px solid #8a6d00;font-size:23px;font-weight:900;padding:6px 10px}
   .end-cap.active{background:var(--gold);color:var(--gold-ink);border-color:#ffe27a;animation:cap-pulse .55s ease-in-out infinite alternate}
   @keyframes cap-pulse{from{opacity:.75}to{opacity:1}}
-  #board .tile .half{width:26px;height:38px}
+  #board .tile .half{width:26px;height:26px}
   #board .tile.double{flex-direction:column}
-  #board .tile.double .half{width:34px;height:30px}
+  #board .tile.double .half{width:26px;height:26px}
   #board .tile.double .half+.half{border-left:0;border-top:2px solid #bbb}
   #board-empty{color:var(--muted);font-size:17px}
-  .tile{display:inline-flex;background:linear-gradient(180deg,#fffdf4,#f3ecd7);border-radius:10px;border:2px solid #8a8468;box-shadow:0 2px 5px rgba(0,0,0,.35),inset 0 1px 0 #fff;overflow:hidden;flex:none}
-  .tile .half{width:30px;height:44px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:4px}
+  /* Real tiles are 2:1 with two square halves. The edge is an inset
+     shadow, not a border: a 2px border added 4px to both outer
+     dimensions, so a nominal 2u x u tile rendered (2u+4) x (u+4). */
+  .tile{display:inline-flex;background:linear-gradient(180deg,#fffdf4,#f3ecd7);border-radius:10px;box-shadow:inset 0 0 0 2px #8a8468,0 2px 5px rgba(0,0,0,.35);overflow:hidden;flex:none}
+  .tile .half{width:30px;height:30px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:4px}
   .tile .half+.half{border-left:2px solid #bbb}
   .tile .dot{width:7px;height:7px;border-radius:50%;background:#1c1c1c;place-self:center}
   .tile .blank{place-self:center}
   #my-hand{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0}
   #my-hand button.tile-btn{background:transparent;padding:0;min-height:0;border-radius:10px}
-  #my-hand .tile .half{width:38px;height:56px}
+  #my-hand .tile{flex-direction:column}
+  #my-hand .tile .half{width:38px;height:38px}
   #my-hand .tile .dot{width:9px;height:9px}
   #my-hand button.legal .tile{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold);transform:translateY(-8px)}
   #my-hand button.selected .tile{box-shadow:0 0 0 4px #fff;transform:translateY(-8px)}
@@ -98,7 +102,7 @@
      #game fills the viewport — compact header, board flexes, hand pinned
      in a single row at the bottom. No scrolling to reach your tiles. */
   body.playing h1,body.playing main>.note,body.playing #play,body.playing #get-app,
-  body.playing footer{display:none!important}
+  body.playing main>details,body.playing footer{display:none!important}
   body.playing main{height:100dvh;display:flex;flex-direction:column;padding:8px}
   body.playing #game{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:10px;gap:6px}
   #game-top{display:flex;align-items:center;gap:10px;min-height:36px}
@@ -108,10 +112,10 @@
   #leave-game{min-height:36px;padding:6px 4px}
   #game-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   #game-strip #opponents{flex-wrap:wrap;gap:8px;margin:0;justify-content:flex-start}
-  .opp{min-width:0;padding:5px 10px;text-align:left}
-  .opp-name{font-size:14px}
-  .opp-tiles{justify-content:flex-start;margin-top:3px}
-  .facedown{width:10px;height:17px}
+  .opp{min-width:0;padding:5px 10px;text-align:left;display:flex;align-items:center;gap:8px}
+  .opp-name{font-size:14px;white-space:nowrap}
+  .opp-tiles{justify-content:flex-start;margin-top:0;flex-wrap:nowrap}
+  .facedown{width:10px;height:20px}
   #boneyard-line{margin:0 0 0 auto;display:flex}
   .boneyard-btn{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 10px;min-height:0}
   .boneyard-btn .facedown{margin-left:-6px}.boneyard-btn .facedown:first-child{margin-left:0}
@@ -119,10 +123,10 @@
   #score-line{font-size:12px;min-height:15px;margin:0;text-align:center;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .branch-locked{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
   body.playing #board{flex:1;min-height:0;margin:0;padding:8px 4px;overflow:hidden}
-  #board .tile .half{width:calc(var(--bu,34px)*.75);height:var(--bu,34px)}
-  #board .tile.double .half{width:calc(var(--bu,34px)*.95);height:calc(var(--bu,34px)*.72)}
+  #board .tile .half{width:var(--bu,26px);height:var(--bu,26px)}
+  #board .tile.double .half{width:var(--bu,26px);height:var(--bu,26px)}
   .branch-row{flex-wrap:nowrap}
-  .branch-row .tile .half{width:calc(var(--bu,34px)*.6);height:calc(var(--bu,34px)*.8)}
+  .branch-row .tile .half{width:var(--bu,26px);height:var(--bu,26px)}
   .branch-label{white-space:nowrap}
   .end-cap{min-height:38px;min-width:48px;font-size:17px;padding:4px 8px;white-space:nowrap}
   #hand-head{display:flex;align-items:center;gap:8px;min-height:34px}
@@ -145,8 +149,11 @@
   #board-empty{font-size:20px;font-weight:800;color:var(--gold);text-align:center;padding:12px}
   .cross{position:relative;margin:auto;flex:none}
   .cross-tile{position:absolute}
-  .cross-tile .half{width:var(--u);height:var(--u);padding:calc(var(--u)*.14)}
-  .cross-tile .dot{width:calc(var(--u)*.17);height:calc(var(--u)*.17)}
+  /* ID specificity on purpose: #board .tile .half above fixed cross
+     halves at 26px whatever the board unit was, so board tiles never
+     scaled and pips clipped inside their spacing. */
+  #board .cross-tile .half{width:var(--u);height:var(--u);padding:calc(var(--u)*.14)}
+  #board .cross-tile .dot{width:calc(var(--u)*.17);height:calc(var(--u)*.17)}
   .tile.vert{flex-direction:column}
   .tile.vert .half+.half{border-left:0;border-top:2px solid #a39a78}
   .tile .half+.half{border-left-color:#a39a78}
@@ -170,7 +177,7 @@
     #score-line{font-size:15px}
     .opp{padding:8px 16px}
     .opp-name{font-size:17px}
-    .facedown{width:14px;height:24px}
+    .facedown{width:14px;height:28px}
     .boneyard-btn{font-size:18px;padding:10px 16px}
     body.playing #board{padding:18px 14px}
     .end-cap{min-height:52px;min-width:68px;font-size:22px}
@@ -190,11 +197,112 @@
     #game-top #turn-line{font-size:21px}
     #hint-line{font-size:16px;min-height:20px}
     .opp{padding:3px 10px}
-    .facedown{width:9px;height:15px}
-    body.playing #board{padding:6px;min-height:42vh}
-    #score-line{display:block;font-size:13px;min-height:16px}
+    .facedown{width:9px;height:18px}
+    body.playing #board{padding:6px;min-height:0}
+    /* 390px-tall landscape cannot carry every chrome row plus a
+       readable cross: count/balance lines yield to the board here
+       (points scoreboard and hint stay; both lines return in
+       portrait/desktop). */
+    #balance{display:none!important}
+    #hand-title{font-size:13px}
+    #hand-head{min-height:18px}
+    #game-top #turn-line{font-size:18px}
+    .opp-tiles{display:none}
     #hand-head{min-height:30px}
-    #my-hand{padding-top:10px}
+    #my-hand{padding-top:6px}
+    #my-hand .tile{flex-direction:row}
+    #my-hand .tile .half+.half{border-left:2px solid #a39a78;border-top:0}
+  }
+  @media (min-width:1400px){
+    main{max-width:1560px}
+  }
+  /* P0 portrait-first redesign: board >=50% height, compact seats,
+     fan hand rack (overlap, never wraps/clips), ghost-tile end caps,
+     chrome minimized to top bar + seats + one status + count strip. */
+  #home-cards{display:flex;gap:10px;margin-top:10px}
+  #home-cards button{flex:1;min-height:92px;font-size:24px;font-weight:900;border-radius:18px;line-height:1.25}
+  #home-cards button small{display:block;font-size:13px;font-weight:700;opacity:.75;margin-top:4px}
+  #home-options{margin-top:14px}
+  #home-options summary{cursor:pointer;color:var(--muted);font-weight:700;text-align:center;padding:10px}
+  #join-panel{margin-top:10px}
+  #mode-line{font-weight:900;letter-spacing:1px;color:var(--gold);white-space:nowrap;font-size:14px}
+  .opp .avatar{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--card-edge);color:#fff;font-weight:900;flex:none}
+  .opp.turn .avatar{box-shadow:0 0 0 3px var(--gold)}
+  body.playing main{padding:6px}
+  body.playing #game{padding:8px;gap:4px}
+  #game-top{min-height:30px}
+  #game-strip{flex-wrap:nowrap;overflow:hidden}
+  #game-strip #opponents{flex-wrap:nowrap;overflow:hidden}
+  .opp{padding:4px 8px}
+  #hint-line{font-size:15px;min-height:19px}
+  #score-line{font-size:13px;min-height:17px;color:var(--ink)}
+  body.playing #board{flex:1 1 auto;min-height:50dvh;background:radial-gradient(90% 90% at 50% 50%,#17452e 0%,var(--felt-dark) 78%);box-shadow:inset 0 0 0 2px var(--card-edge),inset 0 0 60px rgba(0,0,0,.45)}
+  .cross{overflow:visible}
+  .cross .end-cap{border-radius:8px;border:3px dashed rgba(242,193,78,.85);background:rgba(242,193,78,.14);color:var(--gold);padding:0;display:flex;align-items:center;justify-content:center}
+  .cross .end-cap.active{background:rgba(242,193,78,.32);border-color:#ffe27a;color:#ffe9a8}
+  .cross .end-cap.locked{border-color:rgba(185,201,188,.4);background:rgba(255,255,255,.04);color:var(--muted);font-size:11px}
+  #hand-head{min-height:28px}
+  #hand-title{font-size:14px;letter-spacing:1px}
+  #my-hand{flex-wrap:nowrap;gap:0;justify-content:center;align-items:flex-end;padding-top:12px;overflow:visible}
+  #my-hand button.tile-btn{position:relative;flex:none;margin-left:var(--fan-margin,6px)}
+  #my-hand button.tile-btn:first-child{margin-left:0}
+  #my-hand button.legal{z-index:2}
+  #my-hand button.selected{z-index:3}
+  #my-hand button:not(.legal){opacity:.55}
+  @media (orientation:landscape) and (max-height:540px){
+    body.playing #board{min-height:0}
+    #score-line{display:block}
+    #hand-head{min-height:24px}
+    #my-hand{padding-top:8px}
+  }
+  #game-top #turn-line{white-space:nowrap;font-size:17px}
+  .opp-name{white-space:nowrap;font-size:13px}
+  .boneyard-btn{white-space:nowrap}
+  #score-line{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+  @media (orientation:landscape) and (max-height:540px){
+    /* Board >=50% of 390px: hint yields (turn + count + ghosts carry
+       it), chrome rows slim, hand tiles lie flat 80x40. */
+    #hint-line{display:none}
+    #game-top{min-height:26px}
+    .opp{padding:2px 8px}
+    .opp .avatar{width:24px;height:24px}
+    #hand-head{min-height:20px}
+    #my-hand{padding-top:6px}
+    body.playing #game{gap:3px;padding:6px 10px}
+  }
+  #game-top{gap:6px}
+  #mode-line{font-size:12px}
+  #pause-btn,#leave-game{min-height:30px;padding:4px 10px;font-size:14px}
+  @media (orientation:landscape) and (max-height:540px){
+    #pause-btn,#leave-game{min-height:26px}
+    #score-line{font-size:12px;min-height:15px}
+    #hand-title{font-size:12px}
+    #my-hand{padding-top:4px}
+  }
+  @media (orientation:landscape) and (max-height:540px){
+    /* Board left + right rail: board clears 50% of 390px height. */
+    body.playing #game{display:grid;grid-template-columns:1fr 228px;grid-template-rows:auto 1fr auto auto auto;grid-template-areas:"top top" "board strip" "board count" "board handhead" "hand hand";column-gap:8px}
+    #game-top{grid-area:top}
+    #game-strip{grid-area:strip;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px}
+    #game-strip #opponents{flex-direction:column;align-items:stretch}
+    #boneyard-line{margin:0}
+    .boneyard-btn{width:100%;justify-content:center}
+    body.playing #board{grid-area:board;min-height:0}
+    #score-line{grid-area:count;text-align:left}
+    #hand-head{grid-area:handhead;flex-wrap:wrap}
+    #my-hand{grid-area:hand}
+    #round-over{grid-area:count}
+    #balance{grid-area:handhead}
+    #lobby-controls,#lobby-share{grid-area:hand}
+  }
+  /* Small phones: header must never clip Pause/Leave off-screen. */
+  #game-top #turn-line{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:400px){
+    #mode-line{font-size:11px}
+    #game-top{gap:4px}
+    #game-top #turn-line{font-size:15px}
+    #pause-btn,#leave-game{padding:4px 8px;font-size:13px}
+    #game-top #timer-line{min-width:36px;font-size:14px}
   }
   #phone-splash{text-align:center;padding:28px 18px}
   #phone-splash .splash-tile{font-size:54px;letter-spacing:6px}
@@ -215,11 +323,31 @@
     <p class="note">On a computer? Open cullenbond.com/dominoes there to play in the browser.</p>
   </section>
   <h1>DOMIN<span class="pip">•</span>ES</h1>
-  <p class="note" style="margin:0 0 14px">Your tiles are dealt for you · play a gold tile · ends add to 5, 10, 15… to score — a double on an end counts both halves</p>
+  <p class="note" style="margin:0 0 14px">All Fives · first to 150 · ends add to 5, 10, 15… to score — a double on an end counts both halves</p>
 
   <section id="play">
-    <button id="create-party" class="start-btn" type="button">START</button>
-    <p class="note" style="margin:8px 0 14px">Start a game — friends scan the QR to join, no app needed. Your tiles are dealt for you.</p>
+    <button id="solo-start" class="start-btn" type="button">PLAY</button>
+    <p class="note" style="margin:8px 0 4px">vs bots · instant — your tiles are dealt for you, play a gold tile.</p>
+    <div id="home-cards">
+      <button id="create-party" class="gold" type="button">PARTY<small>friends scan the QR to join — no app needed</small></button>
+      <button id="join-toggle" class="ghost" type="button">JOIN<small>enter a room code</small></button>
+    </div>
+    <div id="join-panel" hidden>
+      <div class="row">
+        <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
+        <button id="join-party" type="button">Join</button>
+      </div>
+    </div>
+    <div id="room-code" hidden></div>
+    <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
+    <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
+    <div class="row"><button id="share-room" class="gold" type="button" hidden>Text your friend</button><button id="copy-room" type="button" hidden>Copy link</button></div>
+    <p class="note" id="share-feedback" role="status"></p>
+    <p id="join-error" role="alert"></p>
+    <p id="game-loading" hidden>Loading…</p>
+    <p id="net-status"></p>
+    <details id="home-options">
+    <summary>Options — name, bots, set, mock $</summary>
     <input id="play-name" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
     <div id="bot-picker" role="group" aria-label="How many bots">
       <button type="button" data-bots="1" class="gold">1 bot</button>
@@ -238,25 +366,14 @@
       <button type="button" data-stake="5" class="gold">$5/round</button>
       <button type="button" data-stake="10" class="out">$10/round</button>
     </div>
-    <div id="room-code" hidden></div>
-    <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
-    <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
-    <div class="row"><button id="share-room" class="gold" type="button" hidden>Text your friend</button><button id="copy-room" type="button" hidden>Copy link</button></div>
-    <p class="note" id="share-feedback" role="status"></p>
-    <div class="row" style="margin-top:10px"><button id="solo-start" class="ghost small" type="button">Practice vs bots</button></div>
-    <div class="row" style="margin-top:10px">
-      <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
-      <button id="join-party" type="button">Join</button>
-    </div>
-    <p id="join-error" role="alert"></p>
-    <p id="game-loading" hidden>Loading…</p>
-    <p id="net-status"></p>
     <div id="presence"></div>
     <p class="note" id="privacy-line">Hands private on your screen. Public room tonight. Points win; mock $ balance is a friend tally only — no real money, nothing to pay here. No credits in Dominoes.</p>
+    </details>
   </section>
 
   <section id="game" hidden>
     <div id="game-top">
+      <span id="mode-line">FIVES to 150</span>
       <p id="turn-line"></p>
       <p id="timer-line"></p>
       <button id="pause-btn" type="button" hidden>Request pause</button>
@@ -266,10 +383,9 @@
       <div id="opponents"></div>
       <p id="boneyard-line"></p>
     </div>
-    <div id="match-scores"></div>
     <p id="hint-line"></p>
-    <p id="score-line"></p>
     <div id="board"></div>
+    <p id="score-line"></p>
     <div id="round-over" hidden></div>
     <div id="balance" hidden></div>
     <div id="lobby-share" class="row" hidden>

@@ -32,7 +32,10 @@ var module = typeof module !== 'undefined' ? module : { exports: {} };
  * THAT double (only legal opening tile; UI names holder + tile).
  * No double in any hand -> redeal. Later rounds the winner of the
  * last round leads, picking a double for the spinner (drawing from
- * the boneyard until they hold one, if needed).
+ * the boneyard until they hold one, if needed). If the boneyard
+ * cannot supply a legal opening double (empty, or every double sits
+ * in another hand), the leader may lead any tile instead of drawing
+ * the whole boneyard or deadlocking.
  * Phases: 'drawing' (each player taps the boneyard to draw their own
  * hand) -> 'opening' (starter picks a double) -> 'playing'
  * -> 'roundOver'.
@@ -200,7 +203,7 @@ function copyTiles(tiles) {
 function copyPlayers(players) {
   return players.map(function (p) {
     var copy = { id: p.id, name: p.name };
-    if (p.bot) copy.bot = true;
+    if (p.bot || p.type === 'bot') copy.bot = true;
     return copy;
   });
 }
@@ -353,8 +356,15 @@ function dealGame(players, rand, options) {
 
 function startRound(state, rand) {
   // Match over -> a fresh match: points and mock-$ tally reset, the
-  // locked stake and target carry over, highest double opens.
-  if (state.phase === 'matchOver' || state.matchWinnerId) {
+  // locked stake and target carry over, highest double opens. A score
+  // already at the target counts too (restored/legacy state that
+  // never got its matchOver phase): first to the target won, so the
+  // next round is a new match, never a round past the target.
+  var target = normalizeMatchTarget(state.matchTarget);
+  var reachedTarget = state.players.some(function (p) {
+    return ((state.scores && state.scores[p.id]) || 0) >= target;
+  });
+  if (state.phase === 'matchOver' || state.matchWinnerId || reachedTarget) {
     return deal(state.players, null, rand, null, {
       setSize: state.setSize, roundNumber: 1,
       matchTarget: state.matchTarget,
@@ -536,7 +546,7 @@ function scoreLine(state) {
 
 /** Tap the boneyard to draw your own tile (drawing phase). */
 function drawOwn(state, playerId) {
-  if (!state || state.phase !== 'drawing') return state;
+  if (!state || state.paused || state.phase !== 'drawing') return state;
   if (!state.hands[playerId]) return state;
   if (state.hands[playerId].length >= drawTarget(state)) return state;
   if (state.boneyard.length === 0) return state;
@@ -617,10 +627,22 @@ function legalMoves(state, playerId) {
     if (moves.length === 0) {
       // Deadlock guard: leader holds no (legal) double and the boneyard
       // cannot supply one — let them lead any tile rather than freeze
-      // the game. deal() redeals to prevent this; this covers manual /
-      // restored states.
-      var yardEmpty = !state.boneyard || state.boneyard.length === 0;
-      if (yardEmpty) {
+      // the game or force them to draw the whole boneyard first. The
+      // boneyard cannot supply one when it is empty OR when every
+      // (legal) double sits in another hand. deal() redeals to prevent
+      // this; this covers manual / restored / drawOwn states. A
+      // length-only boneyard (guest reconstruction, faces hidden)
+      // cannot prove it has no double, so the guard stays off there.
+      var yard = state.boneyard;
+      var yardCanSupply = false;
+      if (yard && yard.length > 0) {
+        yardCanSupply = !Array.isArray(yard) || yard.some(function (t) {
+          return Array.isArray(t) && t[0] === t[1] &&
+            (state.openingReason !== 'highestDouble' ||
+             state.openingDouble === -1 || t[0] === state.openingDouble);
+        });
+      }
+      if (!yardCanSupply) {
         hand.forEach(function (tile, tileIndex) {
           moves.push({ tileIndex: tileIndex, tile: [tile[0], tile[1]], ends: ['center'] });
         });
@@ -673,6 +695,7 @@ function endRound(state, winnerId, points, blocked, fivesPoints) {
 }
 
 function playTile(state, playerId, tileIndex, end) {
+  if (!state || state.paused) return state;
   var move = legalMoves(state, playerId).filter(function (m) {
     return m.tileIndex === tileIndex && m.ends.indexOf(end) !== -1;
   })[0];
@@ -741,7 +764,7 @@ function playTile(state, playerId, tileIndex, end) {
 }
 
 function drawTile(state, playerId) {
-  if (!state || state.turn !== playerId) return state;
+  if (!state || state.paused || state.turn !== playerId) return state;
   if (state.phase !== 'playing' && state.phase !== 'opening') return state;
   if (state.boneyard.length === 0) return state;
   if (legalMoves(state, playerId).length > 0) return state;
@@ -755,7 +778,7 @@ function drawTile(state, playerId) {
 }
 
 function passTurn(state, playerId) {
-  if (!state || state.turn !== playerId) return state;
+  if (!state || state.paused || state.turn !== playerId) return state;
   if (state.phase !== 'playing' && state.phase !== 'opening') return state;
   if (state.boneyard.length > 0) return state;
   if (legalMoves(state, playerId).length > 0) return state;
@@ -767,9 +790,26 @@ function passTurn(state, playerId) {
   if (state.phase === 'opening') {
     // Leader cannot open and cannot draw: hand the lead on instead of
     // deadlocking. (legalMoves' any-tile guard normally pre-empts this;
-    // it covers an empty hand.)
+    // it covers an empty hand.) The new leader did not win the last
+    // round, so the opening reason changes with the lead.
+    next.passStreak = (state.passStreak || 0) + 1;
+    var nobodyHoldsTile = next.players.every(function (p) {
+      return !(next.hands[p.id] || []).length;
+    });
+    if (nobodyHoldsTile) {
+      // Nobody holds a tile and the boneyard is empty (pass requires
+      // it): rotating the lead would loop forever. Redeal the same
+      // round (points, mock-$ tally, target, stake kept) rather than
+      // inventing a round winner.
+      return deal(next.players, next.scores, null, null, {
+        setSize: next.setSize, roundNumber: next.roundNumber || 1,
+        matchTarget: next.matchTarget, balance: next.balance,
+      });
+    }
     next.turn = nextPlayerId(next, playerId);
     next.openingLeaderId = next.turn;
+    next.openingReason = 'passedLead';
+    next.openingDouble = null;
     return next;
   }
   next.passStreak = (state.passStreak || 0) + 1;
@@ -801,7 +841,7 @@ function passTurn(state, playerId) {
  * `rand` is accepted for API symmetry; the bot is deterministic.
  */
 function botTakeTurn(state, playerId, rand) { // eslint-disable-line no-unused-vars
-  if (!state || state.turn !== playerId) return state;
+  if (!state || state.paused || state.turn !== playerId) return state;
   if (state.phase === 'drawing') return botDrawHand(state, playerId);
   if (state.phase !== 'playing' && state.phase !== 'opening') return state;
   var next = state;
@@ -877,6 +917,14 @@ function publicState(state) {
     lastAction: state.lastAction || null,
     lastActionBy: state.lastActionBy || null,
     boneyardCount: (state.boneyard || []).length,
+    // Deadlock-guard lead (web guest reconstruction): the leader may
+    // lead any tile because no legal double is in hand or boneyard.
+    // Guests only see a boneyard count, which cannot prove this.
+    openingAnyTile: state.phase === 'opening' &&
+      legalMoves(state, state.turn).length > 0 &&
+      legalMoves(state, state.turn).every(function (m) {
+        return m.tile[0] !== m.tile[1];
+      }),
     counts: counts,
   };
 }
@@ -921,14 +969,22 @@ function boardChain(board, perRow) {
 /**
  * Cross layout around the spinner, like a real table: spinner vertical
  * in the center, four arms branching off it (left/right off its long
- * sides, up/down off its ends). Tiles are 2:1 rectangles; doubles sit
- * crosswise. Arms run straight, bending pinwheel-style only after 4
- * tiles so long arms stay on the table. Coordinates are tile units
- * (1 = tile width, 2 = tile length), centers at x/y.
+ * sides, up/down off its ends). Tiles are 2:1 rectangles (1 unit =
+ * tile width, 2 = tile length, centers at x/y); doubles sit crosswise.
+ *
+ * Arms run straight and bend pinwheel-style after 4 tiles — but sooner
+ * when the arm would leave the target box. The box comes from
+ * opts.aspect (board-area width/height; landscape ~4, portrait ~1):
+ * a 4-tile straight up arm is 8 units tall, so on a wide-short phone
+ * table it must turn after 1-2 tiles or every tile shrinks to ~8px.
+ * Candidate headings are scored on overlap, box overflow, and bend
+ * timing, so long arms snake compactly instead of spiralling outward.
  * Returns { placements: [{tile:[first,second] display order (west or
- * north half first), x, y, dir:'h'|'v', end, spinner}], bounds }.
+ * north half first), x, y, dir:'h'|'v', end, heading, spinner}], bounds }.
+ * `heading` is the arm's direction at that tile (end caps sit past the
+ * tip along it, which is not always the arm's starting direction).
  */
-function crossLayout(state) {
+function crossLayout(state, opts) {
   var board = (state && state.board) || [];
   var placements = [];
   if (!board.length) return { placements: placements, bounds: null };
@@ -937,64 +993,167 @@ function crossLayout(state) {
   var DIRS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
   var TURN = { right: 'down', down: 'left', left: 'up', up: 'right' };
   var OPPOSITE = { right: 'left', left: 'right', up: 'down', down: 'up' };
+  var total = board.length + (state.branch || []).length +
+    (state.branchDown || []).length;
+  var aspect = Math.max(0.55, Math.min(4.5,
+    (opts && opts.aspect > 0) ? opts.aspect : 1.5));
+  // Target box: tile area is 2 sq units each; a cross wastes roughly
+  // half its bounding box, so budget ~2.1x the tile area.
+  var area = Math.max(30, total * 2 * 2.1);
+  var baseHalfW = Math.max(4.6, Math.sqrt(area * aspect) / 2);
+  var baseHalfH = Math.max(2.6, (area / Math.sqrt(area * aspect)) / 2);
+  var halfW = baseHalfW; var halfH = baseHalfH;
   function rectOf(x, y, dir) {
     var hw = dir === 'h' ? 1 : 0.5; var hh = dir === 'h' ? 0.5 : 1;
     return [x - hw, y - hh, x + hw, y + hh];
   }
-  function overlaps(rect) {
-    var n = 0;
-    placements.forEach(function (p) {
-      var r = rectOf(p.x, p.y, p.dir);
-      // Shrink a hair so tiles that merely touch don't count.
-      if (rect[0] < r[2] - 0.02 && rect[2] > r[0] + 0.02 &&
-          rect[1] < r[3] - 0.02 && rect[3] > r[1] + 0.02) n += 1;
-    });
-    return n;
-  }
   function walk(end, tiles, startX, startY) {
+    // Candidate placements for one tile, best first. Corner geometry:
+    // the turning tile's near half sits in the cell ahead of the tip,
+    // its far half in the cell beside that. Centering it on the tip
+    // axis (the old code) overlaps the previous tile, so bends were
+    // always rejected and arms ran straight off the table. Doubles
+    // turn crosswise, one full unit ahead of the tip.
+    function candidates(t, cx, cy, heading, inSegment, placed) {
+      var isDouble = t.tile[0] === t.tile[1];
+      var along = isDouble ? 1 : 2;
+      var out = [];
+      [heading, TURN[heading], TURN[OPPOSITE[heading]]].forEach(function (h) {
+        var d = DIRS[h];
+        var x, y;
+        if (h === heading) {
+          x = cx + d[0] * (along / 2); y = cy + d[1] * (along / 2);
+        } else {
+          var od = DIRS[heading];
+          var tx = cx - od[0] * GAP; var ty = cy - od[1] * GAP;
+          var fwd = along === 2 ? 0.5 : 1;
+          var side = (along - 1) / 2;
+          x = tx + od[0] * fwd + d[0] * side;
+          y = ty + od[1] * fwd + d[1] * side;
+        }
+        var horiz = h === 'right' || h === 'left';
+        var dir = isDouble ? (horiz ? 'v' : 'h') : (horiz ? 'h' : 'v');
+        var rect = rectOf(x, y, dir);
+        var hits = 0;
+        placed.forEach(function (p) {
+          var r = rectOf(p.x, p.y, p.dir);
+          if (rect[0] < r[2] - 0.02 && rect[2] > r[0] + 0.02 &&
+              rect[1] < r[3] - 0.02 && rect[3] > r[1] + 0.02) hits += 1;
+        });
+        var overflow = Math.max(0, Math.abs(x) + (rect[2] - rect[0]) / 2 - halfW) +
+          Math.max(0, Math.abs(y) + (rect[3] - rect[1]) / 2 - halfH);
+        var turned = h !== heading;
+        // First tile of an arm must run straight out of the spinner.
+        // Bend after 4 tiles; bend earlier only to stay in the box.
+        var bendCost = !turned
+          ? (inSegment >= 4 ? 0.9 * (inSegment - 3) : 0)
+          : inSegment === 0 ? 100
+          : inSegment < 2 ? 1.4
+          : inSegment >= 4 ? -0.4 : 0.35;
+        out.push({
+          heading: h, x: x, y: y, dir: dir, hits: hits, along: along,
+          turned: turned,
+          score: overflow * 3 + bendCost +
+            (turned && h !== TURN[heading] ? 0.05 : 0) +
+            0.02 * (Math.abs(x) + Math.abs(y)),
+        });
+      });
+      return out.sort(function (a, b) { return a.score - b.score; });
+    }
+    function placement(t, c) {
+      var firstFirst = c.heading === 'right' || c.heading === 'down';
+      return {
+        tile: firstFirst ? [t.inner, t.outer] : [t.outer, t.inner],
+        // Up arm is the 'center' end everywhere else (legalMoves,
+        // openEnds, caps): tagging it 'up' hid its end cap behind
+        // the branch tile in both apps.
+        x: c.x, y: c.y, dir: c.dir, end: end === 'up' ? 'center' : end,
+        heading: c.heading, spinner: false,
+      };
+    }
+    // Backtracking search: greedy bends snake into neighbouring arms,
+    // so search for a zero-overlap path (candidates in score order,
+    // failed states memoised, node budget bounded). Greedy fallback
+    // below only runs if the budget is exhausted.
+    var budget = 4000;
+    var failed = {};
+    function search(i, cx, cy, heading, inSegment, chosen) {
+      if (i >= tiles.length) return chosen;
+      if (budget-- <= 0) return null;
+      var key = i + '|' + cx.toFixed(2) + '|' + cy.toFixed(2) + '|' +
+        heading + '|' + Math.min(inSegment, 5);
+      if (failed[key]) return null;
+      var placed = placements.concat(chosen);
+      var cands = candidates(tiles[i], cx, cy, heading, inSegment, placed);
+      for (var k = 0; k < cands.length; k++) {
+        var c = cands[k];
+        if (c.hits > 0) continue;
+        var dd = DIRS[c.heading];
+        var got = search(i + 1,
+          c.x + dd[0] * (c.along / 2 + GAP),
+          c.y + dd[1] * (c.along / 2 + GAP),
+          c.heading, c.turned ? 1 : inSegment + 1,
+          chosen.concat([placement(tiles[i], c)]));
+        if (got) return got;
+        if (budget <= 0) return null;
+      }
+      failed[key] = true;
+      return null;
+    }
+    var found = search(0, startX, startY, end, 0, []);
+    if (found) {
+      found.forEach(function (p) { placements.push(p); });
+      return;
+    }
     var heading = end;
     var cx = startX; var cy = startY; var inSegment = 0;
     tiles.forEach(function (t) {
-      var isDouble = t.tile[0] === t.tile[1];
-      var along = isDouble ? 1 : 2;
-      // Bend pinwheel-style after 4 tiles — but earlier, or the other
-      // way, when the preferred spot would land on a neighbouring arm.
-      var preferred = inSegment >= 4 ? TURN[heading] : heading;
-      var candidates = [preferred, TURN[heading], TURN[OPPOSITE[heading]], heading]
-        .filter(function (h, i, a) { return a.indexOf(h) === i; });
-      var best = null;
-      candidates.forEach(function (h) {
-        var d = DIRS[h];
-        var x = cx + d[0] * (along / 2); var y = cy + d[1] * (along / 2);
-        var horiz = h === 'right' || h === 'left';
-        var dir = isDouble ? (horiz ? 'v' : 'h') : (horiz ? 'h' : 'v');
-        var hits = overlaps(rectOf(x, y, dir));
-        if (!best || hits < best.hits) {
-          best = { heading: h, x: x, y: y, dir: dir, hits: hits };
-        }
+      var cands = candidates(t, cx, cy, heading, inSegment, placements);
+      cands.sort(function (a, b) {
+        return (a.hits * 100 + a.score) - (b.hits * 100 + b.score);
       });
-      var turned = best.heading !== heading;
+      var best = cands[0];
+      placements.push(placement(t, best));
+      var dd = DIRS[best.heading];
+      cx = best.x + dd[0] * (best.along / 2 + GAP);
+      cy = best.y + dd[1] * (best.along / 2 + GAP);
+      inSegment = best.turned ? 1 : inSegment + 1;
       heading = best.heading;
-      var firstFirst = heading === 'right' || heading === 'down';
-      placements.push({
-        tile: firstFirst ? [t.inner, t.outer] : [t.outer, t.inner],
-        x: best.x, y: best.y, dir: best.dir, end: end, spinner: false,
-      });
-      var dd = DIRS[heading];
-      cx = best.x + dd[0] * (along / 2 + GAP);
-      cy = best.y + dd[1] * (along / 2 + GAP);
-      inSegment = turned ? 1 : inSegment + 1;
     });
   }
-  if (idx == null) {
-    walk('right', board.map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), -1, 0);
-  } else {
-    placements.push({ tile: board[idx].slice(), x: 0, y: 0, dir: 'v', end: 'spinner', spinner: true });
-    walk('right', board.slice(idx + 1).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0.5 + GAP, 0);
-    walk('left', board.slice(0, idx).reverse().map(function (t) { return { tile: t, inner: t[1], outer: t[0] }; }), -0.5 - GAP, 0);
-    walk('up', (state.branch || []).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0, -1 - GAP);
-    walk('down', (state.branchDown || []).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0, 1 + GAP);
+  function attempt(scale) {
+    placements = [];
+    halfW = baseHalfW * scale; halfH = baseHalfH * scale;
+    if (idx == null) {
+      walk('right', board.map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), -1, 0);
+    } else {
+      placements.push({ tile: board[idx].slice(), x: 0, y: 0, dir: 'v', end: 'spinner', heading: 'up', spinner: true });
+      walk('right', board.slice(idx + 1).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0.5 + GAP, 0);
+      walk('left', board.slice(0, idx).reverse().map(function (t) { return { tile: t, inner: t[1], outer: t[0] }; }), -0.5 - GAP, 0);
+      walk('up', (state.branch || []).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0, -1 - GAP);
+      walk('down', (state.branchDown || []).map(function (t) { return { tile: t, inner: t[0], outer: t[1] }; }), 0, 1 + GAP);
+    }
+    var hits = 0;
+    for (var i = 0; i < placements.length; i++) {
+      for (var j = i + 1; j < placements.length; j++) {
+        var a = rectOf(placements[i].x, placements[i].y, placements[i].dir);
+        var b = rectOf(placements[j].x, placements[j].y, placements[j].dir);
+        if (a[0] < b[2] - 0.02 && a[2] > b[0] + 0.02 &&
+            a[1] < b[3] - 0.02 && a[3] > b[1] + 0.02) hits += 1;
+      }
+    }
+    return hits;
   }
+  // Arms laid earlier can box in later ones; retrying with a roomier
+  // target box (arms bend later, tiles shrink a little) almost always
+  // finds a zero-overlap cross. Smallest clean box wins.
+  var best = null;
+  [1, 1.3, 1.7, 2.3, 3.2, 4.5].forEach(function (scale) {
+    if (best && best.hits === 0) return;
+    var hits = attempt(scale);
+    if (!best || hits < best.hits) best = { hits: hits, placements: placements.slice() };
+  });
+  placements = best.placements;
   var bounds = { minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9 };
   placements.forEach(function (p) {
     var hw = p.dir === 'h' ? 1 : 0.5; var hh = p.dir === 'h' ? 0.5 : 1;
@@ -1030,13 +1189,21 @@ function turnHint(board, moves, opts) {
       : 'Tap the boneyard to draw your dominoes (' +
           (o.handCount || 0) + '/' + (o.drawTarget || '?') + ')';
   }
-  if (!o.isMyTurn || o.phase === 'roundOver') return '';
+  if (!o.isMyTurn || o.phase === 'roundOver' || o.phase === 'matchOver') return '';
   if (o.phase === 'opening') {
     var why = o.openingReason === 'winner'
       ? 'Winner starts'
-      : o.openingDouble != null && o.openingDouble >= 0
-        ? 'Highest double ' + o.openingDouble + '-' + o.openingDouble + ' starts'
-        : 'Highest double starts';
+      : o.openingReason === 'passedLead'
+        ? 'Lead passed to you'
+        : o.openingDouble != null && o.openingDouble >= 0
+          ? 'Highest double ' + o.openingDouble + '-' + o.openingDouble + ' starts'
+          : 'Highest double starts';
+    // Deadlock-guard lead: moves exist but none is a double (the
+    // boneyard cannot supply one), so any tile may lead.
+    var guardLead = moves && moves.length > 0 && moves.every(function (m) {
+      return m.tile && m.tile[0] !== m.tile[1];
+    });
+    if (guardLead) return why + ' — no double available, lead any tile';
     if (o.openingReason === 'highestDouble' && o.openingDouble != null && o.openingDouble >= 0) {
       return 'Play your highest double ' + o.openingDouble + '-' + o.openingDouble + ' (gold tile)';
     }
@@ -1062,6 +1229,11 @@ function lastPlayLine(state, myId) {
   var who = lp.playerId === myId ? 'You' : nameFor(state, lp.playerId);
   var verb = lp.playerId === myId ? 'played' : 'played';
   if (lp.opening) {
+    // A non-double can only open via the deadlock guard; name it as-is.
+    if (lp.tile[0] !== lp.tile[1]) {
+      return who + ' opened with ' + lp.tile[0] + '-' + lp.tile[1] +
+        (lp.points ? ' · +' + lp.points : '');
+    }
     return who + ' opened with double-' + lp.tile[0] +
       (state.openingReason === 'highestDouble' ? ' (highest double)' : '') +
       (lp.points ? ' · +' + lp.points : '');
@@ -1088,7 +1260,9 @@ function roundBanner(state, myId) {
   if (rr.fivesPoints) parts.push('+' + rr.fivesPoints + ' fives');
   if (rr.points) parts.push('+' + rr.points + (rr.blocked ? ' blocked pips' : ' leftover pips'));
   var detail = parts.length > 1 || rr.fivesPoints
-    ? ' (' + parts.join(' + ') + (parts.length > 1 ? ' = +' + gain + ' pts' : '') + ')'
+    ? ' (' + parts.map(function (part, i) {
+        return i === 0 ? part : part.replace(/^\+/, '');
+      }).join(' + ') + (parts.length > 1 ? ' = +' + gain + ' pts' : '') + ')'
     : gain ? ' +' + gain + ' pts' : '';
   if (state.phase === 'matchOver') {
     return name + ' ' + verb + ' the match — first to ' +
@@ -1106,9 +1280,37 @@ function openingLine(state, myId) {
   var leader = state.players.filter(function (p) { return p.id === state.turn; })[0];
   var name = leader ? leader.name : 'Leader';
   var mine = state.turn === myId;
+  // Deadlock-guard lead: no double available to the leader (hand and
+  // boneyard cannot supply one), so any tile may lead. Known from the
+  // public openingAnyTile flag, or from the leader's hand + boneyard
+  // faces when the caller may see them (host/solo, or the leader).
+  var leaderHand = state.leaderHand ||
+    (state.hands && state.hands[state.turn]) || null;
+  var yardCannotSupply = Array.isArray(state.boneyard)
+    ? !state.boneyard.some(function (t) { return t[0] === t[1]; })
+    : state.boneyardCount === 0;
+  var guardLead = !!state.openingAnyTile ||
+    !!(leaderHand && yardCannotSupply &&
+       !leaderHand.some(function (t) { return t[0] === t[1]; }));
+  if (guardLead) {
+    if (state.openingReason === 'winner') {
+      return mine ? 'You won last round — no double available, lead any tile'
+        : name + ' won last round — no double available, they lead any tile';
+    }
+    if (state.openingReason === 'passedLead') {
+      return mine ? 'Lead passed to you — no double available, lead any tile'
+        : name + ' leads — no double available, they lead any tile';
+    }
+    return mine ? 'No double available — you lead any tile'
+      : name + ' has no double available — they lead any tile';
+  }
   if (state.openingReason === 'winner') {
     return mine ? 'You won last round — you lead: play a double'
       : name + ' won last round — they lead with a double';
+  }
+  if (state.openingReason === 'passedLead') {
+    return mine ? 'Lead passed to you — play a double'
+      : name + ' leads — they play a double';
   }
   var d = state.openingDouble;
   if (d == null || d < 0) return mine ? 'Highest double — you lead' : name + ' has the highest double';

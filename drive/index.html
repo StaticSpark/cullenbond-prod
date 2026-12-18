@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1f3a">
+<meta name="color-scheme" content="dark">
 <title>Slow Drive — Shorter miles. Less fuel.</title>
-<meta name="description" content="Slow Drive is a free app for drivers: it puts the shortest, cheapest surface route first and shows miles, estimated time, gallons and fuel cost for every route.">
+<meta name="description" content="Slow Drive is a free route builder for drivers. Compare fastest, shortest-mile and alternate routes by miles, estimated time, gallons and estimated fuel cost. No live traffic.">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0b1f3a;color:#eef4fb}
 a{color:#7dd3fc}
-header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;max-width:960px;margin:auto}
+header{padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 16px;max-width:960px;margin:auto}
+img{max-width:100%;height:auto}
 .logo{font-size:30px;font-weight:800}.logo span{color:#2dd4bf}
 main{max-width:960px;margin:auto;padding:0 20px 72px}
 .hero{text-align:center;padding:32px 0 8px}
@@ -20,17 +23,18 @@ main{max-width:960px;margin:auto;padding:0 20px 72px}
 .btn{display:block;background:#2dd4bf;color:#06281f;font-weight:800;text-decoration:none;padding:16px 22px;border-radius:999px;font-size:18px;margin:10px auto;max-width:440px}
 .btn.alt{background:#1e3a5f;color:#eef4fb;font-size:16px;padding:13px 22px}
 .steps{text-align:left;max-width:440px;margin:16px auto 4px;line-height:1.6;color:#b9c9dc}
-.qr{margin-top:18px}.qr img{width:170px;background:#fff;padding:10px;border-radius:16px}
+.qr{margin-top:18px}.qr img{width:170px;max-width:100%;background:#fff;padding:10px;border-radius:16px}
 .mut{color:#93a9c4;font-size:14px;line-height:1.55}
-.shots{display:flex;gap:16px;overflow-x:auto;padding:28px 4px 12px;justify-content:center;flex-wrap:wrap}
+.shots{display:flex;gap:16px;padding:28px 4px 12px;justify-content:center;flex-wrap:wrap}
 .shots figure{margin:0;text-align:center}
-.shots img{width:220px;border-radius:26px;border:3px solid #1e3a5f;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.shots img{width:220px;max-width:100%;border-radius:26px;border:3px solid #1e3a5f;box-shadow:0 14px 34px rgba(0,0,0,.45)}
 .shots figcaption{color:#93a9c4;font-size:14px;margin-top:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px;margin-top:26px}
 .card{background:#10294a;border:1px solid #1e3a5f;border-radius:18px;padding:24px}
 .card h2{margin:0 0 10px;font-size:22px}
 .card p{color:#b9c9dc;line-height:1.6;margin:0}
-footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1.8}
+footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px 20px;line-height:1.8}
+footer a{display:inline-block;padding:10px 6px}
 </style>
 </head>
 <body>
@@ -38,17 +42,17 @@ footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1
 <main>
 <section class="hero">
 <h1>Shorter miles.<br>Less fuel.</h1>
-<p>Most map apps send you the fastest way and burn your fuel doing it. Slow Drive puts the shortest surface route first, with miles, estimated time, gallons and fuel cost for every route — then hands your pick to Google Maps or Apple Maps.</p>
+<p>Compare up to three distinct routes — fastest, shortest-mile (preselected), and an alternate when one exists — by miles, estimated time, gallons, and estimated fuel cost. Then hand your pick to Google Maps or Apple Maps.</p>
 </section>
 
 <section class="get" id="download">
 <h2>📱 Get Slow Drive — free</h2>
-<p id="deviceNote">Two taps, about a minute.</p>
-<a class="btn" id="btnExpo" href="exp://u.expo.dev/152cc931-1bea-4f3f-956c-9329016add2d?channel-name=main">▶ Open Slow Drive</a>
+<p id="deviceNote">Two steps: install Expo Go, then open Slow Drive.</p>
 <a class="btn alt" href="https://expo.dev/go">Step 1: Get Expo Go (free)</a>
+<a class="btn" id="btnExpo" href="exp://u.expo.dev/152cc931-1bea-4f3f-956c-9329016add2d?channel-name=main">Step 2: ▶ Open Slow Drive</a>
 <ol class="steps">
-<li>Install <b>Expo Go</b> — the free app that runs Slow Drive — from the button above.</li>
-<li>Come back here and tap <b>Open Slow Drive</b>. That's it.</li>
+<li>Install <b>Expo Go</b> — the free app that runs Slow Drive.</li>
+<li>Come back here and tap <b>Step 2</b>. Already have Expo Go? Go straight to Step 2.</li>
 </ol>
 <p class="mut">Works on iPhone and Android. App Store and Google Play versions are estimated for production <b>January 1, 2027</b> — join the waitlist below and we'll email you at launch.</p>
 <div class="qr">
@@ -60,7 +64,7 @@ footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1
 
 <section class="get" id="waitlist">
 <h2>🚐 Van lifers: join the waitlist</h2>
-<p class="mut">For van lifers and big-truck drivers who want shorter, cheaper routes. Production estimated <b>January 1, 2027</b>. Join with your email — you'll get a confirmation email to verify you're real, and one launch email. No spam.</p>
+<p class="mut">For van lifers and big-truck drivers who want shorter miles and less fuel. Production estimated <b>January 1, 2027</b>. One confirmation email, one launch email. No spam.</p>
 <p style="font-weight:800;color:#2dd4bf">Waitlist open</p>
 <form id="wlForm" action="https://formsubmit.co/codehappy07@gmail.com" method="POST">
 <input type="hidden" name="_subject" value="Slow Drive waitlist signup">
@@ -75,28 +79,40 @@ footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1
 <p class="mut">Signups are sent by FormSubmit to the Slow Drive inbox. We don't show a signup count — no number here we can't verify.</p>
 </section>
 <div class="shots">
-<figure><img src="img/routes.jpg" alt="Routes on the map with fuel cost each"><figcaption>Every route, priced in fuel</figcaption></figure>
-<figure><img src="img/driving.jpg" alt="Turn-by-turn driving view with map"><figcaption>Turn-by-turn, map always up</figcaption></figure>
-<figure><img src="img/savings.jpg" alt="Savings dashboard"><figcaption>Your savings, counted</figcaption></figure>
+<figure><img src="img/routes.jpg" alt="Routes on the map with fuel cost each"><figcaption>Distinct routes, estimated fuel cost each</figcaption></figure>
+<figure><img src="img/driving.jpg" alt="Driving view with map and voice guidance"><figcaption>Map up, voice maneuvers</figcaption></figure>
+<figure><img src="img/savings.jpg" alt="Estimated savings ledger"><figcaption>Estimated savings, logged</figcaption></figure>
 </div>
 
 <div class="grid">
 <section class="card">
-<h2>⛽ Why it saves</h2>
-<p>Fastest is rarely cheapest. A surface route a few minutes slower can be miles shorter and burn noticeably less — Slow Drive shows the trade-off in dollars, using your car's real MPG and current fuel prices.</p>
+<h2>⛽ Shorter can use less fuel</h2>
+<p>A route a few minutes slower can be miles shorter. Slow Drive estimates the trade-off in gallons and dollars from the MPG and fuel price shown in the app — estimates, not a promise you will save.</p>
 </section>
 <section class="card">
 <h2>🗺️ Stays on your route</h2>
-<p>When you open a route in Google or Apple Maps, Slow Drive pins it with anchors in short segments, so Maps can't quietly jump you back to the freeway.</p>
+<p>Slow Drive hands your pick to Google or Apple Maps in short anchored segments, so Maps is less likely to reroute you back to the freeway.</p>
 </section>
 <section class="card">
 <h2>⏱️ Honest times</h2>
-<p>Times are estimates from road type and stops — no live traffic yet. Fuel cost, miles and gallons are the numbers to compare; check your maps app for current conditions.</p>
+<p>Times are estimates from road type and stops — <b>no live traffic</b>. Compare miles, gallons, and estimated fuel cost; check your maps app for current conditions.</p>
+</section>
+<section class="card">
+<h2>🧭 Route builder, not navigator</h2>
+<p>Slow Drive builds and compares routes, then hands your pick to Google Maps or Apple Maps to navigate. The route builder is free.</p>
 </section>
 </div>
+
+<section class="get" id="pro">
+<p style="font-weight:800;color:#f9ab00;letter-spacing:.5px;margin:0 0 6px">PREVIEW — NOT FOR SALE YET</p>
+<h2>⭐ Slow Drive Pro</h2>
+<p class="mut">Planned pricing: <b style="color:#eef4fb">$3.99/month</b> or <b style="color:#eef4fb">$19.99/year</b> (about $1.67/month). Planned Pro features (not available yet): live-traffic times, CarPlay / Android Auto, unlimited history with export, and saved routes with fuel-price alerts.</p>
+<p class="mut"><b style="color:#2dd4bf">Free forever:</b> building and comparing routes, estimated fuel cost per route, the Google/Apple Maps handoff, avoid-freeways, voice guidance, and your estimated-savings ledger. Nothing safety-related is ever paywalled.</p>
+<p class="mut">Pro is not on sale yet — no charge today, nothing to cancel. When it launches it will be an auto-renewing subscription billed through the App Store / Google Play; it renews unless cancelled at least 24 hours before the period ends, and you can manage or cancel anytime in your store account settings. Planned prices may change before launch. Join the waitlist above to hear when it opens.</p>
+</section>
 </main>
 <footer>Slow Drive — free for drivers · <a href="privacy.html">Privacy</a> · Support: this page<br>
-Routes, times and fuel costs are estimates.</footer>
+Slow Drive is a route-planning tool, not a navigation or safety service. Routes, times, gallons, and fuel costs are estimates and may be wrong; there is no live traffic, closure, or hazard data. Roads, laws, and conditions change — always follow posted signs, traffic laws, and your own judgment, and never interact with the app while driving. When you hand a route to Google Maps or Apple Maps, that app does the navigating under its own terms. Fuel savings are estimates, not a guarantee you will save money.</footer>
 <script>
 (function(){
   var ua = navigator.userAgent || '';
@@ -104,10 +120,10 @@ Routes, times and fuel costs are estimates.</footer>
   var btn = document.getElementById('btnExpo');
   if (/iPhone|iPad|iPod/i.test(ua)) {
     note.textContent = "You're on iPhone — install Expo Go, then tap Open.";
-    btn.textContent = '▶ Open Slow Drive on iPhone';
+    btn.textContent = 'Step 2: ▶ Open Slow Drive on iPhone';
   } else if (/Android/i.test(ua)) {
     note.textContent = "You're on Android — install Expo Go, then tap Open.";
-    btn.textContent = '▶ Open Slow Drive on Android';
+    btn.textContent = 'Step 2: ▶ Open Slow Drive on Android';
   } else {
     note.textContent = 'Scan the QR code with your phone, or open Slow Drive below.';
   }

@@ -7,9 +7,9 @@
 // radius = 1. Segment order clockwise from top:
 //   [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]
 // Each segment is 18 degrees, centered on its number, angle clockwise
-// from top. Radii: bullseye r<=0.037 (50, counts as double for
-// checkout), outer bull r<=0.094 (25, not a double), triple ring
-// 0.582-0.629 (x3), double ring 0.953-1.0 (x2), r>1 miss, else single.
+// from top. Radii (WDF mm/170): bullseye r<=0.0374 (50, double for
+// checkout), outer bull r<=0.0935 (25), triple 0.5847-0.6318 (x3),
+// double 0.9529-1.0 (x2), r>1 miss, else single.
 //
 // Rules: 501/301, 2-4 players (human/bot), 3 darts a turn, double-out.
 // Bust (below 0, exactly 1, or 0 without a double) voids the whole turn.
@@ -28,11 +28,11 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const SEGMENTS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
   const RADII = {
-    bullseye: 0.037,
-    outerBull: 0.094,
-    tripleInner: 0.582,
-    tripleOuter: 0.629,
-    doubleInner: 0.953,
+    bullseye: 0.0374, // 6.35mm / 170mm (WDF: 12.7mm dia)
+    outerBull: 0.0935, // 15.9 / 170 (31.8mm dia)
+    tripleInner: 0.5847, // 99.4 / 170
+    tripleOuter: 0.6318, // 107.4 / 170
+    doubleInner: 0.9529, // 162 / 170 (8mm ring)
     doubleOuter: 1.0,
   };
   const ROOM_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I/L/O — easy to read aloud
@@ -44,7 +44,7 @@
   function emptyMarks() { var m = {}; CRICKET_NUMBERS.forEach(function (n) { m[n] = 0; }); return m; }
   function markSymbol(n) { return n >= 3 ? '⊗' : n === 2 ? '✕' : n === 1 ? '/' : '·'; }
   function cricketMaps(players) { var marks = {}, points = {}; players.forEach(function (p) { marks[p.id] = emptyMarks(); points[p.id] = 0; }); return { marks: marks, points: points }; }
-  const BOT_SPREAD = 0.045; // Gaussian sigma in logic coords
+  const BOT_SPREAD = 0.06; // Gaussian sigma in logic coords; same as app DEFAULT_BOT_SIGMA
 
   // ---- geometry -------------------------------------------------------
 
@@ -506,7 +506,7 @@
   // sideways (pull left -> dart goes right, like a real slingshot).
   // ---------------------------------------------------------------------------
 
-  const SLING = { minPower: 0.08, sweetLow: 0.45, sweetHigh: 0.78, maxDragPx: 220 };
+  const SLING = { minPower: 0.08, sweetLow: 0.45, sweetHigh: 0.78, maxDragPx: 170 };
 
   function pullPower(dragDownPx, maxDragPx) {
     const max = Number.isFinite(maxDragPx) && maxDragPx > 0 ? maxDragPx : SLING.maxDragPx;
@@ -516,9 +516,12 @@
 
   function slingSigma(power) {
     const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
-    let sigma = 0.012 + 0.1 * Math.pow(p, 2.5);
-    if (p >= SLING.sweetLow && p <= SLING.sweetHigh) sigma *= 0.7;
-    return sigma;
+  // Flat-ish in the sweet zone: the old curve more than doubled across
+  // it (0.018 -> 0.046), so the far half of "green" was a trap. Now
+  // 0.018 -> 0.030 across sweet, then wild grows fast.
+  if (p < SLING.sweetLow) return 0.01 + 0.008 * (p / SLING.sweetLow);
+  if (p <= SLING.sweetHigh) return 0.018 + 0.012 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
+  return 0.03 * Math.exp(4 * (p - SLING.sweetHigh));
   }
 
   function slingDrop(power) {
@@ -537,16 +540,39 @@
   }
 
   // Landing point for a slingshot release at an aim point.
-  function slingLanding(aim, power, steer, rng) {
-    const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
-    const sigma = slingSigma(p);
-    const x = aim.x + (Number.isFinite(steer) ? steer : 0) + gaussian(rng) * sigma;
-    const y = aim.y - slingDrop(p) + gaussian(rng) * sigma;
-    return { x, y, ...scoreAt(x, y), power: p, sigma };
+  // Aim assist (Pro Darts-style): scales wobble sigma only, never sold.
+  const ASSIST = { high: 0.6, med: 1.0, off: 1.4 };
+  function assistScale(name) {
+    return Object.prototype.hasOwnProperty.call(ASSIST, name) ? ASSIST[name] : 1.0;
   }
 
-  function genRoomCode(rand) {
-    const r = typeof rand === 'function' ? rand : Math.random;
+  // Flick-up alternate throw: upward velocity (px/ms) -> same 0..1 power
+  // curve as the slingshot pull. ~0.9 px/ms = sweet, ~1.45 tops it.
+  function flickPower(velocityPxPerMs, dragUpPx) {
+    const v = Number.isFinite(velocityPxPerMs) ? velocityPxPerMs : 0;
+    const d = Number.isFinite(dragUpPx) ? dragUpPx : 0;
+    if (d < 24 || v < 0.25) return 0;
+    return Math.max(0, Math.min(1, (v - 0.2) / 1.6));
+  }
+
+  // Board budget: min(width-16, 62vh, 560) — no-scroll game screen.
+  function boardSizeFor(width, height) {
+    const w = Number.isFinite(width) ? width : 390;
+    const h = Number.isFinite(height) ? height : 844;
+    return Math.max(180, Math.floor(Math.min(w - 16, h * 0.62, 560, h - 445))); // h-445: chrome+pouch fit short Android (360x640)
+  }
+
+  function slingLanding(aim, power, steer, rng, assist) {
+    const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
+    const scale = Number.isFinite(assist) ? Math.max(0.4, Math.min(1.6, assist)) : 1;
+    const sigma = slingSigma(p) * scale;
+    const x = aim.x + (Number.isFinite(steer) ? steer : 0) + gaussian(rng) * sigma;
+    const y = aim.y - slingDrop(p) + gaussian(rng) * sigma;
+    return { ...scoreAt(x, y), power: p, sigma };
+  }
+
+  function genRoomCode(rng) {
+    const r = typeof rng === 'function' ? rng : Math.random;
     let code = '';
     for (let i = 0; i < 4; i += 1) {
       code += ROOM_LETTERS[Math.floor(r() * ROOM_LETTERS.length) % ROOM_LETTERS.length];
@@ -560,28 +586,17 @@
     return /^[A-Z]{4}$/.test(code) ? code : null;
   }
 
-  // ---- mock pot / balances (same math as dominoes-web) ----------------
-
-  function nextId(prefix, items) {
-    let max = 0;
-    items.forEach((item) => {
-      const n = parseInt(String(item.id).slice(prefix.length), 10);
-      if (Number.isFinite(n) && n > max) max = n;
-    });
-    return prefix + (max + 1);
-  }
+  // ---- mock pot / balances (ledger only, no real money) ----------------
 
   function startPot(state, stake) {
     if (!STAKES.includes(stake)) return state;
     const next = clone(state);
-    // Everyone starts IN; tap to sit out.
-    next.pot = { stake, inIds: next.players.map((p) => p.id) };
+    next.pot = { stake, inIds: next.players.map((pl) => pl.id) }; // everyone IN; tap to sit out
     return next;
   }
 
   function togglePotPlayer(state, playerId) {
-    if (!state.pot) return state;
-    if (!state.players.some((p) => p.id === playerId)) return state;
+    if (!state.pot || !state.players.some((pl) => pl.id === playerId)) return state;
     const next = clone(state);
     next.pot.inIds = next.pot.inIds.includes(playerId)
       ? next.pot.inIds.filter((id) => id !== playerId)
@@ -597,59 +612,45 @@
   }
 
   function potTotal(pot) {
-    if (!pot) return 0;
-    return pot.stake * pot.inIds.length;
+    return pot ? pot.stake * pot.inIds.length : 0;
   }
 
-  // Settle the pot: winner takes the whole pot. Needs 2+ players in,
-  // and the winner must be one of them. Ledger only — no money moves.
+  // Settle the pot to a winner who was IN (2+ in). No-op otherwise.
   function pickWinner(state, winnerId) {
-    if (!state.pot) return state;
-    if (state.pot.inIds.length < 2) return state;
-    if (!state.pot.inIds.includes(winnerId)) return state;
+    if (!state.pot || state.pot.inIds.length < 2 || !state.pot.inIds.includes(winnerId)) return state;
     const next = clone(state);
-    next.ledger.push({
-      id: nextId('l', next.ledger),
+    next.ledger = [...(next.ledger || []), {
+      id: 'l' + ((next.ledger || []).length + 1),
       winnerId,
       stake: next.pot.stake,
       inIds: [...next.pot.inIds],
       pot: potTotal(next.pot),
-    });
+    }];
     next.pot = null;
     return next;
   }
 
-  // Per-player net across settled pots. Winner nets pot minus their own
-  // stake; everyone else in nets minus their stake. Always sums to zero.
-  function netLedger(state) {
-    const net = {};
-    state.players.forEach((p) => { net[p.id] = 0; });
-    state.ledger.forEach((entry) => {
-      entry.inIds.forEach((id) => {
-        if (!(id in net)) net[id] = 0;
-        net[id] -= entry.stake;
-      });
-      if (!(entry.winnerId in net)) net[entry.winnerId] = 0;
-      net[entry.winnerId] += entry.pot;
-    });
-    return state.players.map((p) => ({ id: p.id, name: p.name, net: net[p.id] || 0 }));
-  }
-
-  // Mock top-up: +$20 mock when a balance runs low. Free, unlimited, fake.
   function topUp(state, playerId) {
-    if (!state.players.some((p) => p.id === playerId)) return state;
+    if (!state.players.some((pl) => pl.id === playerId)) return state;
     const next = clone(state);
+    next.topUps = { ...(next.topUps || {}) };
     next.topUps[playerId] = (next.topUps[playerId] || 0) + TOP_UP;
     return next;
   }
 
-  // Mock balance per player: $20 start + net + top-ups.
+  // Per-player mock balance: start + settled-pot net + top-ups. Net is zero-sum.
   function balances(state) {
-    return netLedger(state).map((row) => ({
-      id: row.id,
-      name: row.name,
-      net: row.net,
-      balance: START_BALANCE + row.net + (state.topUps[row.id] || 0),
+    const net = {};
+    state.players.forEach((pl) => { net[pl.id] = 0; });
+    (state.ledger || []).forEach((entry) => {
+      entry.inIds.forEach((id) => { net[id] = (net[id] || 0) - entry.stake; });
+      net[entry.winnerId] = (net[entry.winnerId] || 0) + entry.pot;
+    });
+    return state.players.map((pl) => ({
+      id: pl.id,
+      name: pl.name,
+      net: net[pl.id] || 0,
+      balance: START_BALANCE + (net[pl.id] || 0) + ((state.topUps || {})[pl.id] || 0),
     }));
   }
 
@@ -660,49 +661,16 @@
   }
 
   return {
-    SEGMENTS,
-    RADII,
-    STAKES,
-    START_BALANCE,
-    TOP_UP,
-    START_SCORES,
-    CRICKET_NUMBERS,
-    emptyMarks,
-    markSymbol,
-    BOT_SPREAD,
-    scoreAt,
-    pointFor,
-    pointForLabel,
-    checkoutHint,
-    createInitialState,
-    setPlayers,
-    setStartScore,
-    setLegsToWin,
-    startMatch,
-    currentPlayer,
-    dartsLeft,
-    throwDart,
-    nextLeg,
-    gaussian,
-    SLING,
-    pullPower,
-    slingSigma,
-    slingDrop,
-    slingZone,
-    slingLanding,
-    botAim,
-    botThrow,
-    botTakeTurn,
-    genRoomCode,
-    normalizeRoomCode,
-    startPot,
-    togglePotPlayer,
-    cancelPot,
-    potTotal,
-    pickWinner,
-    netLedger,
-    topUp,
-    balances,
-    formatMoney,
+    SEGMENTS, RADII, ROOM_LETTERS, STAKES, START_BALANCE, TOP_UP,
+    START_SCORES, CRICKET_NUMBERS, BOT_SPREAD, SLING,
+    emptyMarks, markSymbol, scoreAt, pointFor, pointForLabel,
+    checkoutHint, createInitialState, setPlayers, setStartScore,
+    setLegsToWin, startMatch, currentPlayer, dartsLeft, throwDart,
+    nextLeg, gaussian, botAim, botThrow, botTakeTurn,
+    pullPower, slingSigma, slingDrop, slingZone, slingLanding,
+    ASSIST, assistScale, flickPower, boardSizeFor,
+    genRoomCode, normalizeRoomCode,
+    startPot, togglePotPlayer, cancelPot, potTotal, pickWinner,
+    topUp, balances, formatMoney,
   };
 });
