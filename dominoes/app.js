@@ -1094,7 +1094,7 @@
       b.className = Number(b.dataset.stake) === stakePerRound ? 'gold' : 'out';
     });
   });
-  el('solo-start').addEventListener('click', startSolo);
+  el('solo-start').addEventListener('click', function () { startSolo(); });
   el('join-toggle').addEventListener('click', function () {
     var p = el('join-panel'); p.hidden = !p.hidden;
     document.body.classList.toggle('joining', !p.hidden);
@@ -1106,8 +1106,8 @@
       }, 350);
     }
   });
-  el('create-party').addEventListener('click', createParty);
-  el('join-party').addEventListener('click', joinParty);
+  el('create-party').addEventListener('click', function () { createParty(); });
+  el('join-party').addEventListener('click', function () { joinParty(); });
   // Keyboard join: Enter in the code (or name) field joins, same as
   // tapping Join — no hunting for the button with the keyboard up.
   ['join-code', 'join-name'].forEach(function (id) {
@@ -1191,7 +1191,7 @@
     }
     if (apply(function () { return G.startRound(gs, Math.random); })) afterHostChange();
   });
-  el('leave-game').addEventListener('click', leaveGame);
+  el('leave-game').addEventListener('click', function () { leaveGame(); });
   el('sound-btn').addEventListener('click', function () {
     muted = !muted;
     try { window.localStorage.setItem('dominoes-muted', muted ? '1' : '0'); } catch (e) {}
