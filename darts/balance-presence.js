@@ -17,7 +17,7 @@
     var out = ds.filter(function(d){return !paid[d.key];}).reduce(function(s,d){return s+d.amount;},0);
     mount.hidden = false;
     mount.innerHTML = '<div style="border:2px solid var(--gold,#f2c14e);border-radius:14px;padding:14px;margin:12px 0;text-align:center">' +
-      '<div style="font-size:20px;font-weight:800">💵 Balance — settle in person</div>' +
+      '<div style="font-size:1.25rem;font-weight:800">💵 Balance — settle in person</div>' +
       '<div style="margin:10px 0"><button type="button" data-stake="1" class="'+(stake===1?'gold':'out')+'">$1 game</button> ' +
       '<button type="button" data-stake="5" class="'+(stake===5?'gold':'out')+'">$5 game</button></div>' +
       (ds.length ? ds.map(function(d){
