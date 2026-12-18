@@ -61,13 +61,18 @@ footer{text-align:center;color:#6d84a3;font-size:13px;padding:26px;line-height:1
 <section class="get" id="waitlist">
 <h2>🚐 Van lifers: join the waitlist</h2>
 <p class="mut">For van lifers and big-truck drivers who want shorter, cheaper routes. Production estimated <b>January 1, 2027</b>. Join with your email — you'll get a confirmation email to verify you're real, and one launch email. No spam.</p>
-<p id="wlCount" style="font-weight:800;color:#2dd4bf">Loading waitlist count…</p>
-<form id="wlForm">
-<input type="email" name="email" required placeholder="you@email.com" style="width:100%;max-width:440px;padding:15px;border-radius:999px;border:1px solid #1e3a5f;background:#0b1f3a;color:#eef4fb;font-size:17px;text-align:center">
-<input type="text" name="_honey" style="display:none">
-<button class="btn" type="submit" style="border:0;cursor:pointer;width:100%">Join the waitlist</button>
+<p style="font-weight:800;color:#2dd4bf">Waitlist open</p>
+<form id="wlForm" action="https://formsubmit.co/codehappy07@gmail.com" method="POST">
+<input type="hidden" name="_subject" value="Slow Drive waitlist signup">
+<input type="hidden" name="_next" value="https://cullenbond.com/drive/?joined=1#waitlist">
+<input type="hidden" name="_autoresponse" value="You are on the Slow Drive waitlist. Production is estimated January 1, 2027. We will email you at launch. If you did not sign up, ignore this email.">
+<label for="wlEmail" class="mut" style="display:block;margin-bottom:8px">Email for the launch note</label>
+<input id="wlEmail" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@email.com" style="width:100%;max-width:440px;padding:15px;border-radius:999px;border:1px solid #1e3a5f;background:#0b1f3a;color:#eef4fb;font-size:17px;text-align:center">
+<input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" id="wlBtn" type="submit" style="border:0;cursor:pointer;width:100%">Join the waitlist</button>
 </form>
-<p class="mut" id="wlMsg"></p>
+<p class="mut" id="wlMsg" aria-live="polite"></p>
+<p class="mut">Signups are sent by FormSubmit to the Slow Drive inbox. We don't show a signup count — no number here we can't verify.</p>
 </section>
 <div class="shots">
 <figure><img src="img/routes.jpg" alt="Routes on the map with fuel cost each"><figcaption>Every route, priced in fuel</figcaption></figure>
@@ -111,19 +116,24 @@ Routes, times and fuel costs are estimates.</footer>
 
 <script>
 (function(){
- var C='https://countapi.mileshilliard.com/api/v1';
- function show(n){document.getElementById('wlCount').textContent=n+' van lifers on the waitlist';}
- fetch(C+'/get/slowdrive-waitlist-joins').then(r=>r.json()).then(d=>show(d.value||0)).catch(()=>{document.getElementById('wlCount').textContent='Waitlist open';});
- document.getElementById('wlForm').addEventListener('submit',function(e){
-  e.preventDefault();var f=e.target,msg=document.getElementById('wlMsg');
-  if(localStorage.getItem('slowdrive-waitlist')){msg.textContent='You are already on the list — check your inbox for confirmation.';return;}
-  msg.textContent='Joining…';
-  fetch('https://formsubmit.co/ajax/codehappy07@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({email:f.email.value,_subject:'Slow Drive waitlist signup',_autoresponse:'You are on the Slow Drive waitlist. Production is estimated January 1, 2027. We will email you at launch. If you did not sign up, ignore this email.',message:'Slow Drive van-lifer waitlist signup: '+f.email.value})})
-  .then(r=>r.json()).then(d=>{
-    if(d.success==='true'||d.success===true){localStorage.setItem('slowdrive-waitlist','1');msg.textContent='✅ You are on the list — check your inbox for the confirmation email.';
-      fetch(C+'/hit/slowdrive-waitlist-joins').then(r=>r.json()).then(d=>show(d.value)).catch(()=>{});}
-    else msg.textContent='Signup needs activation — please try again shortly.';
-  }).catch(()=>msg.textContent='Could not join — check connection and retry.');
+ var form=document.getElementById('wlForm'),msg=document.getElementById('wlMsg'),btn=document.getElementById('wlBtn');
+ if(/[?&]joined=1\b/.test(location.search))msg.textContent='Thanks — FormSubmit accepted that signup. Check your inbox for a confirmation email.';
+ else if(localStorage.getItem('slowdrive-waitlist'))msg.textContent='This browser already joined. You can join again with a different email.';
+ form.addEventListener('submit',function(e){
+  e.preventDefault();
+  var email=form.email.value.trim();
+  if(!email||!form.checkValidity()){msg.textContent='Enter a valid email address.';form.email.focus();return;}
+  btn.disabled=true;btn.textContent='Joining\u2026';msg.textContent='Joining\u2026';
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort();},15000):null;
+  fetch('https://formsubmit.co/ajax/codehappy07@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},signal:ctl?ctl.signal:undefined,body:JSON.stringify({email:email,_honey:form._honey.value,_subject:'Slow Drive waitlist signup',_autoresponse:'You are on the Slow Drive waitlist. Production is estimated January 1, 2027. We will email you at launch. If you did not sign up, ignore this email.',message:'Slow Drive van-lifer waitlist signup: '+email})})
+  .then(function(r){return r.text().then(function(t){var d={};try{d=JSON.parse(t);}catch(_){}d._status=r.status;return d;});})
+  .then(function(d){
+    if(d.success==='true'||d.success===true){localStorage.setItem('slowdrive-waitlist','1');msg.textContent='\u2705 You are on the list \u2014 check your inbox for the confirmation email.';}
+    else{msg.textContent='Not confirmed yet'+(d.message?': '+d.message:'')+' FormSubmit may still need the owner to activate this form \u2014 please try again shortly. Your email was not added until this succeeds.';}
+  })
+  .catch(function(err){msg.textContent=(err&&err.name==='AbortError')?'Timed out after 15 seconds \u2014 not confirmed. Check your connection and tap Join again.':'Could not join \u2014 not confirmed. Check your connection and tap Join again.';})
+  .then(function(){if(timer)clearTimeout(timer);btn.disabled=false;btn.textContent='Join the waitlist';});
  });
 })();
 </script>
