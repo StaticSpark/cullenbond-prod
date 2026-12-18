@@ -61,7 +61,7 @@
   #banner-slot{min-height:38px;display:flex;align-items:center;justify-content:center}
   #banner-slot #banner{margin:0;width:100%}
   #pull-hint{margin:0;width:100%;background:#1d7a3a;color:#eaffea;border-radius:12px;padding:6px 8px;font-size:14px}
-  body.playing #pouch{flex:1 1 0;min-height:180px} body.playing #assist-row{display:none} body.playing #checkout-line{min-height:0}
+  body.playing #pouch{flex:1 1 0;min-height:260px} body.playing #assist-row{display:none} body.playing #checkout-line{min-height:0}
   #pouch{min-height:34vh;justify-content:flex-start;border:2px solid var(--gold);border-radius:18px;background:rgba(242,193,78,.08);
     display:flex;flex-direction:column;align-items:center;padding-top:14px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden;position:relative}
   #pouch:active{cursor:grabbing}
@@ -91,7 +91,7 @@
   #checkout-line{text-align:center;color:var(--gold);font-size:19px;font-weight:700;min-height:24px;margin:2px 0}
   #turn-darts{display:flex;gap:10px;justify-content:center;margin:8px 0 12px}
   .dart-chip{background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:12px;min-width:72px;padding:8px 10px;text-align:center;font-size:20px;font-weight:800}
-  .dart-chip.empty{color:var(--muted);border-style:dashed}
+  .dart-chip.empty{color:var(--gold);border-style:dashed}.dart-chip.thrown{border-color:var(--gold);background:rgba(242,193,78,.18)}
   #throw{width:100%;min-height:72px;font-size:26px;letter-spacing:3px}
   #aim-line{text-align:center;color:var(--muted);font-size:16px;margin:10px 0 0}
   /* Players */
@@ -144,7 +144,7 @@
     #cricket-table{font-size:13px;margin-top:4px}
     #cricket-table th,#cricket-table td{padding:2px}
     #rail-tally,#rail-owes{font-size:13px;margin-top:4px}
-    body.playing #scoreboard{max-height:21dvh;overflow:auto} body.playing #pouch{min-height:110px} #board{width:min(calc(100vw - 32px),27dvh,420px)} body.playing #pull-hint{display:none}
+    body.playing #scoreboard{max-height:18dvh;overflow:auto} body.playing #pouch{min-height:200px} #board{width:min(calc(100vw - 32px),24dvh,420px)} body.playing #pull-hint{display:none}
   }
   @media (min-width:900px){
     body.playing main{max-width:1500px}
@@ -156,7 +156,7 @@
     body.playing .player-remaining{font-size:64px}
     body.playing .player-name{font-size:24px}
     body.playing #assist-row{grid-column:2;grid-row:3}
-    #board{width:min(52vh,560px)}
+    #board{width:min(44vh,520px)} body.playing #pouch{min-height:280px}
   }
   details section{margin-top:12px}
   summary{cursor:pointer;font-weight:800;font-size:18px;padding:12px 4px;color:var(--muted);overflow-wrap:anywhere}
@@ -343,12 +343,12 @@
   <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261218f"></script>
-<script src="credits.js?v=20261218f"></script>
-<script src="net.js?v=20261218f"></script>
-<script src="room.js?v=20261218f"></script>
-<script src="qr.js?v=20261218f"></script>
-<script src="balance-presence.js?v=20261218f"></script>
-<script src="app.js?v=20261218f"></script>
+<script src="logic.js?v=20261218g"></script>
+<script src="credits.js?v=20261218g"></script>
+<script src="net.js?v=20261218g"></script>
+<script src="room.js?v=20261218g"></script>
+<script src="qr.js?v=20261218g"></script>
+<script src="balance-presence.js?v=20261218g"></script>
+<script src="app.js?v=20261218g"></script>
 </body>
 </html>

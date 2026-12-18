@@ -522,7 +522,7 @@
   // center), so a 72-125px sweet zone was physically unreachable
   // with a mouse — normal 30-50px pulls always read "weak". At 110
   // the sweet zone is a 50-86px pull and drop ends at ~39px.
-  const SLING = { minPower: 0.12, sweetLow: 0.3, sweetHigh: 0.85, maxDragPx: 60 }; // easy: sweet 18-51px, short trackpad pull works
+  const SLING = { minPower: 0.1, sweetLow: 0.35, sweetHigh: 0.75, maxDragPx: 160 }; // real pull-back: sweet 56-120px
 
   function pullPower(dragDownPx, maxDragPx) {
     const max = Number.isFinite(maxDragPx) && maxDragPx > 0 ? maxDragPx : SLING.maxDragPx;
@@ -535,15 +535,17 @@
   // Flat-ish in the sweet zone: the old curve more than doubled across
   // it (0.018 -> 0.046), so the far half of "green" was a trap. Now
   // 0.018 -> 0.030 across sweet, then wild grows fast.
-  if (p < SLING.sweetLow) return 0.01 + 0.008 * (p / SLING.sweetLow);
-  if (p <= SLING.sweetHigh) return 0.018 + 0.012 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
-  return 0.03 * Math.exp(8 * (p - SLING.sweetHigh));
+  // Whole-board wobble radius: sigma 0.07-0.115 in sweet zone
+  // (board r=1), so the circle spans segments, not just T/D ring.
+  if (p < SLING.sweetLow) return 0.04 + 0.03 * (p / SLING.sweetLow);
+  if (p <= SLING.sweetHigh) return 0.07 + 0.045 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
+  return 0.115 * Math.exp(6 * (p - SLING.sweetHigh));
   }
 
   function slingDrop(power) {
     const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
-    if (p < 0.3) return (0.3 - p) * 1.6; // weak: drops a bit, not to the 3 (12px pull still hits 20)
-    if (p > 0.9) return -(p - 0.9) * 0.5; // overpowered: sails high
+    if (p < 0.35) return (0.35 - p) * 2.2; // weak pull drops low
+    if (p > 0.75) return -(p - 0.75) * 1.1; // strong pull overshoots high/off board
     return 0;
   }
 
@@ -557,7 +559,7 @@
 
   // Landing point for a slingshot release at an aim point.
   // Aim assist (Pro Darts-style): scales wobble sigma only, never sold.
-  const ASSIST = { high: 0.6, med: 1.0, off: 1.4 };
+  const ASSIST = { high: 0.75, med: 1.05, off: 1.45 };
   function assistScale(name) {
     return Object.prototype.hasOwnProperty.call(ASSIST, name) ? ASSIST[name] : 1.0;
   }

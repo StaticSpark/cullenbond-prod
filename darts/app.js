@@ -179,13 +179,13 @@
 
   // Aim point in logic coords; starts on T20, then the HUMAN's last
   // aim persists across darts and turns (bot aim never overwrites it).
-  var aim = L.pointFor(20, 3);
+  var aim = { x: 0, y: 0.25 }; // rough start, never a free triple
   var humanAim = { x: aim.x, y: aim.y };
   function setAim(p) { aim = p; humanAim = { x: p.x, y: p.y }; }
   var lastTurnPlayerId = null;
   var pull = isDemo ? { dx: -24, dy: 150, power: L.pullPower(150, 240) } : null; // frozen mid-pull, sweet zone
   var flying = null;
-  var assist = 'high'; // aim assist default High (first matches), never sold
+  var assist = 'med'; // harder default, never sold
   try {
     var savedAssist = window.localStorage.getItem('darts-assist');
     if (savedAssist === 'high' || savedAssist === 'med' || savedAssist === 'off') assist = savedAssist;
@@ -194,6 +194,8 @@
   try { guidedDone = !!window.localStorage.getItem('darts-guided-done'); } catch (e) {}
   if (isDemo) guidedDone = false; // screenshot shows the guided hint
   function currentSigma() { return L.slingSigma(pull ? pull.power : 0.55) * L.assistScale(assist); }
+  function wobbleOffset(now) { var sg = currentSigma(); var t = now / 1000;
+    return { x: Math.sin(t * 2.7) * sg, y: Math.sin(t * 3.9 + 1.3) * sg, sigma: sg }; }
   function zoneColor() {
     var z = L.slingZone(pull ? pull.power : 0);
     return z === 'sweet' ? '#4ade80' : z === 'wild' ? '#e07a5f' : '#f2c14e';
@@ -295,10 +297,11 @@
     // aim + wobble circle (grows with pull), bands, flying dart, meter
     if (state.phase === 'playing') {
       var sigma = currentSigma();
-      var jx = Math.sin(performance.now() / 85) * sigma * SCALE; // wobble aim, always moving
-      var jy = Math.cos(performance.now() / 110) * sigma * SCALE;
+      var wo = wobbleOffset(performance.now());
+      var jx = wo.x * SCALE; // crosshair orbits whole wobble radius
+      var jy = -wo.y * SCALE;
       ctx.beginPath();
-      ctx.arc(px(aim.x) + jx, py(aim.y) + jy, Math.max(6, sigma * 2 * SCALE), 0, Math.PI * 2);
+      ctx.arc(px(aim.x), py(aim.y), Math.max(10, sigma * 1.7 * SCALE), 0, Math.PI * 2);
       ctx.strokeStyle = pull ? zoneColor() : 'rgba(244,241,230,0.65)';
       ctx.lineWidth = pull ? 4 : 2.5;
       ctx.stroke();
@@ -327,6 +330,8 @@
     }
     if (flying) drawDartPx(flying.x, flying.y, flying.scale, -18);
     ctx.globalAlpha = 1;
+    var pd = el('pouch-dart');
+    if (pd) pd.style.transform = 'rotate(-45deg) translate(' + (pull ? Math.max(-60, Math.min(60, pull.cssDx || 0)) : 0) + 'px,' + (pull ? Math.min(150, Math.max(0, pull.cssDy || 0)) : 0) + 'px) scale(' + (pull ? 1 + pull.power * 0.5 : 1) + ')';
     var fill = el('meter-fill');
     if (fill) {
       fill.style.width = ((pull ? pull.power : 0) * 100) + '%';
@@ -340,7 +345,7 @@
     var line = el('aim-line');
     if (line) {
       var z = pull ? L.slingZone(pull.power) : null;
-      line.textContent = !pull ? 'Aiming ' + L.scoreAt(aim.x, aim.y).label + ' · move mouse / tap to aim · pull DOWN anywhere yellow, release.'
+      line.textContent = !pull ? 'Rough target ' + L.scoreAt(aim.x, aim.y).label + ' · wobble decides · pull BACK far, release in the circle.'
         : z === 'tap' ? 'Pull DOWN…'
         : z === 'weak' ? 'Weak — it will drop low'
         : z === 'sweet' ? 'Sweet spot — release!'
@@ -355,7 +360,9 @@
       var live = state.phase === 'playing' && canThrow();
       pouchEl.className = live ? '' : 'idle';
       var pl = el('pouch-label');
-      if (pl) pl.innerHTML = live ? '▼ PULL DOWN ▼<br><small>like a slingshot — release to throw</small>'
+      var dleft = 3 - state.turnDarts.length;
+      var icons = '➶'.repeat(Math.max(0, dleft)) + '·'.repeat(state.turnDarts.length);
+      if (pl) pl.innerHTML = live ? icons + ' Dart ' + (state.turnDarts.length + 1) + ' of 3 — ' + dleft + ' left<br>▼ PULL BACK ▼<br><small>pull far down, release to throw</small>'
         : state.phase !== 'playing' ? 'Match over — rematch or Home'
         : 'Waiting…';
       var pd = el('pouch-dart');
@@ -454,7 +461,7 @@
     } else if (state.phase === 'playing' && cur) {
       el('turn-line').textContent = cur.type === 'bot'
         ? cur.name + ' throwing…'
-        : (role !== null && cur.id === myPlayerId ? 'Your throw' : cur.name + ' to throw');
+        : (role !== null && cur.id === myPlayerId ? 'Your throw' : cur.name + ' to throw') + ' — dart ' + (state.turnDarts.length + 1) + ' of 3 (' + (3 - state.turnDarts.length) + ' left)';
     } else {
       el('turn-line').textContent = 'Leg ' + state.legNumber;
     }
@@ -477,8 +484,8 @@
     var html = '';
     for (var i = 0; i < 3; i += 1) {
       html += chips[i]
-        ? '<div class="dart-chip">' + esc(chips[i].label) + '</div>'
-        : '<div class="dart-chip empty">·</div>';
+        ? '<div class="dart-chip thrown">➶ ' + esc(chips[i].label) + '</div>'
+        : '<div class="dart-chip empty">➶ dart ' + (i + 1) + '</div>';
     }
     el('turn-darts').innerHTML = html;
 
@@ -706,7 +713,7 @@
         // deliberate aiming is slower, and stopping settles aim at the point.
         var pt0 = canvasPoint(e);
         var dist = Math.hypot(dxh, dy); // big jump = travel, not aiming; dwell settles
-        if (dist > 28 || (dy > 8 && dy / dt > 0.35) || (pt0.y > SIZE * 0.82 && dy > 0)) { // bottom strip: travel-through never aims at 3; dwell settles
+        if (dist > 70 || (dy > 30 && dy / dt > 1.4) || (pt0.y > SIZE * 0.9 && dy > 25)) { // bottom strip: travel-through never aims at 3; dwell settles
           hoverSettle = window.setTimeout(function () { if (!aiming && !pull) aimEvent(evt); }, 160);
         } else aimEvent(e);
       }
@@ -815,7 +822,9 @@
     // Angle matters: sideways pull relative to a straight-down pull.
     var cssDx = p.cssDx || 0;
     var steer = Math.max(-0.4, Math.min(0.4, -cssDx / 110));
-    var dart = L.slingLanding(aim, power, steer, Math.random, L.assistScale(assist));
+    var wo = wobbleOffset(performance.now());
+    var roughAim = { x: aim.x + wo.x, y: aim.y + wo.y }; // tap = rough target; release timing in wobble decides
+    var dart = L.slingLanding(roughAim, power, steer, Math.random, L.assistScale(assist) * 0.45);
     if (!guidedDone) {
       guidedDone = true;
       try { window.localStorage.setItem('darts-guided-done', '1'); } catch (e) {}
