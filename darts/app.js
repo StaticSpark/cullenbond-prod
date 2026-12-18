@@ -179,6 +179,7 @@
 
   // Aim point in logic coords; default is the T20 bed.
   var aim = L.pointFor(20, 3);
+  var lastTurnPlayerId = null; // aim resets to T20 when a human turn starts
   var pull = isDemo ? { dx: -24, dy: 150, power: L.pullPower(150, 240) } : null; // frozen mid-pull, sweet zone
   var flying = null;
   var wallOn = false;
@@ -339,7 +340,7 @@
     var line = el('aim-line');
     if (line) {
       var z = pull ? L.slingZone(pull.power) : null;
-      line.textContent = !pull ? 'Touch board to aim · pull pouch DOWN or flick UP to throw.'
+      line.textContent = !pull ? 'Tap board to aim · short swipe UP in gold area.'
         : z === 'tap' ? (pull.dy < 0 ? 'Flick faster…' : 'Pull back…')
         : z === 'weak' ? 'Weak — it will drop low'
         : z === 'sweet' ? 'Sweet spot — release!'
@@ -354,7 +355,7 @@
       var live = state.phase === 'playing' && canThrow();
       pouchEl.className = live ? '' : 'idle';
       var pl = el('pouch-label');
-      if (pl) pl.textContent = live ? '▼ pull pouch down ▼   or flick up ▲'
+      if (pl) pl.textContent = live ? '▲ SWIPE UP TO THROW ▲'
         : state.phase !== 'playing' ? 'Match over — rematch or Home'
         : 'Waiting…';
       var pd = el('pouch-dart');
@@ -527,6 +528,15 @@
   function applyState(next) {
     var wasOver = state.phase === 'matchOver';
     state = next;
+    // Fresh human turn starts aimed at T20. Without this the crosshair
+    // kept wherever the bot last aimed (or a stray drag left it — the
+    // bottom edge), so every dart of the turn hit the 3/bottom.
+    var curNow = L.currentPlayer(state);
+    if (state.phase === 'playing' && curNow && curNow.type === 'human' &&
+        curNow.id !== lastTurnPlayerId && state.turnDarts.length === 0) {
+      aim = L.pointFor(20, 3);
+    }
+    if (curNow) lastTurnPlayerId = curNow.id;
     if (!wasOver && state.phase === 'matchOver' && !isEphemeral && !isProd) {
       var winner = state.players.filter(function (q) { return q.id === state.matchWinnerId; })[0];
       // Winner reward lands only on the winner's own device.
@@ -552,7 +562,7 @@
     if (!cur || cur.type !== 'bot') return;
     botTimer = window.setTimeout(function () {
       if (state.phase !== 'playing' || L.currentPlayer(state).type !== 'bot') return;
-      aim = L.botAim(state);
+      aim = L.botAim(state, Math.random); // may cover T19; crosshair shows it
       drawBoard();
       botTimer = window.setTimeout(function () {
         if (state.phase !== 'playing' || L.currentPlayer(state).type !== 'bot') return;
@@ -589,9 +599,18 @@
     drawBoard();
     pullRaf = window.requestAnimationFrame(pullLoop);
   }
-  // Board touch ONLY aims. Touch crosshair floats 72 CSS px above the
+  // Board press aims. Touch crosshair floats 72 CSS px above the
   // fingertip so the target is never covered; mouse aims exact.
+  // Mouse/pen: a deliberate drag DOWN from the press point is the
+  // slingshot pull itself (aim locks at the press point, release
+  // throws) — that is the natural gesture, and before this it just
+  // dragged the crosshair to the bottom edge, so the next pouch
+  // throw hit the 3 / missed below it, every dart. Touch keeps
+  // drag-aim in every direction (finger offset) + pouch throw.
+  // Click directly on a low target to aim there with the mouse.
   var aiming = false;
+  var aimDrag = null; // {startX,startY,aimX,aimY,mouse,locked,pulling}
+  var BOARD_PULL_PX = 44; // downward drag that becomes a pull
   function aimEvent(e) {
     var pt = canvasPoint(e);
     if (e.pointerType !== 'mouse') {
@@ -601,22 +620,76 @@
     aimFromPoint(pt);
     drawBoard();
   }
+  function startPull(x, y) {
+    pullStart = { x: x, y: y, t: performance.now() };
+    pull = { dx: 0, dy: 0, cssDy: 0, power: 0, samples: [{ y: y, t: pullStart.t }] };
+    pullLoop();
+  }
+  function updatePull(e) {
+    if (!pullStart || !pull) return;
+    var rect = canvas.getBoundingClientRect();
+    var scale = SIZE / Math.max(1, rect.width); // CSS -> canvas px for bands
+    var cssDx = e.clientX - pullStart.x;
+    var cssDy = e.clientY - pullStart.y; // +down sling, -up flick
+    pull.dx = cssDx * scale;
+    pull.dy = cssDy * scale;
+    pull.cssDy = cssDy;
+    pull.samples.push({ y: e.clientY, t: performance.now() });
+    if (pull.samples.length > 24) pull.samples.shift();
+    pull.power = cssDy >= 0 ? L.pullPower(cssDy, L.SLING.maxDragPx)
+      : L.flickPower(flickVelocity(pull.samples, e.clientY), -cssDy);
+    drawBoard();
+  }
   canvas.addEventListener('pointerdown', function (e) {
     if (!canThrow()) return;
     e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     aiming = true;
     aimEvent(e);
+    aimDrag = {
+      startX: e.clientX, startY: e.clientY, aimX: aim.x, aimY: aim.y,
+      mouse: e.pointerType === 'mouse' || e.pointerType === 'pen',
+      locked: false, pulling: false,
+    };
   });
   canvas.addEventListener('pointermove', function (e) {
-    if (!canThrow()) return;
+    if (!canThrow() || !aiming) return;
     // Drag only — never hover. Hover-aim meant travelling from the board
     // down to the pouch re-aimed all the way to the bottom edge, so
     // every mouse throw hit the bottom (or missed below it).
-    if (aiming) aimEvent(e);
+    if (!aimDrag || !aimDrag.mouse || aimDrag.locked) { aimEvent(e); return; }
+    if (aimDrag.pulling) { updatePull(e); return; }
+    var dx = e.clientX - aimDrag.startX;
+    var dy = e.clientY - aimDrag.startY;
+    if (dy > BOARD_PULL_PX && dy > Math.abs(dx)) {
+      aim = { x: aimDrag.aimX, y: aimDrag.aimY }; // target = press point
+      aimDrag.pulling = true;
+      startPull(aimDrag.startX, aimDrag.startY);
+      updatePull(e);
+    } else if (Math.hypot(dx, dy) > 18 && dy <= Math.abs(dx)) {
+      aimDrag.locked = true; // first real move was up/side/diagonal: aim-drag
+      aimEvent(e);
+    } else if (Math.hypot(dx, dy) <= 18) {
+      aimEvent(e); // small fine-aim adjust
+    }
+    // else: downward 18-44px, undecided — hold the crosshair still
+    // instead of sliding it toward the bottom while a pull starts.
   });
-  canvas.addEventListener('pointerup', function () { aiming = false; });
-  canvas.addEventListener('pointercancel', function () { aiming = false; });
+  canvas.addEventListener('pointerup', function (e) {
+    if (aimDrag && aimDrag.pulling) releasePull(e);
+    aiming = false;
+    aimDrag = null;
+  });
+  canvas.addEventListener('pointercancel', function () {
+    if (aimDrag && aimDrag.pulling) {
+      pullStart = null;
+      pull = null;
+      window.cancelAnimationFrame(pullRaf);
+      drawBoard();
+    }
+    aiming = false;
+    aimDrag = null;
+  });
   // Flick speed from the last ~120ms of movement only. Averaging over
   // the whole press (hold + flick) read natural flicks as weak, so they
   // dropped low no matter how fast the flick itself was.
@@ -631,32 +704,18 @@
     var dt = Math.max(1, now - ref.t);
     return Math.max(0, (ref.y - endY) / dt); // px/ms upward
   }
-  // Pouch zone below the board throws: pull DOWN (slingshot) or flick
-  // UP — same power curve either way. 160 CSS px pull = full power.
+  // Pouch zone below the board throws too: pull DOWN (slingshot) or
+  // flick UP — same power curve either way. Full power is
+  // L.SLING.maxDragPx (110 CSS px; sweet zone 50-86px, reachable
+  // before the cursor hits the bottom of the screen).
   var pouch = el('pouch');
   pouch.addEventListener('pointerdown', function (e) {
     if (!canThrow()) return;
     e.preventDefault();
     try { pouch.setPointerCapture(e.pointerId); } catch (err) {}
-    pullStart = { x: e.clientX, y: e.clientY, t: performance.now() };
-    pull = { dx: 0, dy: 0, cssDy: 0, power: 0, samples: [{ y: e.clientY, t: pullStart.t }] };
-    pullLoop();
+    startPull(e.clientX, e.clientY);
   });
-  pouch.addEventListener('pointermove', function (e) {
-    if (!pullStart || !pull) return;
-    var rect = canvas.getBoundingClientRect();
-    var scale = SIZE / Math.max(1, rect.width); // CSS -> canvas px for bands
-    var cssDx = e.clientX - pullStart.x;
-    var cssDy = e.clientY - pullStart.y; // +down sling, -up flick
-    pull.dx = cssDx * scale;
-    pull.dy = cssDy * scale;
-    pull.cssDy = cssDy;
-    pull.samples.push({ y: e.clientY, t: performance.now() });
-    if (pull.samples.length > 24) pull.samples.shift();
-    pull.power = cssDy >= 0 ? L.pullPower(cssDy, 160)
-      : L.flickPower(flickVelocity(pull.samples, e.clientY), -cssDy);
-    drawBoard();
-  });
+  pouch.addEventListener('pointermove', updatePull);
   // Desktop keyboard: arrows aim, hold Space to charge, release to throw, Esc cancels.
   var spaceHeldAt = 0;
   document.addEventListener('keydown', function (e) {
@@ -675,7 +734,7 @@
         if (!pull || !spaceHeldAt) return;
         pull.power = Math.min(1, (performance.now() - spaceHeldAt) / 1100);
         pull.dy = pull.power * 180;
-        pull.cssDy = pull.power * 160;
+        pull.cssDy = pull.power * L.SLING.maxDragPx;
         drawBoard();
         window.requestAnimationFrame(charge);
       })();
@@ -688,15 +747,31 @@
   document.addEventListener('keyup', function (e) {
     if (e.key === ' ' && spaceHeldAt) { spaceHeldAt = 0; releasePull(); }
   });
-  function releasePull() {
+  function releasePull(e) {
     if (!pullStart) return;
+    // Use the release event's own coordinates: a fast pull/flick can
+    // travel well past the last pointermove before pointerup.
+    if (pull && pull.samples && e && typeof e.clientY === 'number') {
+      var rect = canvas.getBoundingClientRect();
+      var scale = SIZE / Math.max(1, rect.width);
+      pull.cssDy = e.clientY - pullStart.y;
+      pull.dx = (e.clientX - pullStart.x) * scale;
+      pull.dy = pull.cssDy * scale;
+    }
     var endY = pullStart.y + (pull ? pull.cssDy : 0);
     pullStart = null;
     window.cancelAnimationFrame(pullRaf);
     var p = pull;
     pull = null;
     if (!p || !canThrow()) { drawBoard(); return; }
-    var power = p.cssDy < 0 ? L.flickPower(flickVelocity(p.samples, endY), -p.cssDy) : p.power;
+    // Flick: keep the power the meter showed at the last move. The old
+    // code recomputed velocity at release, so flicking into the green
+    // and pausing a beat before letting go decayed to zero and the
+    // throw silently cancelled. Recompute only as a floor-raiser for
+    // a release that outran the last move event.
+    var power = p.cssDy < 0
+      ? Math.max(p.power || 0, L.flickPower(flickVelocity(p.samples, endY), -p.cssDy))
+      : (p.samples ? L.pullPower(p.cssDy, L.SLING.maxDragPx) : p.power);
     if (power < L.SLING.minPower) { drawBoard(); return; } // tap/slow = cancel
     var steerRaw = ((p.cssDy < 0 ? p.dx : -p.dx) / SCALE) * 0.35;
     var steer = Math.max(-0.2, Math.min(0.2, steerRaw));

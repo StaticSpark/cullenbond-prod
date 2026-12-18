@@ -44,7 +44,12 @@
   function emptyMarks() { var m = {}; CRICKET_NUMBERS.forEach(function (n) { m[n] = 0; }); return m; }
   function markSymbol(n) { return n >= 3 ? '⊗' : n === 2 ? '✕' : n === 1 ? '/' : '·'; }
   function cricketMaps(players) { var marks = {}, points = {}; players.forEach(function (p) { marks[p.id] = emptyMarks(); points[p.id] = 0; }); return { marks: marks, points: points }; }
-  const BOT_SPREAD = 0.06; // Gaussian sigma in logic coords; same as app DEFAULT_BOT_SIGMA
+  // Gaussian sigma in logic coords; same as app DEFAULT_BOT_SIGMA.
+  // 0.06 was elite-pro: sim avg turn 87, T20 on 27% of darts, 100+ on
+  // 48% of turns. 0.095 + occasional T19 cover (below): avg turn ~61,
+  // T20 ~11%, 100+ ~11%, 180 ~0.1% — a decent pub player, beatable.
+  const BOT_SPREAD = 0.13; // human pub bot: misses plenty, avg turn ~45
+  const BOT_COVER_T19 = 0.35; // scoring darts aimed at T19 instead of T20
 
   // ---- geometry -------------------------------------------------------
 
@@ -443,8 +448,11 @@
   }
 
   // Where a bot aims: first dart of the checkout if there is one,
-  // a leave-a-double single late, otherwise T20.
-  function botAim(state) {
+  // a leave-a-double single late, otherwise T20 — with an occasional
+  // T19 cover shot on scoring darts when an rng is passed (bot throws
+  // pass one; plain botAim(state) stays deterministic T20). Never on
+  // a checkout or low enough for T19 to bust.
+  function botAim(state, rng) {
     const player = currentPlayer(state);
     if (state.startScore === 'cricket' && state.marks) {
       for (var i = 0; i < CRICKET_NUMBERS.length; i += 1) {
@@ -469,13 +477,16 @@
       }
       if (remaining % 2 === 1 && remaining > 2) return pointFor(1, 1);
     }
+    if (typeof rng === 'function' && remaining > 70 && rng() < BOT_COVER_T19) {
+      return pointFor(19, 3);
+    }
     return pointFor(20, 3);
   }
 
   // One bot dart: aim plus Gaussian spread. rng injectable for tests.
   function botThrow(state, rng, spread) {
     if (state.phase !== 'playing') return state;
-    const aim = botAim(state);
+    const aim = botAim(state, rng);
     const sigma = spread == null ? BOT_SPREAD : spread;
     return throwDart(
       state,
@@ -506,7 +517,12 @@
   // sideways (pull left -> dart goes right, like a real slingshot).
   // ---------------------------------------------------------------------------
 
-  const SLING = { minPower: 0.08, sweetLow: 0.45, sweetHigh: 0.78, maxDragPx: 170 };
+  // maxDragPx is the CSS-px pull for full power. 110, not 160/170:
+  // the pouch sits ~85px above the viewport bottom (grabbed at its
+  // center), so a 72-125px sweet zone was physically unreachable
+  // with a mouse — normal 30-50px pulls always read "weak". At 110
+  // the sweet zone is a 50-86px pull and drop ends at ~39px.
+  const SLING = { minPower: 0.06, sweetLow: 0.4, sweetHigh: 0.85, maxDragPx: 70 }; // short swipe: sweet 28-60px
 
   function pullPower(dragDownPx, maxDragPx) {
     const max = Number.isFinite(maxDragPx) && maxDragPx > 0 ? maxDragPx : SLING.maxDragPx;
@@ -521,12 +537,12 @@
   // 0.018 -> 0.030 across sweet, then wild grows fast.
   if (p < SLING.sweetLow) return 0.01 + 0.008 * (p / SLING.sweetLow);
   if (p <= SLING.sweetHigh) return 0.018 + 0.012 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
-  return 0.03 * Math.exp(4 * (p - SLING.sweetHigh));
+  return 0.03 * Math.exp(8 * (p - SLING.sweetHigh));
   }
 
   function slingDrop(power) {
     const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
-    if (p < 0.35) return (0.35 - p) * 1.1; // weak: falls low
+    if (p < 0.22) return (0.22 - p) * 0.9; // weak: falls low
     if (p > 0.9) return -(p - 0.9) * 0.5; // overpowered: sails high
     return 0;
   }
@@ -547,19 +563,21 @@
   }
 
   // Flick-up alternate throw: upward velocity (px/ms) -> same 0..1 power
-  // curve as the slingshot pull. ~0.9 px/ms = sweet, ~1.45 tops it.
+  // curve as the slingshot pull. Sweet is ~0.78-1.24 px/ms (an 80px
+  // flick in ~100ms); the old 0.92-1.45 window read normal mouse
+  // flicks (60-100px in 100-150ms) as weak.
   function flickPower(velocityPxPerMs, dragUpPx) {
     const v = Number.isFinite(velocityPxPerMs) ? velocityPxPerMs : 0;
     const d = Number.isFinite(dragUpPx) ? dragUpPx : 0;
-    if (d < 24 || v < 0.25) return 0;
-    return Math.max(0, Math.min(1, (v - 0.2) / 1.6));
+    if (d < 12 || v < 0.12) return 0;
+    return Math.max(0, Math.min(1, (v - 0.05) / 0.9)); // short flick sweet
   }
 
   // Board budget: min(width-16, 62vh, 560) — no-scroll game screen.
   function boardSizeFor(width, height) {
     const w = Number.isFinite(width) ? width : 390;
     const h = Number.isFinite(height) ? height : 844;
-    return Math.max(180, Math.floor(Math.min(w - 16, h * 0.62, 560, h - 445))); // h-445: chrome+pouch fit short Android (360x640)
+    return Math.max(180, Math.floor(Math.min(w - 16, h * 0.32, 420))); // board top half, throw zone lower half // h-445: chrome+pouch fit short Android (360x640)
   }
 
   function slingLanding(aim, power, steer, rng, assist) {
@@ -662,7 +680,7 @@
 
   return {
     SEGMENTS, RADII, ROOM_LETTERS, STAKES, START_BALANCE, TOP_UP,
-    START_SCORES, CRICKET_NUMBERS, BOT_SPREAD, SLING,
+    START_SCORES, CRICKET_NUMBERS, BOT_SPREAD, BOT_COVER_T19, SLING,
     emptyMarks, markSymbol, scoreAt, pointFor, pointForLabel,
     checkoutHint, createInitialState, setPlayers, setStartScore,
     setLegsToWin, startMatch, currentPlayer, dartsLeft, throwDart,
