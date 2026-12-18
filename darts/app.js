@@ -610,10 +610,27 @@
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!canThrow()) return;
-    if (aiming || e.pointerType === 'mouse') aimEvent(e); // hover/drag aims
+    // Drag only — never hover. Hover-aim meant travelling from the board
+    // down to the pouch re-aimed all the way to the bottom edge, so
+    // every mouse throw hit the bottom (or missed below it).
+    if (aiming) aimEvent(e);
   });
   canvas.addEventListener('pointerup', function () { aiming = false; });
   canvas.addEventListener('pointercancel', function () { aiming = false; });
+  // Flick speed from the last ~120ms of movement only. Averaging over
+  // the whole press (hold + flick) read natural flicks as weak, so they
+  // dropped low no matter how fast the flick itself was.
+  function flickVelocity(samples, endY) {
+    if (!samples || !samples.length) return 0;
+    var now = performance.now();
+    var ref = samples[0];
+    for (var i = 0; i < samples.length; i++) {
+      if (now - samples[i].t <= 120) { ref = samples[i]; break; }
+      ref = samples[i];
+    }
+    var dt = Math.max(1, now - ref.t);
+    return Math.max(0, (ref.y - endY) / dt); // px/ms upward
+  }
   // Pouch zone below the board throws: pull DOWN (slingshot) or flick
   // UP — same power curve either way. 160 CSS px pull = full power.
   var pouch = el('pouch');
@@ -622,7 +639,7 @@
     e.preventDefault();
     try { pouch.setPointerCapture(e.pointerId); } catch (err) {}
     pullStart = { x: e.clientX, y: e.clientY, t: performance.now() };
-    pull = { dx: 0, dy: 0, cssDy: 0, power: 0 };
+    pull = { dx: 0, dy: 0, cssDy: 0, power: 0, samples: [{ y: e.clientY, t: pullStart.t }] };
     pullLoop();
   });
   pouch.addEventListener('pointermove', function (e) {
@@ -631,11 +648,13 @@
     var scale = SIZE / Math.max(1, rect.width); // CSS -> canvas px for bands
     var cssDx = e.clientX - pullStart.x;
     var cssDy = e.clientY - pullStart.y; // +down sling, -up flick
-    var dt = Math.max(1, performance.now() - pullStart.t);
     pull.dx = cssDx * scale;
     pull.dy = cssDy * scale;
     pull.cssDy = cssDy;
-    pull.power = cssDy >= 0 ? L.pullPower(cssDy, 160) : L.flickPower(-cssDy / dt, -cssDy);
+    pull.samples.push({ y: e.clientY, t: performance.now() });
+    if (pull.samples.length > 24) pull.samples.shift();
+    pull.power = cssDy >= 0 ? L.pullPower(cssDy, 160)
+      : L.flickPower(flickVelocity(pull.samples, e.clientY), -cssDy);
     drawBoard();
   });
   // Desktop keyboard: arrows aim, hold Space to charge, release to throw, Esc cancels.
@@ -671,13 +690,13 @@
   });
   function releasePull() {
     if (!pullStart) return;
-    var dt = Math.max(1, performance.now() - (pullStart.t || performance.now()));
+    var endY = pullStart.y + (pull ? pull.cssDy : 0);
     pullStart = null;
     window.cancelAnimationFrame(pullRaf);
     var p = pull;
     pull = null;
     if (!p || !canThrow()) { drawBoard(); return; }
-    var power = p.cssDy < 0 ? L.flickPower(-p.cssDy / dt, -p.cssDy) : p.power;
+    var power = p.cssDy < 0 ? L.flickPower(flickVelocity(p.samples, endY), -p.cssDy) : p.power;
     if (power < L.SLING.minPower) { drawBoard(); return; } // tap/slow = cancel
     var steerRaw = ((p.cssDy < 0 ? p.dx : -p.dx) / SCALE) * 0.35;
     var steer = Math.max(-0.2, Math.min(0.2, steerRaw));
