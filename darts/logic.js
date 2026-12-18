@@ -48,7 +48,7 @@
   // 0.06 was elite-pro: sim avg turn 87, T20 on 27% of darts, 100+ on
   // 48% of turns. 0.095 + occasional T19 cover (below): avg turn ~61,
   // T20 ~11%, 100+ ~11%, 180 ~0.1% — a decent pub player, beatable.
-  const BOT_SPREAD = 0.11; // human pub bot: misses plenty, avg turn ~45
+  const BOT_SPREAD = 0.16; // harder bot // human pub bot: misses plenty, avg turn ~45
   const BOT_COVER_T19 = 0.35; // scoring darts aimed at T19 instead of T20
 
   // ---- geometry -------------------------------------------------------
@@ -537,9 +537,9 @@
   // 0.018 -> 0.030 across sweet, then wild grows fast.
   // Whole-board wobble radius: sigma 0.07-0.115 in sweet zone
   // (board r=1), so the circle spans segments, not just T/D ring.
-  if (p < SLING.sweetLow) return 0.04 + 0.03 * (p / SLING.sweetLow);
-  if (p <= SLING.sweetHigh) return 0.07 + 0.045 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
-  return 0.115 * Math.exp(6 * (p - SLING.sweetHigh));
+  if (p < SLING.sweetLow) return 0.05 + 0.04 * (p / SLING.sweetLow);
+  if (p <= SLING.sweetHigh) return 0.09 + 0.05 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
+  return 0.14 * Math.exp(6 * (p - SLING.sweetHigh));
   }
 
   function slingDrop(power) {
