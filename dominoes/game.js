@@ -9,19 +9,20 @@ var module = typeof module !== 'undefined' ? module : { exports: {} };
  * Tiles are [a, b]. In a hand/boneyard a <= b. On the board a tile is
  * oriented so touching ends match: board[i][1] === board[i + 1][0].
  * Cross board (All Fives spinner): the opening double is the center
- * spinner. Two outs at first — left board[0][0] and right
- * board[last][1]. Once BOTH sides of the spinner have been played on,
- * the 3rd and 4th outs open: the up arm ('center', branch tiles
- * oriented inner->outer) and the down arm ('down', branchDown). An
- * empty arm's out is the spinner's value.
+ * spinner and ALL FOUR outs are open from the start (Cullen's rule,
+ * 2026-12-18) — left board[0][0], right board[last][1], the up arm
+ * ('center', branch tiles oriented inner->outer) and the down arm
+ * ('down', branchDown). An empty arm's out is the spinner's value.
  * Scoring (auto, in-play All Fives): after every play the open ends
  * are added up; a total that is a multiple of 5 scores that many
  * points for the player who just played. A double sitting on an open
  * end counts BOTH halves (5-5 on an end = 10); once it is played on
  * it stops counting and only the new end counts. The spinner counts
- * both halves until both its sides are covered, then counts
- * nothing itself — but each empty arm still counts the spinner value
+ * both halves until two of its arms are covered; from then on all
+ * four ends count and each empty arm counts the spinner value
  * (Cullen's house rule: ends 2 + 3 + up 5 + down 5 = 15 scores 15).
+ * This preserves every pre-2026-12-18 total: lone spinner 5+5=10,
+ * one arm played 10+end, two opposite sides 2+3+5+5=15.
  * Round end still scores exact leftover pips (house rule).
  * Points win the match: first to matchTarget (default 150), checked
  * the moment points land, even mid-hand. Separate from points, the
@@ -400,16 +401,13 @@ function drawTarget(state) {
 }
 
 /**
- * Are the spinner's up/down arms open? Classic All Fives: only after
- * tiles have been played on BOTH long sides of the spinner. (A branch
- * that already has tiles proves the arms opened.)
+ * Are the spinner's up/down arms open? Yes — from the moment the
+ * first double lands (Cullen's rule, 2026-12-18: "The first double
+ * you should be able to go up and down"). No locking, ever, while a
+ * spinner is on the board.
  */
 function armsOpen(board, branch, centerValue, branchDown, centerIndex) {
-  if (centerValue == null || !board || board.length === 0) return false;
-  if ((branch && branch.length) || (branchDown && branchDown.length)) return true;
-  var idx = centerIndexOf(board, centerValue, centerIndex);
-  if (idx == null) return false;
-  return idx > 0 && idx < board.length - 1;
+  return centerValue != null && !!board && board.length > 0;
 }
 
 function openEnds(board, branch, centerValue, branchDown, centerIndex) {
@@ -426,8 +424,8 @@ function openEnds(board, branch, centerValue, branchDown, centerIndex) {
   return {
     left: board[0][0],
     right: board[board.length - 1][1],
-    center: center, // up arm (3rd out), null while locked
-    down: down, // down arm (4th out), null while locked
+    center: center, // up arm (3rd out), open from the first double
+    down: down, // down arm (4th out), open from the first double
     armsOpen: open,
   };
 }
@@ -460,46 +458,57 @@ function countEnds(board, branch, centerValue, branchDown, centerIndex) {
   var parts = [];
   var leftTile = board[0];
   var rightTile = board[board.length - 1];
-  if (board.length === 1) {
-    // Lone tile (the spinner, or a manual lead): both halves count.
-    parts.push({
-      end: centerValue != null ? 'spinner' : 'lead',
-      outer: leftTile[0],
-      double: leftTile[0] === leftTile[1],
-      value: leftTile[0] + leftTile[1],
-    });
-  } else if (centerValue == null) {
-    // Plain line, no spinner.
-    parts.push(endPart('left', leftTile, leftTile[0]));
-    parts.push(endPart('right', rightTile, rightTile[1]));
-  } else {
-    var idx = centerIndexOf(board, centerValue, centerIndex);
-    var leftCovered = idx != null && idx > 0;
-    var rightCovered = idx != null && idx < board.length - 1;
-    if (leftCovered && rightCovered) {
-      // Spinner sides are open: ALL FOUR ends count. An arm with no
-      // tile yet still counts the spinner value (Cullen's table rule:
-      // ends 2 + 3 + up 5 + down 5 = 15 scores 15).
+  if (centerValue == null) {
+    if (board.length === 1) {
+      // Lone manual lead: both halves count.
+      parts.push({
+        end: 'lead', outer: leftTile[0],
+        double: leftTile[0] === leftTile[1],
+        value: leftTile[0] + leftTile[1],
+      });
+    } else {
+      // Plain line, no spinner.
       parts.push(endPart('left', leftTile, leftTile[0]));
       parts.push(endPart('right', rightTile, rightTile[1]));
-      if (branch && branch.length) {
-        parts.push(endPart('center', branch[branch.length - 1], branch[branch.length - 1][1]));
-      } else {
-        parts.push({ end: 'center', outer: centerValue, double: false, value: centerValue, emptyArm: true });
+    }
+  } else {
+    var idx = centerIndexOf(board, centerValue, centerIndex);
+    var covered = {
+      left: idx != null && idx > 0,
+      right: idx != null && idx < board.length - 1,
+      center: !!(branch && branch.length),
+      down: !!(branchDown && branchDown.length),
+    };
+    var coveredCount = (covered.left ? 1 : 0) + (covered.right ? 1 : 0) +
+      (covered.center ? 1 : 0) + (covered.down ? 1 : 0);
+    var armPart = function (end) {
+      if (end === 'left' && covered.left) return endPart('left', leftTile, leftTile[0]);
+      if (end === 'right' && covered.right) return endPart('right', rightTile, rightTile[1]);
+      if (end === 'center' && covered.center) {
+        return endPart('center', branch[branch.length - 1], branch[branch.length - 1][1]);
       }
-      if (branchDown && branchDown.length) {
-        parts.push(endPart('down', branchDown[branchDown.length - 1], branchDown[branchDown.length - 1][1]));
-      } else {
-        parts.push({ end: 'down', outer: centerValue, double: false, value: centerValue, emptyArm: true });
+      if (end === 'down' && covered.down) {
+        return endPart('down', branchDown[branchDown.length - 1], branchDown[branchDown.length - 1][1]);
       }
+      return { end: end, outer: centerValue, double: false, value: centerValue, emptyArm: true };
+    };
+    if (coveredCount >= 2) {
+      // Two or more arms covered: ALL FOUR ends count. An arm with no
+      // tile yet still counts the spinner value (Cullen's table rule:
+      // ends 2 + 3 + up 5 + down 5 = 15 scores 15).
+      parts.push(armPart('left'));
+      parts.push(armPart('right'));
+      parts.push(armPart('center'));
+      parts.push(armPart('down'));
     } else {
-      // Spinner still on an end: both halves count (once), plus the
-      // far end of whichever side has been played on.
+      // Lone spinner, or one arm played: spinner counts both halves
+      // (once), plus the far end of the one played arm, if any.
       parts.push({
         end: 'spinner', outer: centerValue, double: true, value: centerValue * 2,
       });
-      if (leftCovered) parts.push(endPart('left', leftTile, leftTile[0]));
-      if (rightCovered) parts.push(endPart('right', rightTile, rightTile[1]));
+      ['left', 'right', 'center', 'down'].forEach(function (end) {
+        if (covered[end]) parts.push(armPart(end));
+      });
     }
   }
   var total = parts.reduce(function (sum, part) { return sum + part.value; }, 0);
@@ -536,12 +545,7 @@ function scoreLine(state) {
   var scored = state.lastScore && state.lastScore.points > 0 &&
     state.lastScore.total === count.total;
   var tail = scored ? ' → +' + state.lastScore.points : '';
-  var locked = '';
-  if (state.centerValue != null && state.board.length > 1 &&
-      !armsOpen(state.board, state.branch, state.centerValue, state.branchDown, state.centerIndex)) {
-    locked = ' \u00b7 \u2191/\u2193 locked until both sides of center are played';
-  }
-  return 'Count: ' + sum + ' = ' + count.total + tail + locked;
+  return 'Count: ' + sum + ' = ' + count.total + tail;
 }
 
 /** Tap the boneyard to draw your own tile (drawing phase). */
@@ -1003,6 +1007,7 @@ function crossLayout(state, opts) {
   var baseHalfW = Math.max(4.6, Math.sqrt(area * aspect) / 2);
   var baseHalfH = Math.max(2.6, (area / Math.sqrt(area * aspect)) / 2);
   var halfW = baseHalfW; var halfH = baseHalfH;
+  var straightOnly = false;
   function rectOf(x, y, dir) {
     var hw = dir === 'h' ? 1 : 0.5; var hh = dir === 'h' ? 0.5 : 1;
     return [x - hw, y - hh, x + hw, y + hh];
@@ -1045,7 +1050,8 @@ function crossLayout(state, opts) {
         var turned = h !== heading;
         // First tile of an arm must run straight out of the spinner.
         // Bend after 4 tiles; bend earlier only to stay in the box.
-        var bendCost = !turned
+        var bendCost = turned && straightOnly ? 1000
+          : !turned
           ? (inSegment >= 4 ? 0.9 * (inSegment - 3) : 0)
           : inSegment === 0 ? 100
           : inSegment < 2 ? 1.4
@@ -1121,7 +1127,8 @@ function crossLayout(state, opts) {
       heading = best.heading;
     });
   }
-  function attempt(scale) {
+  function attempt(scale, straight) {
+    straightOnly = !!straight;
     placements = [];
     halfW = baseHalfW * scale; halfH = baseHalfH * scale;
     if (idx == null) {
@@ -1153,6 +1160,15 @@ function crossLayout(state, opts) {
     var hits = attempt(scale);
     if (!best || hits < best.hits) best = { hits: hits, placements: placements.slice() };
   });
+  if (best && best.hits > 0) {
+    // Last resort (arms open from the first double can box each other
+    // in sooner): four straight arms can never overlap. Tiles shrink
+    // to fit the longer cross, but nothing stacks.
+    var straightHits = attempt(4.5, true);
+    if (straightHits < best.hits) {
+      best = { hits: straightHits, placements: placements.slice() };
+    }
+  }
   placements = best.placements;
   var bounds = { minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9 };
   placements.forEach(function (p) {

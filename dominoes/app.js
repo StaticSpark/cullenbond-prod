@@ -266,7 +266,7 @@
         p.tile[0] + '-' + p.tile[1] + '">' + halfHtml(p.tile[0]) + halfHtml(p.tile[1]) + '</span>';
     }).join('');
     function cap(end, label, value) {
-      if (value == null) value = v.centerValue; // locked arms: spinner value
+      if (value == null) value = v.centerValue; // empty arm: spinner value
       var anchor = null;
       layout.placements.forEach(function (p) { if (p.end === end) anchor = p; });
       var armTip = !!anchor;
@@ -302,11 +302,6 @@
         ';font-size:' + Math.max(11, Math.min(19, unit * 0.68)) + 'px';
       var arrow = head === 'left' ? '←' : head === 'right' ? '→'
         : head === 'up' ? '↑' : '↓';
-      if (!ends.armsOpen && (end === 'center' || end === 'down')) {
-        return '<span class="end-cap locked" style="' + capStyle +
-          '" title="Locked until both sides of center are played">' +
-          '<span>' + arrow + ' ' + value + '</span><span class="lock-tag">locked</span></span>';
-      }
       // Pulse only ends you can use: selected tile's, else any playable.
       var usable = myTurn && legal && (selected != null
         ? (legal[selected] || []).indexOf(end) !== -1
