@@ -59,12 +59,14 @@
   #banner-slot #banner{margin:0;width:100%}
   #pull-hint{margin:0;width:100%;background:#1d7a3a;color:#eaffea;border-radius:12px;padding:6px 8px;font-size:14px}
   body.playing #pouch{flex:1 1 0;min-height:180px} body.playing #assist-row{display:none} body.playing #checkout-line{min-height:0}
-  #pouch{min-height:34vh;justify-content:center;border:2px solid var(--gold);border-radius:18px;background:rgba(242,193,78,.08);
-    display:flex;flex-direction:column;align-items:center;padding-top:8px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden;position:relative}
+  #pouch{min-height:34vh;justify-content:flex-start;border:2px solid var(--gold);border-radius:18px;background:rgba(242,193,78,.08);
+    display:flex;flex-direction:column;align-items:center;padding-top:14px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden;position:relative}
   #pouch:active{cursor:grabbing}
   #pouch.idle{border-color:var(--card-edge);background:transparent}
-  #pouch-label{color:var(--gold);font-weight:900;font-size:26px;text-align:center;pointer-events:none}
-  #pouch-dart{font-size:72px;line-height:1;margin-top:-2px;color:var(--gold);pointer-events:none;transform:rotate(-90deg)}
+  #pouch-label{color:var(--gold);font-weight:900;font-size:28px;text-align:center;pointer-events:none}
+  #pouch-label small{font-size:16px;font-weight:700}
+  #pouch-dart{font-size:72px;line-height:1;margin-top:2px;color:var(--gold);pointer-events:none;transform:rotate(-45deg)}
+  #pouch-release{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:var(--muted);font-weight:700;font-size:15px;pointer-events:none}
   #assist-row{display:flex;align-items:center;gap:8px}
   #assist-row .assist-label{color:var(--muted);font-weight:700;font-size:14px}
   #assist-row button{flex:1;min-height:32px;font-size:14px;padding:4px 8px;border-radius:10px}
@@ -161,7 +163,7 @@
     <div class="tutorial-card">
       <h2>🏹 How to throw</h2>
       <p>1. Tap the board where you want to hit. Aim stays there.</p>
-      <p>2. In the big gold area below, do a SHORT swipe UP and let go. That's the throw.</p>
+      <p>2. Grab the dart at the top of the big gold area, PULL DOWN like a slingshot, and let go. Release throws it.</p>
       <p>📷 Wall mode puts the board on your camera. 👥 Create a room and a friend scans the QR to join.</p>
       <button id="tutorial-ok" class="gold" type="button">Got it — play</button>
     </div>
@@ -190,7 +192,7 @@
     <div id="board-wrap"><video id="wall-video" hidden playsinline muted></video><canvas id="board" width="720" height="720" aria-label="Dartboard. Click to aim, drag down to throw, or pull the pouch below."></canvas></div>
     <div id="banner-slot">
       <div id="banner" hidden></div>
-      <p id="pull-hint" hidden>① Tap board to aim ② SHORT swipe UP in big gold area ③ Let go</p>
+      <p id="pull-hint" hidden>① Tap board to aim ② PULL DOWN in big gold area ③ Let go to throw</p>
       <p class="note" id="wall-note" hidden>Board overlaid on your camera view — point it at a wall. It isn't anchored to the wall yet.</p>
     </div>
     <div id="winner-panel" hidden>
@@ -202,13 +204,14 @@
     </div>
     <div id="balance" hidden></div>
     <div id="meter"><div id="meter-sweet"></div><div id="meter-fill"></div></div>
-    <p id="aim-line">Tap board to aim · short swipe UP below to throw.</p>
+    <p id="aim-line">Tap board to aim · pull DOWN below, release to throw.</p>
     <p id="turn-line"></p>
     <p id="checkout-line"></p>
     <div id="turn-darts"></div>
-    <div id="pouch" role="button" aria-label="Throw pouch. Pull down like a slingshot, or flick up, then release.">
-      <span id="pouch-label">▲ SWIPE UP TO THROW ▲<br><small>short swipe, anywhere in here</small></span>
+    <div id="pouch" role="button" aria-label="Throw pouch. Pull down like a slingshot, then release to throw.">
+      <span id="pouch-label">▼ PULL DOWN ▼<br><small>like a slingshot — release to throw</small></span>
       <span id="pouch-dart">➶</span>
+      <span id="pouch-release">↓ pull down into here, then let go ↓</span>
     </div>
     <div id="assist-row">
       <span class="assist-label">Aim assist</span>
@@ -303,12 +306,12 @@
   <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261218c"></script>
-<script src="credits.js?v=20261218c"></script>
-<script src="net.js?v=20261218c"></script>
-<script src="room.js?v=20261218c"></script>
-<script src="qr.js?v=20261218c"></script>
-<script src="balance-presence.js?v=20261218c"></script>
-<script src="app.js?v=20261218c"></script>
+<script src="logic.js?v=20261218d"></script>
+<script src="credits.js?v=20261218d"></script>
+<script src="net.js?v=20261218d"></script>
+<script src="room.js?v=20261218d"></script>
+<script src="qr.js?v=20261218d"></script>
+<script src="balance-presence.js?v=20261218d"></script>
+<script src="app.js?v=20261218d"></script>
 </body>
 </html>
