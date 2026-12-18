@@ -1321,7 +1321,7 @@
     if (roomStatus) el('room-status').textContent = roomStatus;
     showRoomQr();
   }
-  el('create-room').addEventListener('click', createRoom);
+  el('create-room').addEventListener('click', function () { createRoom(); });
   function submitJoinCode() {
     var code = L.normalizeRoomCode(el('join-code').value);
     if (!code) {
@@ -1331,11 +1331,11 @@
     }
     joinRoom(code);
   }
-  el('join-room').addEventListener('click', submitJoinCode);
+  el('join-room').addEventListener('click', function () { submitJoinCode(); });
   el('join-code').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); submitJoinCode(); }
   });
-  el('leave-room').addEventListener('click', leaveRoom);
+  el('leave-room').addEventListener('click', function () { leaveRoom(); });
   el('add-bot-room').addEventListener('click', function () {
     if (role !== 'host' || roomStarted || roster.length >= R.MAX_PLAYERS) return;
     var used = {};
@@ -1389,7 +1389,7 @@
       el('qr-placeholder').hidden = true;
     }
   }
-  qr.addEventListener('load', qrLoaded);
+  qr.addEventListener('load', function () { qrLoaded(); });
   if (qr.complete) qrLoaded();
 
   // ---------- credits wiring: age gate, mock store, wheel ----------
