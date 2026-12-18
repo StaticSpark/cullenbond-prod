@@ -315,12 +315,14 @@
   <section id="phone-splash" hidden>
     <div class="splash-tile" aria-hidden="true">DOMIN•ES</div>
     <h2>Dominoes plays best in the app</h2>
-    <p class="note">Get the app on your phone — landscape table, your hand stays private, friends join by QR.</p>
+    <p class="note">Get the app on your phone — your hand stays private, friends join by QR.</p>
     <a class="download-btn" href="https://apps.apple.com/app/expo-go/id982107779">Download the app — iPhone</a>
     <a class="download-btn" href="https://play.google.com/store/apps/details?id=host.exp.exponent">Download the app — Android</a>
     <p class="note">Install Expo Go, then scan:</p>
     <img src="expo-qr.png" alt="Scan with Expo Go to open Dominoes">
-    <p class="note">On a computer? Open cullenbond.com/dominoes there to play in the browser.</p>
+    <p class="note">Got a room code from a friend? Play right here — no app needed:</p>
+    <div class="row"><input id="splash-join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="splash-join" class="gold" type="button">Join room</button></div>
+    <p class="note">Or <a href="?play=1" style="color:#ffd76a">play in the browser</a>.</p>
   </section>
   <h1>DOMIN<span class="pip">•</span>ES</h1>
   <p class="note" style="margin:0 0 14px">All Fives · first to 150 · ends add to 5, 10, 15… to score — a double on an end counts both halves</p>
@@ -338,10 +340,6 @@
         <button id="join-party" type="button">Join</button>
       </div>
     </div>
-    <div id="room-code" hidden></div>
-    <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
-    <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
-    <div class="row"><button id="share-room" class="gold" type="button" hidden>Text your friend</button><button id="copy-room" type="button" hidden>Copy link</button></div>
     <p class="note" id="share-feedback" role="status"></p>
     <p id="join-error" role="alert"></p>
     <p id="game-loading" hidden>Loading…</p>
@@ -388,6 +386,12 @@
     <p id="score-line"></p>
     <div id="round-over" hidden></div>
     <div id="balance" hidden></div>
+    <div id="room-invite" hidden>
+      <div id="room-code" hidden></div>
+      <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
+      <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
+      <div class="row"><button id="share-room" class="gold" type="button" hidden>Text your friend</button><button id="copy-room" type="button" hidden>Copy link</button></div>
+    </div>
     <div id="lobby-share" class="row" hidden>
       <button id="share-room-lobby" class="gold" type="button">Text your friend</button>
       <button id="copy-room-lobby" type="button">Copy link</button>

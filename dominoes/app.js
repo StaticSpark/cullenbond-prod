@@ -13,7 +13,7 @@
   // still play in the browser so a party is never blocked.
   var isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
     (window.innerWidth < 760 && 'ontouchstart' in window);
-  var isGuestJoin = /[?&](room|join|code)=/i.test(window.location.search);
+  var isGuestJoin = /[?&](room|join|code|play)=/i.test(window.location.search);
   if (isPhone && !isDemo && !isGuestJoin) {
     document.addEventListener('DOMContentLoaded', function () {
       var splash = document.getElementById('phone-splash');
@@ -41,7 +41,7 @@
   var stakePerRound = 5; // mock $/round, locked when the match starts
   var MATCH_TARGET = 150;
 
-  function myName() { return (el('play-name').value || '').trim() || 'You'; }
+  function myName() { return (el('play-name').value || '').trim() || (mode==='guest' ? 'Guest' : 'You'); }
   function turnIdOf(s) {
     if (!s) return null;
     if (typeof s.turn === 'number') return s.players && s.players[s.turn] ? s.players[s.turn].id : null;
@@ -396,6 +396,7 @@
     el('next-round').textContent = v.phase === 'matchOver'
       ? 'New match (first to ' + v.matchTarget + ')' : 'Next round';
     el('hand-head').hidden = !!v.lobby;
+    el('room-invite').hidden = !(v.lobby && mode); el('lobby-share').hidden = !(v.lobby && mode);
     el('lobby-controls').hidden = !(v.lobby && mode === 'host' && v.phase !== 'playing' && v.phase !== 'roundOver');
     if (mode === 'host' && v.lobby) el('start-party').disabled = v.players.length < 2;
     // My hand (legal computed above for the hint)
@@ -564,7 +565,7 @@
     if (net) { try { net.close(); } catch (e) {} net = null; }
     mode = null; gs = null; pub = null; myHand = []; myId = null;
     topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; selected = null; seenActionIds = {};
-    el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('copy-room').hidden = true; el('lobby-share').hidden = true; el('share-feedback').textContent = ''; el('room-qr-note').hidden = true; el('net-status').textContent = '';
+    el('room-invite').hidden = true; el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('copy-room').hidden = true; el('lobby-share').hidden = true; el('share-feedback').textContent = ''; el('room-qr-note').hidden = true; el('net-status').textContent = '';
     renderGame();
   }
   function showRoomCode(code) {
@@ -726,6 +727,13 @@
       };
       announce();
       [1500, 4000, 9000].forEach(function (ms) { joinRetries.push(setTimeout(announce, ms)); });
+      joinRetries.push(setTimeout(function () {
+        if (mode === 'guest' && !pub) {
+          el('turn-line').textContent = 'No room ' + code + ' found — check the code and try again.';
+          el('board').innerHTML = '<span id="board-empty">Host may not have created it yet. Tap Leave, then join again.</span>';
+          el('join-error').textContent = 'No room ' + code + ' found.';
+        }
+      }, 12000));
     });
     window.scrollTo(0, 0);
   }
@@ -815,6 +823,11 @@
   });
   el('create-party').addEventListener('click', createParty);
   el('join-party').addEventListener('click', joinParty);
+  var splashJoin = el('splash-join');
+  if (splashJoin) splashJoin.addEventListener('click', function () {
+    var code = (el('splash-join-code').value || '').trim().toUpperCase();
+    if (code.length === 4) window.location.href = window.location.pathname + '?join=' + code;
+  });
   el('add-bot').addEventListener('click', function () {
     if (mode !== 'host' || !gs || !gs.lobby || lobbyPlayers.length >= 4) return;
     var n = lobbyPlayers.filter(function (p) { return p.bot; }).length + 1;

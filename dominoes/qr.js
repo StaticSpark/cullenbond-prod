@@ -24,7 +24,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-(function (root, factory) { if (typeof module==='object'&&module.exports) module.exports=factory(); else root.QR=factory(); })(typeof self!=='undefined'?self:this, function () {
+(function (root, factory) { var api=factory(); root.QR=api; if (typeof module==='object'&&module.exports) module.exports=api; })(typeof self!=='undefined'?self:this, function () {
 
 const t = new Uint8Array(512);
 
