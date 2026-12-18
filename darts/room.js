@@ -212,6 +212,7 @@
   function validateThrow(roster, state, msg) {
     if (!msg || msg.type !== 'throw' || typeof msg.token !== 'string') return null;
     if (!state || state.phase !== 'playing') return null;
+    if (!Array.isArray(state.turnDarts) || state.turnDarts.length >= 3) return null; // no 4th dart
     var entry = null;
     roster.forEach(function (p) { if (p.token && p.token === msg.token) entry = p; });
     if (!entry) return null;

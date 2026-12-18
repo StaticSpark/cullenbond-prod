@@ -263,7 +263,7 @@
     next.remaining = {};
     next.legsWon = {};
     next.players.forEach((p) => {
-      next.remaining[p.id] = next.startScore;
+      next.remaining[p.id] = next.startScore === 'cricket' ? 0 : next.startScore;
       next.legsWon[p.id] = 0;
     });
     next.currentIdx = 0;
@@ -377,6 +377,8 @@
   // restored), checkout (leg/match win), and turn rotation.
   function throwDart(state, x, y) {
     if (state.phase !== 'playing') return state;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return state;
+    if (!Array.isArray(state.turnDarts) || state.turnDarts.length >= 3) return state; // no 4th dart
     const next = clone(state);
     const player = next.players[next.currentIdx];
     const dart = scoreAt(x, y);
