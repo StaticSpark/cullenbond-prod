@@ -359,7 +359,8 @@
   h1{font-size:clamp(28px,2.125rem,48px)}
   button.start-btn{font-size:clamp(32px,2.5rem,52px);padding:12px}
   #home-cards{flex-wrap:wrap}
-  #home-cards button{flex:1 1 140px;padding:12px}
+  #home-cards button{flex:1 1 140px;padding:12px;min-width:0;font-size:clamp(20px,1.5rem,34px);overflow-wrap:break-word}
+  #home-cards button small{font-size:clamp(12px,.8125rem,18px)}
   input[type="text"]{font-size:max(16px,1.125rem)}
   #join-panel{scroll-margin-bottom:140px}
   #room-code{font-size:clamp(28px,2.75rem,56px);letter-spacing:.22em}
@@ -381,6 +382,8 @@
   body.playing #board{min-height:0}
   body.playing #install-bar{display:none!important} /* never cover the hand */
   body.joining #install-bar{display:none!important} /* never cover JOIN/code */
+  #install-bar{max-width:calc(100vw - 24px);box-sizing:border-box}
+  #install-bar button{min-width:0;overflow-wrap:break-word}
   main{padding-bottom:132px} /* home scrolls clear of the install bar */
   body.playing main{padding-bottom:8px}
   #hand-head{flex-wrap:wrap;row-gap:4px}
@@ -396,6 +399,17 @@
     #hint-line{display:none}
     body.playing #board{min-height:0}
   }
+  /* Subtle tile flight ghost + sound toggle (fx.js). Overlay only:
+     never takes taps, never shifts layout, sized to the real tile. */
+  #sound-btn{min-height:30px;padding:4px 10px;border-radius:999px;font-size:clamp(13px,.875rem,18px);white-space:nowrap;flex:none;background:transparent;color:var(--ink);border:2px solid var(--card-edge)}
+  .fx-ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;transform-origin:0 0;display:flex;align-items:stretch;justify-content:stretch}
+  .fx-ghost .tile{width:100%;height:100%}
+  .fx-ghost .tile .half{flex:1;width:auto;height:auto}
+  .fx-ghost .fx-back{width:100%;height:100%;border-radius:6px}
+  @media (prefers-reduced-motion: reduce){
+    .end-cap.active{animation:none}
+    button:active{transform:none}
+  }
 </style>
 </head>
 <body>
@@ -403,7 +417,7 @@
   <section id="phone-splash" hidden>
     <div class="splash-tile" aria-hidden="true">DOMIN•ES</div>
     <h2>Dominoes plays best in the app</h2>
-    <p class="note">Get the app on your phone — your hand stays private, friends join by QR.</p>
+    <p class="note">Your hand stays private on your phone.</p>
     <a class="download-btn" href="https://apps.apple.com/app/expo-go/id982107779">Download the app — iPhone</a>
     <a class="download-btn" href="https://play.google.com/store/apps/details?id=host.exp.exponent">Download the app — Android</a>
     <p class="note">Install Expo Go, then scan:</p>
@@ -414,11 +428,10 @@
     <p class="note">Or <a href="?play=1" style="color:#ffd76a">play in the browser</a>.</p>
   </section>
   <h1>DOMIN<span class="pip">•</span>ES</h1>
-  <p class="note" style="margin:0 0 14px">All Fives · first to 150 · ends add to 5, 10, 15… to score — a double on an end counts both halves</p>
+  <p class="note" style="margin:0 0 14px">All Fives · first to 150</p>
 
   <section id="play">
     <button id="create-party" class="start-btn" type="button">PARTY</button>
-    <p class="note" style="margin:8px 0 4px">friends scan the QR to join in their browser — no app needed</p>
     <div id="home-cards">
       <button id="solo-start" class="gold" type="button">PRACTICE<small>vs bots · instant — play a gold tile</small></button>
       <button id="join-toggle" class="ghost" type="button">JOIN<small>enter a room code</small></button>
@@ -447,7 +460,7 @@
       <button type="button" data-set="9" class="out">Double-9 · 55</button>
       <button type="button" data-set="12" class="out">Double-12 · 91</button>
     </div>
-    <p class="note">🏆 Points win — first to 150. Mock $ friend bet (locked when the match starts, no real money):</p>
+    <p class="note">Mock $/round:</p>
     <div id="stake-picker" role="group" aria-label="Mock dollar bet per round">
       <button type="button" data-stake="0" class="out">Off</button>
       <button type="button" data-stake="1" class="out">$1/round</button>
@@ -455,7 +468,7 @@
       <button type="button" data-stake="10" class="out">$10/round</button>
     </div>
     <div id="presence"></div>
-    <p class="note" id="privacy-line">Hands private on your screen. Public room tonight. Points win; mock $ balance is a friend tally only — no real money, nothing to pay here. No credits in Dominoes.</p>
+    <p class="note" id="privacy-line">Mock $ only — no real money.</p>
     </details>
   </section>
 
@@ -465,6 +478,7 @@
       <p id="turn-line"></p>
       <p id="timer-line"></p>
       <button id="pause-btn" type="button" hidden>Request pause</button>
+      <button id="sound-btn" type="button" aria-pressed="false">Sound on</button>
       <button id="leave-game" class="small" type="button" aria-label="Leave game">Leave game</button>
     </div>
     <div id="game-strip">
@@ -507,16 +521,6 @@
     <div id="my-hand"></div>
   </section>
 
-  <details><summary>Prefer the phone app? (optional — browser play needs no install)</summary>
-  <section id="get-app">
-    <h2>Get the app</h2>
-    <ol><li>Install <b>Expo Go</b> — App Store / Google Play</li><li>Scan the QR</li><li>Play</li></ol>
-    <div id="qr-wrap">
-      <img id="expo-qr" src="expo-qr.png" alt="Scan with Expo Go to open the dominoes app" hidden>
-      <div id="qr-placeholder">QR coming with the app publish</div>
-    </div>
-  </section>
-  </details>
   <footer>Virtual dominoes — your hand stays on your phone.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
@@ -525,6 +529,7 @@
 <script src="net.js"></script>
 <script src="qr.js"></script>
 <script src="balance-presence.js"></script>
+<script src="fx.js"></script>
 <script src="app.js"></script>
 <script src="install.js"></script>
 </body>

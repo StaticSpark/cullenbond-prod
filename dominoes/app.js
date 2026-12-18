@@ -7,6 +7,7 @@
   var L = window.DominoesLogic;
   var G = window.DominoGame || null;
   var N = window.DominoNet || null;
+  var FX = window.DominoFx || null;
   var isDemo = /[?&]demo=1\b/.test(window.location.search);
   // Phone web = splash + download the app (Cullen). Desktop stays
   // playable. Party guests arriving by QR join link (?room=/?join=)
@@ -38,6 +39,8 @@
   var net = null, topics = null, myToken = null, roomCode = null;
   var tokenToPlayer = {}, lobbyPlayers = [], selected = null, botCount = 1, setSize = 6;
   var botTimer = null, joinRetries = [], seenActionIds = {}, actionSeq = 0;
+  var spectators = []; // mid-game joiners, dealt in next round (host)
+  var guestNotice = null; // 'full' | 'spectating' told to this guest
   var stakePerRound = 5; // mock $/round, locked when the match starts
   var MATCH_TARGET = 150;
 
@@ -183,15 +186,168 @@
     }
     return out;
   }
+  // ---------- subtle sound + tile flight (fx.js) ----------
+  // Quiet synthesized taps/slides only; no audio files. Mute is
+  // persisted and also silences the overtime beep below. Ghost
+  // flights are overlays: the real tile is already placed, so
+  // reduced-motion / a throttled tab can never strand the game.
+  var muted = false;
+  try { muted = window.localStorage.getItem('dominoes-muted') === '1'; } catch (e) {}
+  function syncSoundBtn() {
+    var b = el('sound-btn');
+    if (!b) return;
+    b.textContent = muted ? 'Sound off' : 'Sound on';
+    b.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+  function playSound(name) {
+    if (muted || !FX || !FX.SOUNDS[name] || !beepCtx) return;
+    var spec = FX.SOUNDS[name];
+    try {
+      if (beepCtx.state === 'suspended') beepCtx.resume();
+      var taps = spec.taps || 1;
+      for (var k = 0; k < taps; k++) {
+        var t0 = beepCtx.currentTime + k * (spec.gap || 0);
+        var g = beepCtx.createGain();
+        g.gain.setValueAtTime(spec.gain, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + spec.dur);
+        g.connect(beepCtx.destination);
+        if (spec.kind === 'slide') {
+          var len = Math.floor(beepCtx.sampleRate * spec.dur);
+          var buf = beepCtx.createBuffer(1, len, beepCtx.sampleRate);
+          var data = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          var src = beepCtx.createBufferSource(); src.buffer = buf;
+          var bp = beepCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8;
+          bp.frequency.setValueAtTime(spec.from, t0);
+          bp.frequency.exponentialRampToValueAtTime(spec.to, t0 + spec.dur);
+          src.connect(bp); bp.connect(g); src.start(t0);
+        } else {
+          var o = beepCtx.createOscillator();
+          o.type = spec.kind === 'tick' ? 'sine' : 'triangle';
+          o.frequency.setValueAtTime(spec.from, t0);
+          o.frequency.exponentialRampToValueAtTime(spec.to, t0 + spec.dur);
+          o.connect(g); o.start(t0); o.stop(t0 + spec.dur + 0.02);
+        }
+      }
+    } catch (e) {}
+  }
+  var fxPrevSnap = null, fxPrevAnchors = null, fxFlights = 0;
+  function fxSnapshot(v) {
+    if (!v || v.lobby) return null;
+    var counts = {};
+    v.players.forEach(function (p, i) { counts[p.id] = v.counts[i] || 0; });
+    return { hand: myHand.slice(),
+      boardCount: v.board.length + (v.branch || []).length + (v.branchDown || []).length,
+      boneyard: v.boneyard, phase: v.phase, round: v.roundNumber,
+      counts: counts, lastPlay: v.lastPlay };
+  }
+  function rectOf(node) {
+    if (!node || !node.getBoundingClientRect) return null;
+    var r = node.getBoundingClientRect();
+    return r.width > 2 && r.height > 2
+      ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+  }
+  function fxAnchors(v) {
+    var a = { boneyard: rectOf(el('boneyard-btn')), hand: {}, opps: {} };
+    Array.prototype.forEach.call(document.querySelectorAll('#my-hand button[data-tile]'), function (b) {
+      var t = myHand[Number(b.dataset.tile)];
+      if (t && FX) a.hand[FX.tileKey(t)] = rectOf(b);
+    });
+    if (v) {
+      var others = v.players.filter(function (p) { return p.id !== myId; });
+      Array.prototype.forEach.call(document.querySelectorAll('#opponents .opp'), function (n, i) {
+        if (others[i]) a.opps[others[i].id] = rectOf(n);
+      });
+    }
+    return a;
+  }
+  function flyGhost(from, to, html, ms) {
+    if (!from || !to || fxFlights >= 3 || !window.requestAnimationFrame) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var ghost = document.createElement('div');
+    ghost.className = 'fx-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.innerHTML = html;
+    ghost.style.width = to.w + 'px'; ghost.style.height = to.h + 'px';
+    document.body.appendChild(ghost);
+    fxFlights++;
+    var start = null, done = false;
+    function finish() {
+      if (done) return; done = true; fxFlights--;
+      if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    }
+    setTimeout(finish, ms + 200); // background tab: never linger
+    function frame(ts) {
+      if (done) return;
+      if (start == null) start = ts;
+      var t = Math.min(1, (ts - start) / ms);
+      var f = FX.flightFrame(t);
+      var x = from.x + (to.x - from.x) * f.progress;
+      var y = from.y + (to.y - from.y) * f.progress -
+        f.lift * Math.min(26, Math.abs(to.y - from.y) * 0.18 + 8);
+      var w = from.w + (to.w - from.w) * f.progress;
+      var h = from.h + (to.h - from.h) * f.progress;
+      ghost.style.transform = 'translate(' + (x + (to.w - w) / 2) + 'px,' +
+        (y + (to.h - h) / 2) + 'px) scale(' + (w / to.w * f.scale) + ',' +
+        (h / to.h * f.scale) + ') rotate(' + f.rotate + 'deg)';
+      ghost.style.opacity = String(0.94 * f.opacity);
+      if (t < 1) window.requestAnimationFrame(frame); else finish();
+    }
+    window.requestAnimationFrame(frame);
+  }
+  // After a render: diff vs the previous snapshot, fly + tap.
+  // Source rects were captured pre-render (hand tile is gone by now);
+  // destination rects are measured on the fresh DOM.
+  function fxAfterRender(v) {
+    var snap = fxSnapshot(v);
+    if (!FX || !snap) { fxPrevSnap = snap; return; }
+    var events = FX.diffFx(fxPrevSnap, snap, myId);
+    var anchors = fxPrevAnchors || {};
+    fxPrevSnap = snap;
+    events.forEach(function (ev) {
+      playSound(FX.soundFor(ev));
+      if (ev.type === 'draw') {
+        var dest = null;
+        Array.prototype.forEach.call(document.querySelectorAll('#my-hand button[data-tile]'), function (b) {
+          var t = myHand[Number(b.dataset.tile)];
+          if (t && FX.sameTile(t, ev.tile)) dest = rectOf(b);
+        });
+        flyGhost(anchors.boneyard || rectOf(el('boneyard-btn')), dest,
+          tileHtml(ev.tile), FX.FLIGHT_MS.draw);
+      } else if (ev.type === 'drawOther') {
+        var now = fxAnchors(v);
+        flyGhost(anchors.boneyard || rectOf(el('boneyard-btn')), now.opps[ev.by],
+          '<span class="facedown fx-back"></span>', FX.FLIGHT_MS.drawOther);
+      } else if (ev.type === 'play') {
+        var from = ev.mine
+          ? (anchors.hand && anchors.hand[FX.tileKey(ev.tile)])
+          : (anchors.opps && anchors.opps[ev.by]);
+        flyGhost(from, rectOf(document.querySelector('#board .last-played')),
+          tileHtml(ev.tile), FX.FLIGHT_MS.play);
+      }
+    });
+  }
+
   // Turn timer: 60s then beeping (WebAudio) until move or requested pause.
-  var secondsLeft = 60, timerKey = '', beepCtx = null;
+  var secondsLeft = 60, timerKey = '', beepCtx = null, overtime = 0;
   setInterval(function () {
     var v = view();
     if (!v || v.paused || (v.phase !== 'playing' && v.phase !== 'opening')) return;
     var key = v.turnId + '-' + v.board.length + '-' + (v.branch || []).length + '-' + (v.branchDown || []).length + '-' + v.phase;
-    if (key !== timerKey) { timerKey = key; secondsLeft = 60; }
+    if (key !== timerKey) { timerKey = key; secondsLeft = 60; overtime = 0; }
     else if (secondsLeft > 0) secondsLeft -= 1;
-    if (secondsLeft === 0 && v.turnId === myId) { // only your device beeps
+    else overtime += 1;
+    // AFK guest: 60s timer + 30s grace, then the host plays that one
+    // turn for them (bot move) so the party never stalls forever.
+    // Host/solo own turn is never auto-played.
+    if (overtime >= 30 && mode === 'host' && gs && G && v.turnId !== myId) {
+      var tp = v.players.filter(function (x) { return x.id === v.turnId; })[0];
+      if (tp && !tp.bot) {
+        overtime = 0;
+        if (apply(function () { return G.botTakeTurn(gs, v.turnId, Math.random); })) afterHostChange();
+      }
+    }
+    if (secondsLeft === 0 && v.turnId === myId && !muted) { // only your device beeps; mute wins
       try {
         beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
         var o = beepCtx.createOscillator(), g = beepCtx.createGain();
@@ -323,19 +479,23 @@
     document.body.classList.toggle('playing', !!mode);
     document.body.classList.toggle('my-turn', !!(mode && v && (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId));
     document.body.classList.toggle('opening', !!(mode && v && (v.phase === 'opening' || v.phase === 'drawing')));
-    document.body.classList.toggle('lobby', !!(mode && (!v || v.lobby)));
+    document.body.classList.toggle('lobby', !!(mode && v && v.lobby));
     el('game').hidden = !mode;
     if (!mode) return;
-    if (!v) { // guest waiting for host
-      el('turn-line').textContent = 'Joining room ' + (roomCode || '') + '…';
-      el('opponents').innerHTML = ''; el('board').innerHTML = '<span id="board-empty">Waiting for host…</span>';
+    if (!v) { // guest waiting for host / room not found yet
+      el('turn-line').textContent = 'Joining ' + (roomCode || '') + '…';
+      el('opponents').innerHTML = '';
+      el('board').innerHTML = '<span id="board-empty">Waiting for the host…<br>Check the code if this takes long.</span>';
       el('my-hand').innerHTML = '';
       el('boneyard-line').textContent = ''; el('hint-line').textContent = '';
       el('score-line').textContent = ''; el('round-over').hidden = true;
       el('lobby-controls').hidden = true; el('end-choice').hidden = true;
+      el('room-invite').hidden = true; el('lobby-share').hidden = true;
+      el('hand-head').hidden = true; el('my-hand').hidden = true;
       el('draw-tile').hidden = true; el('pass-turn').hidden = true; el('next-round').hidden = true;
       return;
     }
+    el('my-hand').hidden = false;
     var me = v.players.filter(function (p) { return p.id === myId; })[0];
     var turnPlayer = v.players.filter(function (p) { return p.id === v.turnId; })[0];
     // Opponents: name + face-down tiles only, never faces.
@@ -358,7 +518,11 @@
         '<span class="opp-count">×' + (v.counts[i] || 0) + '</span></div>' +
         '<div class="opp-tiles">' + backs + '</div></div>';
     }).join('');
-    if (v.phase === 'closed' || v.hostLeft) {
+    var isSpectator = mode === 'guest' && !v.lobby &&
+      ((myId && !me) || guestNotice === 'spectating');
+    if (guestNotice === 'full') {
+      el('turn-line').textContent = 'Room full — 4 players already';
+    } else if (v.phase === 'closed' || v.hostLeft) {
       el('turn-line').textContent = 'Host left — tap Leave game';
     } else if (v.lobby) {
       var hostP = v.players[0];
@@ -400,7 +564,11 @@
       ? (v.paused ? 'Paused' : secondsLeft + 's') : '';
     el('pause-btn').hidden = !(v.phase === 'playing' || v.phase === 'opening');
     el('pause-btn').textContent = v.paused ? 'Resume' : 'Pause';
-    el('hint-line').textContent = (G && G.turnHint && !v.lobby)
+    el('hint-line').textContent = guestNotice === 'full'
+      ? 'Tap Leave game, then join a different room.'
+      : isSpectator
+      ? 'You are watching — game already started. You will be dealt in next round.'
+      : (G && G.turnHint && !v.lobby)
       ? G.turnHint(v.board, Object.keys(legal).map(function (k) {
           return { tileIndex: Number(k), tile: myHand[Number(k)] };
         }),
@@ -429,15 +597,23 @@
     el('next-round').hidden = !((v.phase === 'roundOver' || v.phase === 'matchOver') && mode !== 'guest');
     el('next-round').textContent = v.phase === 'matchOver'
       ? 'New match (first to ' + v.matchTarget + ')' : 'Next round';
-    el('hand-head').hidden = !!v.lobby;
-    el('room-invite').hidden = !(v.lobby && mode); el('lobby-share').hidden = !(v.lobby && mode);
+    el('hand-head').hidden = !!v.lobby || guestNotice === 'full';
+    el('my-hand').hidden = guestNotice === 'full';
+    el('room-invite').hidden = !(v.lobby && mode === 'host');
+    el('lobby-share').hidden = !(v.lobby && mode === 'host');
     el('lobby-controls').hidden = !(v.lobby && mode === 'host' && v.phase !== 'playing' && v.phase !== 'roundOver');
-    if (mode === 'host' && v.lobby) el('start-party').disabled = v.players.length < 2;
+    if (mode === 'host' && v.lobby) {
+      el('start-party').disabled = v.players.length < 2;
+      el('start-party').textContent = v.players.length < 2
+        ? 'Start — add a friend or bot' : 'Start game';
+      el('add-bot').disabled = v.players.length >= 4;
+      el('add-bot').textContent = v.players.length >= 4 ? 'Room full (4)' : 'Add bot';
+    }
     // My hand (legal computed above for the hint)
     el('my-hand').innerHTML = myHand.map(function (t, i) {
       var cls = 'tile-btn' + (legal[i] ? ' legal' : '') + (selected === i ? ' selected' : '');
       return '<button type="button" class="' + cls + '" data-tile="' + i + '" aria-label="Tile ' + t[0] + '-' + t[1] + '">' + tileHtml(t) + '</button>';
-    }).join('') || '<span class="note">No tiles in hand yet.</span>';
+    }).join('') || '<span class="note">' + (isSpectator ? 'Watching this round.' : 'No tiles in hand yet.') + '</span>';
     var selEnds = selected != null ? legal[selected] : null;
     el('end-choice').hidden = !(selEnds && selEnds.length > 1);
     if (ends) {
@@ -451,7 +627,8 @@
       el('play-right').textContent = 'Right ' + ends.right + ' →';
     }
     var meIdx = v.players.map(function (p) { return p.id; }).indexOf(myId);
-    el('hand-title').textContent = 'Your hand' + (meIdx >= 0 ? ' · ' + v.scores[meIdx] + 'pts' : '');
+    el('hand-title').textContent = isSpectator ? 'Watching'
+      : 'Your hand' + (meIdx >= 0 ? ' · ' + v.scores[meIdx] + 'pts' : '');
     var wide = window.innerWidth >= 900;
     var landscapePhone = window.innerWidth > window.innerHeight && window.innerHeight < 540;
     // >9 tiles -> 2 rows; tile size from the per-row count, no floor
@@ -483,7 +660,7 @@
     // Board last: boardHtml measures the board's flex remainder, which
     // is only final once hand size and chrome above/below are set.
     el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal)
-      : '<span id="board-empty">' + (v.lobby ? (mode === 'guest' ? 'Waiting for host' + (v.players[0] && v.players[0].name && v.players[0].name !== 'You' ? ' ' + v.players[0].name : '') + ' to start…' : 'Text your friend the link, then Start game.') : ((G && G.openingLine && G.openingLine(openingState(v),myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
+      : '<span id="board-empty">' + (v.lobby ? (mode === 'guest' ? 'Waiting for host' + (v.players[0] && v.players[0].name && v.players[0].name !== 'You' ? ' ' + v.players[0].name : '') + ' to start…' : 'Text your friend the link, then Start game.') : 'First tile goes here.') + '</span>';
   }
 
   function syncMyHand() {
@@ -622,7 +799,8 @@
     if (net) { try { net.close(); } catch (e) {} net = null; }
     resyncOnReconnect = null;
     mode = null; gs = null; pub = null; myHand = []; myId = null;
-    topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; selected = null; seenActionIds = {};
+    fxPrevSnap = null; fxPrevAnchors = null;
+    topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; spectators = []; guestNotice = null; selected = null; seenActionIds = {};
     el('room-invite').hidden = true; el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('copy-room').hidden = true; el('lobby-share').hidden = true; el('share-feedback').textContent = ''; el('room-qr-note').hidden = true; el('net-status').textContent = '';
     renderGame();
   }
@@ -712,13 +890,21 @@
             net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] }, { retain: true });
           } else {
             broadcast();
+            if (spectators.some(function (x) { return x.id === pid; })) {
+              net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [], notice: 'spectating' }, { retain: true });
+            }
           }
           return;
         }
         if (gs && gs.lobby && lobbyPlayers.length >= 4) {
-          // Room full: show the lobby, never deal a 5-player game.
+          // Room full: tell them plainly, never deal a 5-player game.
           broadcastLobby();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [] }, { retain: true });
+          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [], notice: 'full' }, { retain: true });
+          return;
+        }
+        if (gs && !gs.lobby && gs.players.length + spectators.length >= 4) {
+          broadcast();
+          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [], notice: 'full' }, { retain: true });
           return;
         }
         pid = 'guest' + (Object.keys(tokenToPlayer).length + 1);
@@ -730,9 +916,11 @@
           renderGame(); broadcastLobby();
           net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] }, { retain: true });
         } else {
-          // Mid-game joiner spectates until next deal; send public + empty hand.
+          // Mid-game joiner watches this round, dealt in next round.
+          spectators.push({ id: pid, name: uniqueName(m.name,
+            gs.players.concat(spectators).map(function (x) { return x.name; })), bot: false });
           broadcast();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] }, { retain: true });
+          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [], notice: 'spectating' }, { retain: true });
         }
       });
       net.subscribe(topics.action, function (msg) {
@@ -743,6 +931,7 @@
         if (m.id) { if (seenActionIds[m.id]) return; seenActionIds[m.id] = 1; }
         if (m.type === 'leave') {
           delete tokenToPlayer[m.token];
+          spectators = spectators.filter(function (x) { return x.id !== pid; });
           if (gs.lobby) {
             lobbyPlayers = lobbyPlayers.filter(function (p) { return p.id !== pid; });
             gs.players = lobbyPlayers;
@@ -783,7 +972,7 @@
     var code = L.normalizeRoomCode(el('join-code').value);
     if (!code) { el('join-error').textContent = 'Codes are 4 letters.'; return; }
     leaveGame();
-    mode = 'guest'; roomCode = code;
+    mode = 'guest'; roomCode = code; guestNotice = null;
     topics = N.topicsFor(code);
     // Persist token per room: reload/rejoin is same player, not a duplicate.
     try { myToken = window.localStorage.getItem('dominoes-token-' + code) || ''; } catch (e) { myToken = ''; }
@@ -791,6 +980,13 @@
     showRoomCode(code);
     el('join-error').textContent = '';
     renderGame();
+    joinRetries.push(setTimeout(function () {
+      if (mode === 'guest' && !pub) {
+        el('turn-line').textContent = 'No room ' + code + ' found';
+        el('board').innerHTML = '<span id="board-empty">Check the code. Tap Leave game, then join again.</span>';
+        el('join-error').textContent = 'No room ' + code + ' found.';
+      }
+    }, 12000));
     connectNet(function () {
       net.subscribe(topics.public, function (msg) {
         var m = parseMsg(msg);
@@ -803,7 +999,9 @@
         var m = parseMsg(msg);
         if (!m) return;
         if (m.playerId) myId = m.playerId;
+        if (m.notice) guestNotice = m.notice;
         if (Array.isArray(m.hand)) myHand = m.hand;
+        if (myHand.length) guestNotice = null;
         selected = null;
         renderGame();
       });
@@ -814,13 +1012,6 @@
       resyncOnReconnect = announce;
       announce();
       [1500, 4000, 9000].forEach(function (ms) { joinRetries.push(setTimeout(announce, ms)); });
-      joinRetries.push(setTimeout(function () {
-        if (mode === 'guest' && !pub) {
-          el('turn-line').textContent = 'No room ' + code + ' found — check the code and try again.';
-          el('board').innerHTML = '<span id="board-empty">Host may not have created it yet. Tap Leave, then join again.</span>';
-          el('join-error').textContent = 'No room ' + code + ' found.';
-        }
-      }, 12000));
     });
     window.scrollTo(0, 0);
   }
@@ -921,6 +1112,11 @@
   // tapping Join — no hunting for the button with the keyboard up.
   ['join-code', 'join-name'].forEach(function (id) {
     var input = el(id);
+    if (input) input.addEventListener('focus', function () {
+      setTimeout(function () {
+        el('join-panel').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 350);
+    });
     if (input) input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); joinParty(); }
     });
@@ -954,7 +1150,8 @@
     renderGame(); broadcastLobby();
   });
   el('start-party').addEventListener('click', function () {
-    if (mode !== 'host' || lobbyPlayers.length < 2 || !G) return;
+    if (mode !== 'host' || !gs || !gs.lobby || lobbyPlayers.length < 2 || !G) return;
+    el('start-party').disabled = true; // double-tap never re-deals
     gs = G.dealGame(lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot }; }), Math.random, { setSize: setSize, stakePerRound: stakePerRound, matchTarget: MATCH_TARGET });
     afterHostChange();
   });
@@ -965,7 +1162,7 @@
     var v = view(), legal = legalEnds(v);
     if (!legal[i]) { selected = null; renderGame(); return; }
     if (legal[i].length > 1) {
-      selected = i; renderGame(); // show where to play: Left / Center / Right
+      selected = i; playSound('select'); renderGame(); // show where to play
     } else {
       doAction('play', i, legal[i][0]);
     }
@@ -987,17 +1184,22 @@
   el('pass-turn').addEventListener('click', function () { doAction('pass'); });
   el('next-round').addEventListener('click', function () {
     if (mode === 'guest' || !gs || !G) return;
+    if (mode === 'host' && spectators.length && gs.players.length < 4) {
+      var add = spectators.splice(0, 4 - gs.players.length);
+      gs = Object.assign({}, gs, { players: gs.players.concat(add) });
+      lobbyPlayers = gs.players.slice();
+    }
     if (apply(function () { return G.startRound(gs, Math.random); })) afterHostChange();
   });
   el('leave-game').addEventListener('click', leaveGame);
-  window.addEventListener('resize', function () { if (mode) renderGame(); });
-
-  var qr = el('expo-qr');
-  qr.addEventListener('load', function () {
-    if (qr.naturalWidth > 0) { qr.hidden = false; el('qr-placeholder').hidden = true; }
+  el('sound-btn').addEventListener('click', function () {
+    muted = !muted;
+    try { window.localStorage.setItem('dominoes-muted', muted ? '1' : '0'); } catch (e) {}
+    syncSoundBtn();
+    if (!muted) playSound('select');
   });
-  qr.addEventListener('error', function () { qr.hidden = true; el('qr-placeholder').hidden = false; });
-  if (qr.complete && qr.naturalWidth > 0) { qr.hidden = false; el('qr-placeholder').hidden = true; }
+  syncSoundBtn();
+  window.addEventListener('resize', function () { if (mode) renderGame(); });
 
   // Guard for vendored files not landing yet: show loading, don't crash.
   if (!G || !N) {
@@ -1011,13 +1213,15 @@
   var renderGameOrig = renderGame;
   renderGame = function () {
     var v = view();
+    fxPrevAnchors = fxAnchors(v); // pre-render rects (source tiles vanish)
     // Balance first: its strip height is part of the chrome the board
     // measurement must already account for.
     if (window.renderBalance) window.renderBalance(el('balance'),
       v && !v.lobby ? v.players : [], v ? v.balance : null,
       function (fromId, toId) { doAction('settleBalance', fromId, toId); },
       v ? v.phase : null);
-    renderGameOrig(); };
+    renderGameOrig();
+    fxAfterRender(view()); };
   if (window.startPresence) window.startPresence(el('presence'), 'dominoes',
     function () { return { name: el('play-name').value || 'Player', room: roomCode || null,
       status: roomCode ? 'in a room' : 'in lobby' }; },

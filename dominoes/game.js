@@ -542,10 +542,8 @@ function scoreLine(state) {
   if (!state || !state.board || state.board.length === 0) return RULE_LINE;
   var count = countOf(state);
   var sum = count.parts.map(partLabel).join(' + ');
-  var scored = state.lastScore && state.lastScore.points > 0 &&
-    state.lastScore.total === count.total;
-  var tail = scored ? ' → +' + state.lastScore.points : '';
-  return 'Count: ' + sum + ' = ' + count.total + tail;
+  // Points live in the last-play line; count line shows the count only.
+  return 'Count: ' + sum + ' = ' + count.total;
 }
 
 /** Tap the boneyard to draw your own tile (drawing phase). */
@@ -1332,25 +1330,15 @@ function turnHint(board, moves, opts) {
   }
   if (!o.isMyTurn || o.phase === 'roundOver' || o.phase === 'matchOver') return '';
   if (o.phase === 'opening') {
-    var why = o.openingReason === 'winner'
-      ? 'Winner starts'
-      : o.openingReason === 'passedLead'
-        ? 'Lead passed to you'
-        : o.openingDouble != null && o.openingDouble >= 0
-          ? 'Highest double ' + o.openingDouble + '-' + o.openingDouble + ' starts'
-          : 'Highest double starts';
     // Deadlock-guard lead: moves exist but none is a double (the
     // boneyard cannot supply one), so any tile may lead.
     var guardLead = moves && moves.length > 0 && moves.every(function (m) {
       return m.tile && m.tile[0] !== m.tile[1];
     });
-    if (guardLead) return why + ' — no double available, lead any tile';
-    if (o.openingReason === 'highestDouble' && o.openingDouble != null && o.openingDouble >= 0) {
-      return 'Play your highest double ' + o.openingDouble + '-' + o.openingDouble + ' (gold tile)';
-    }
+    if (guardLead) return 'No double available — lead any gold tile';
     return moves && moves.length > 0
-      ? why + ' — pick a double for the center'
-      : why + ' — no double, draw from the boneyard';
+      ? 'Play the gold tile'
+      : 'No double — draw from the boneyard';
   }
   var ends = openEnds(board, o.branch, o.centerValue, o.branchDown, o.centerIndex);
   if (!ends) return 'Pick a double to start';
@@ -1376,7 +1364,6 @@ function lastPlayLine(state, myId) {
         (lp.points ? ' · +' + lp.points : '');
     }
     return who + ' opened with double-' + lp.tile[0] +
-      (state.openingReason === 'highestDouble' ? ' (highest double)' : '') +
       (lp.points ? ' · +' + lp.points : '');
   }
   return who + ' ' + verb + ' ' + lp.tile[0] + '-' + lp.tile[1] +
