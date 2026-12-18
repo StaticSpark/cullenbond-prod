@@ -984,14 +984,23 @@ function boardChain(board, perRow) {
  * Candidate headings are scored on overlap, box overflow, and bend
  * timing, so long arms snake compactly instead of spiralling outward.
  * Returns { placements: [{tile:[first,second] display order (west or
- * north half first), x, y, dir:'h'|'v', end, heading, spinner}], bounds }.
- * `heading` is the arm's direction at that tile (end caps sit past the
- * tip along it, which is not always the arm's starting direction).
+ * north half first), x, y, dir:'h'|'v', end, heading, spinner}], bounds,
+ * caps: [{end, x, y, w, h, heading, compact}], rotated }.
+ * `heading` is the arm's direction at that tile. End caps (ghost slots)
+ * are placed here, not in the renderers: a bent arm can snake back
+ * beside another arm (the PRGJ square), and the old renderer-side
+ * "shrink the ghost to a pill" still drew that pill on top of a tile.
+ * Caps search outward from the ideal slot past the tip for the nearest
+ * spot that overlaps no tile and no other cap, and bounds include the
+ * caps, so the renderers' auto-fit scale/zoom frames everything with
+ * nothing stacked. When rotating the whole cross 90 degrees buys at
+ * least 25% bigger tiles for the board aspect, placements+caps rotate
+ * together (headings/arrows stay truthful).
  */
 function crossLayout(state, opts) {
   var board = (state && state.board) || [];
   var placements = [];
-  if (!board.length) return { placements: placements, bounds: null };
+  if (!board.length) return { placements: placements, bounds: null, caps: [], rotated: false };
   var idx = centerIndexOf(board, state.centerValue, state.centerIndex);
   var GAP = 0.08;
   var DIRS = { right: [1, 0], down: [0, 1], left: [-1, 0], up: [0, -1] };
@@ -1023,7 +1032,8 @@ function crossLayout(state, opts) {
       var isDouble = t.tile[0] === t.tile[1];
       var along = isDouble ? 1 : 2;
       var out = [];
-      [heading, TURN[heading], TURN[OPPOSITE[heading]]].forEach(function (h) {
+      (straightOnly ? [heading]
+        : [heading, TURN[heading], TURN[OPPOSITE[heading]]]).forEach(function (h) {
         var d = DIRS[h];
         var x, y;
         if (h === heading) {
@@ -1170,15 +1180,130 @@ function crossLayout(state, opts) {
     }
   }
   placements = best.placements;
-  var bounds = { minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9 };
-  placements.forEach(function (p) {
-    var hw = p.dir === 'h' ? 1 : 0.5; var hh = p.dir === 'h' ? 0.5 : 1;
-    bounds.minX = Math.min(bounds.minX, p.x - hw); bounds.maxX = Math.max(bounds.maxX, p.x + hw);
-    bounds.minY = Math.min(bounds.minY, p.y - hh); bounds.maxY = Math.max(bounds.maxY, p.y + hh);
+  function tileBounds() {
+    var b = { minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9 };
+    placements.forEach(function (p) {
+      var hw = p.dir === 'h' ? 1 : 0.5; var hh = p.dir === 'h' ? 0.5 : 1;
+      b.minX = Math.min(b.minX, p.x - hw); b.maxX = Math.max(b.maxX, p.x + hw);
+      b.minY = Math.min(b.minY, p.y - hh); b.maxY = Math.max(b.maxY, p.y + hh);
+    });
+    return b;
+  }
+  // Auto-rotate: a wide cross on a portrait board (or tall cross in
+  // landscape) fits far bigger turned 90 degrees. Only when the gain
+  // is decisive, so direction arrows do not flip for a few percent.
+  // Caps are placed after rotation, in the rotated frame, so a
+  // compact pill stays a readable horizontal pill.
+  var tb = tileBounds();
+  var bw = tb.maxX - tb.minX; var bh = tb.maxY - tb.minY;
+  var fit = Math.min(aspect / bw, 1 / bh);
+  var fitRotated = Math.min(aspect / bh, 1 / bw);
+  var rotated = fitRotated > fit * 1.25;
+  var ROT = { right: 'down', down: 'left', left: 'up', up: 'right' };
+  var headFor = { left: 'left', right: 'right', center: 'up', down: 'down' };
+  if (rotated) {
+    placements = placements.map(function (p) {
+      return {
+        // CW in screen coords (x,y)->(-y,x): a vertical tile's top
+        // half lands on the right, so its display order flips; a
+        // horizontal tile's left half lands on top, order kept.
+        tile: p.dir === 'v' ? [p.tile[1], p.tile[0]] : p.tile.slice(),
+        x: -p.y, y: p.x, dir: p.dir === 'h' ? 'v' : 'h',
+        end: p.end, heading: ROT[p.heading] || p.heading,
+        spinner: p.spinner,
+      };
+    });
+    Object.keys(headFor).forEach(function (k) { headFor[k] = ROT[headFor[k]]; });
+  }
+  // End caps: nearest free slot to the ideal ghost past each arm tip.
+  // Full ghost tile first, compact pill when the arm bent back into
+  // traffic; the search grid reaches well past the board, and the
+  // final fallback parks the pill outside the tile bounds, so a cap
+  // can never overlap a tile or another cap.
+  function rectHits(x, y, w, h, rects) {
+    for (var i = 0; i < rects.length; i++) {
+      var r = rects[i];
+      if (Math.abs(x - r[0]) < (w + r[2]) / 2 - 0.02 &&
+          Math.abs(y - r[1]) < (h + r[3]) / 2 - 0.02) return true;
+    }
+    return false;
+  }
+  var tileRects = placements.map(function (p) {
+    return [p.x, p.y, p.dir === 'h' ? 2 : 1, p.dir === 'h' ? 1 : 2];
   });
-  return { placements: placements, bounds: bounds };
+  var caps = [];
+  var capEnds = idx == null ? ['left', 'right']
+    : ['left', 'right', 'center', 'down'];
+  capEnds.forEach(function (end) {
+    var anchor = null;
+    placements.forEach(function (p) { if (p.end === end) anchor = p; });
+    var armTip = !!anchor;
+    if (!anchor) anchor = placements.filter(function (p) { return p.spinner; })[0];
+    // No spinner yet (any-tile lead): the chain's first/last tile is
+    // the left/right tip.
+    if (!anchor && idx == null) {
+      anchor = end === 'left' ? placements[0]
+        : placements[placements.length - 1];
+      armTip = !!anchor;
+    }
+    if (!anchor) return;
+    // Empty arm: head out this end's direction, not the spinner's 'up'.
+    var head = armTip ? (anchor.heading || headFor[end]) : headFor[end];
+    var d = DIRS[head];
+    var tip = d[0] ? (anchor.dir === 'h' ? 1 : 0.5)
+      : (anchor.dir === 'h' ? 0.5 : 1);
+    var idealX = anchor.x + d[0] * (tip + 1.08);
+    var idealY = anchor.y + d[1] * (tip + 1.08);
+    var sizes = [
+      { w: d[0] ? 2 : 1, h: d[0] ? 1 : 2, compact: false, penalty: 0 },
+      { w: 1.25, h: 0.6, compact: true, penalty: 0.45 },
+    ];
+    var blockers = tileRects.concat(caps.map(function (c) {
+      return [c.x, c.y, c.w, c.h];
+    }));
+    var cands = [];
+    sizes.forEach(function (sz) {
+      var step = sz.compact ? 0.25 : 0.5;
+      var reach = sz.compact ? 4.5 : 3;
+      for (var ox = -reach; ox <= reach + 0.001; ox += step) {
+        for (var oy = -reach; oy <= reach + 0.001; oy += step) {
+          cands.push({
+            x: idealX + ox, y: idealY + oy, w: sz.w, h: sz.h,
+            compact: sz.compact,
+            score: Math.sqrt(ox * ox + oy * oy) + sz.penalty,
+          });
+        }
+      }
+    });
+    cands.sort(function (a, b) { return a.score - b.score; });
+    var chosen = null;
+    for (var i = 0; i < cands.length; i++) {
+      if (!rectHits(cands[i].x, cands[i].y, cands[i].w, cands[i].h, blockers)) {
+        chosen = cands[i]; break;
+      }
+    }
+    if (!chosen) {
+      var maxX = -1e9;
+      tileRects.forEach(function (r) { maxX = Math.max(maxX, r[0] + r[2] / 2); });
+      chosen = { x: maxX + 0.75, y: anchor.y, w: 1.25, h: 0.6, compact: true };
+      while (rectHits(chosen.x, chosen.y, chosen.w, chosen.h, blockers)) {
+        chosen.y += 0.75;
+      }
+    }
+    caps.push({
+      end: end, x: chosen.x, y: chosen.y, w: chosen.w, h: chosen.h,
+      heading: head, compact: chosen.compact,
+    });
+  });
+  var bounds = tileBounds();
+  caps.forEach(function (c) {
+    bounds.minX = Math.min(bounds.minX, c.x - c.w / 2);
+    bounds.maxX = Math.max(bounds.maxX, c.x + c.w / 2);
+    bounds.minY = Math.min(bounds.minY, c.y - c.h / 2);
+    bounds.maxY = Math.max(bounds.maxY, c.y + c.h / 2);
+  });
+  return { placements: placements, bounds: bounds, caps: caps, rotated: rotated };
 }
-
 /** Big end-cap labels, arrows pointing outward. Null on an empty board. */
 function endLabels(board, branch, centerValue, branchDown, centerIndex) {
   var ends = openEnds(board, branch, centerValue, branchDown, centerIndex);

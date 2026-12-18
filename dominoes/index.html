@@ -117,7 +117,7 @@
   #game-top #turn-line{flex:1;font-size:19px;margin:0;text-align:center}
   #game-top #timer-line{font-size:16px;margin:0;min-width:44px;text-align:right}
   #pause-btn{min-height:36px;font-size:15px;padding:6px 14px;border-radius:999px}
-  #leave-game{min-height:36px;padding:6px 4px}
+  #leave-game{min-height:36px;padding:6px 12px;flex:none;background:#7a1f1f;color:#fff;border:2px solid #e07a5f;border-radius:999px;font-weight:900;white-space:nowrap}
   #game-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   #game-strip #opponents{flex-wrap:wrap;gap:8px;margin:0;justify-content:flex-start}
   .opp{min-width:0;padding:5px 10px;text-align:left;display:flex;align-items:center;gap:8px}
@@ -419,7 +419,7 @@
       <p id="turn-line"></p>
       <p id="timer-line"></p>
       <button id="pause-btn" type="button" hidden>Request pause</button>
-      <button id="leave-game" class="ghost small" type="button">Leave</button>
+      <button id="leave-game" class="small" type="button" aria-label="Leave game">Leave game</button>
     </div>
     <div id="game-strip">
       <div id="opponents"></div>

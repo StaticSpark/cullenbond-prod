@@ -249,12 +249,14 @@
     var b = layout.bounds;
     var unitCap = boardW >= 1400 ? 84 : boardW >= 900 ? 68 : 54;
     // Margins fit a full ghost tile past each arm tip (2 units long).
+    // Bounds include the end caps (crossLayout placed them in free
+    // slots), so only a slim breathing margin is needed to auto-fit.
     var unit = Math.max(7, Math.min(unitCap,
-      boardW / (b.maxX - b.minX + 4.4), boardH / (b.maxY - b.minY + 4.4)));
-    var W = (b.maxX - b.minX + 4.4) * unit;
-    var H = (b.maxY - b.minY + 4.4) * unit;
-    function px(x) { return (x - b.minX + 2.2) * unit; }
-    function py(y) { return (y - b.minY + 2.2) * unit; }
+      boardW / (b.maxX - b.minX + 0.8), boardH / (b.maxY - b.minY + 0.8)));
+    var W = (b.maxX - b.minX + 0.8) * unit;
+    var H = (b.maxY - b.minY + 0.8) * unit;
+    function px(x) { return (x - b.minX + 0.4) * unit; }
+    function py(y) { return (y - b.minY + 0.4) * unit; }
     var tiles = layout.placements.map(function (p) {
       var w = (p.dir === 'h' ? 2 : 1) * unit;
       var h = (p.dir === 'h' ? 1 : 2) * unit;
@@ -265,38 +267,17 @@
         'px;top:' + (py(p.y) - h / 2) + 'px;--u:' + unit + 'px" role="img" aria-label="' +
         p.tile[0] + '-' + p.tile[1] + '">' + halfHtml(p.tile[0]) + halfHtml(p.tile[1]) + '</span>';
     }).join('');
-    function cap(end, label, value) {
+    function cap(capRect, value) {
+      var end = capRect.end;
       if (value == null) value = v.centerValue; // empty arm: spinner value
-      var anchor = null;
-      layout.placements.forEach(function (p) { if (p.end === end) anchor = p; });
-      var armTip = !!anchor;
-      if (!anchor) anchor = layout.placements.filter(function (p) { return p.spinner; })[0];
-      if (!anchor) return '';
-      // Arms bend: the cap sits past the tip along the arm's final
-      // heading. An empty arm has no tip tile: anchor on the spinner
-      // but head out this end's own direction (using the spinner's
-      // 'up' heading stacked all four ghosts on top of each other).
-      var head = armTip ? (anchor.heading || end) : (end === 'center' ? 'up' : end);
-      var dx = head === 'left' ? -1 : head === 'right' ? 1 : 0;
-      var dy = head === 'up' ? -1 : head === 'down' ? 1 : 0;
-      // Ghost tile: board-tile size, long axis along the heading,
-      // touching the arm tip so the end reads as the next tile slot.
-      var tip = dx ? (anchor.dir === 'h' ? 1 : 0.5) : (anchor.dir === 'h' ? 0.5 : 1);
-      var reach = tip + 1.08; // ghost half-length 1 + gap: no overlap
-      var capW = (dx ? 2 : 1) * unit;
-      var capH = (dx ? 1 : 2) * unit;
-      // Bent arms can grow back toward another branch: if the full
-      // ghost slot would sit on a played tile, shrink to a label pill.
-      var gx = anchor.x + dx * reach, gy = anchor.y + dy * reach;
-      var gw = dx ? 2 : 1, gh = dx ? 1 : 2;
-      var hits = layout.placements.some(function (p) {
-        var pw = p.dir === 'h' ? 2 : 1, ph = p.dir === 'h' ? 1 : 2;
-        return Math.abs(gx - p.x) < (gw + pw) / 2 - 0.02 &&
-          Math.abs(gy - p.y) < (gh + ph) / 2 - 0.02;
-      });
-      if (hits) { reach = tip + 0.62; capW = 1.25 * unit; capH = 0.6 * unit; }
-      var x = px(anchor.x + dx * reach);
-      var y = py(anchor.y + dy * reach);
+      // Cap rect/heading come from crossLayout, which searched for a
+      // slot overlapping no tile and no other cap (bent arms snake
+      // back beside other arms; shrinking the ghost still overlapped).
+      var head = capRect.heading;
+      var capW = capRect.w * unit;
+      var capH = capRect.h * unit;
+      var x = px(capRect.x);
+      var y = py(capRect.y);
       var capStyle = 'left:' + x + 'px;top:' + y + 'px;width:' + capW +
         'px;height:' + capH + 'px;min-width:0;min-height:0' +
         ';font-size:' + Math.max(11, Math.min(19, unit * 0.68)) + 'px';
@@ -311,12 +292,11 @@
         '" aria-label="Play on the ' + end + ' end, match ' + value + '">' +
         arrow + ' ' + value + '</button>';
     }
-    var caps = cap('left', labels ? labels.left : '← ' + ends.left, ends.left) +
-      cap('right', labels ? labels.right : ends.right + ' →', ends.right) +
-      (v.centerValue != null
-        ? cap('center', labels && labels.center ? labels.center : '↑ ' + ends.center, ends.center) +
-          cap('down', labels && labels.down ? labels.down : '↓ ' + ends.down, ends.down)
-        : '');
+    var capValues = { left: ends.left, right: ends.right,
+      center: ends.center, down: ends.down };
+    var caps = (layout.caps || []).filter(function (c) {
+      return v.centerValue != null || (c.end !== 'center' && c.end !== 'down');
+    }).map(function (c) { return cap(c, capValues[c.end]); }).join('');
     return '<div class="cross" style="width:' + W + 'px;height:' + H + 'px">' + tiles + caps + '</div>';
   }
 
