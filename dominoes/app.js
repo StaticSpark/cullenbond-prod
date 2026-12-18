@@ -358,7 +358,10 @@
         '<div class="opp-tiles">' + backs + '</div></div>';
     }).join('');
     if (v.lobby) {
-      el('turn-line').textContent = 'Room ' + roomCode + ' — waiting to start';
+      var hostP = v.players[0];
+      el('turn-line').textContent = mode === 'guest'
+        ? 'Waiting for host' + (hostP && hostP.name && hostP.name !== 'You' ? ' ' + hostP.name : '') + ' to start'
+        : 'Room ' + roomCode + ' — waiting to start';
     } else if (v.phase === 'roundOver' || v.phase === 'matchOver') {
       el('turn-line').textContent = (G && G.roundBanner)
         ? G.roundBanner(v, myId) : 'Round over';
@@ -477,7 +480,7 @@
     // Board last: boardHtml measures the board's flex remainder, which
     // is only final once hand size and chrome above/below are set.
     el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal)
-      : '<span id="board-empty">' + (v.lobby ? 'Text your friend the link, then Start game.' : ((G && G.openingLine && G.openingLine(openingState(v),myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
+      : '<span id="board-empty">' + (v.lobby ? (mode === 'guest' ? 'Waiting for host' + (v.players[0] && v.players[0].name && v.players[0].name !== 'You' ? ' ' + v.players[0].name : '') + ' to start…' : 'Text your friend the link, then Start game.') : ((G && G.openingLine && G.openingLine(openingState(v),myId)) || 'No tiles yet — first tile goes here.')) + '</span>';
   }
 
   function syncMyHand() {
@@ -560,10 +563,13 @@
     }
     return m;
   }
+  var resyncOnReconnect = null; // set by host/guest; run after a drop
   function connectNet(onReady) {
+    resyncOnReconnect = null;
     net = N.createNet({
       url: brokerUrl(),
-      onStatus: function (s) { el('net-status').textContent = 'Room: ' + s; }
+      onStatus: function (s) { el('net-status').textContent = 'Room: ' + s; },
+      onReconnect: function () { if (resyncOnReconnect) resyncOnReconnect(); }
     });
     var r;
     try { r = net.connect(); } catch (e) { r = null; }
@@ -595,6 +601,7 @@
     joinRetries.forEach(clearTimeout); joinRetries = [];
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
     if (net) { try { net.close(); } catch (e) {} net = null; }
+    resyncOnReconnect = null;
     mode = null; gs = null; pub = null; myHand = []; myId = null;
     topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; selected = null; seenActionIds = {};
     el('room-invite').hidden = true; el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('copy-room').hidden = true; el('lobby-share').hidden = true; el('share-feedback').textContent = ''; el('room-qr-note').hidden = true; el('net-status').textContent = '';
@@ -725,6 +732,11 @@
         else if (m.type === 'settleBalance') ok = apply(function () { return G.settleBalance(gs, m.fromId || m.tileIndex, m.toId || m.end); });
         if (ok) afterHostChange();
       });
+      // Resync after a drop: re-send lobby/game state + hands.
+      resyncOnReconnect = function () {
+        if (mode !== 'host') return;
+        if (gs && gs.lobby) broadcastLobby(); else broadcast();
+      };
       broadcastLobby();
     });
     window.scrollTo(0, 0);
@@ -737,7 +749,9 @@
     leaveGame();
     mode = 'guest'; roomCode = code;
     topics = N.topicsFor(code);
-    myToken = N.randomToken();
+    // Persist token per room: reload/rejoin is same player, not a duplicate.
+    try { myToken = window.localStorage.getItem('dominoes-token-' + code) || ''; } catch (e) { myToken = ''; }
+    if (!myToken) { myToken = N.randomToken(); try { window.localStorage.setItem('dominoes-token-' + code, myToken); } catch (e) {} }
     showRoomCode(code);
     el('join-error').textContent = '';
     renderGame();
@@ -760,6 +774,8 @@
       var announce = function () {
         if (net && mode === 'guest') net.publish(topics.join, { token: myToken, name: myName() });
       };
+      // Resync after a drop: re-send join; host re-publishes state+hand.
+      resyncOnReconnect = announce;
       announce();
       [1500, 4000, 9000].forEach(function (ms) { joinRetries.push(setTimeout(announce, ms)); });
       joinRetries.push(setTimeout(function () {
