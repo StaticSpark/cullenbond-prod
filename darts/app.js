@@ -665,7 +665,7 @@
     var pt = canvasPoint(e);
     if (e.pointerType !== 'mouse') {
       var rect = canvas.getBoundingClientRect();
-      pt.y -= 72 * SIZE / Math.max(1, rect.width);
+      pt.y -= 36 * SIZE / Math.max(1, rect.width); // small finger offset: low targets reachable
     }
     aimFromPoint(pt);
     drawBoard();
