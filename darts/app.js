@@ -392,14 +392,14 @@
     var toX = px(landX);
     var toY = py(landY);
     var startedAt = performance.now();
-    var DURATION = 420;
+    var DURATION = 680; // arched flight
     function frame(now) {
       var t = Math.min(1, (now - startedAt) / DURATION);
       var e = 1 - Math.pow(1 - t, 2);
       flying = {
         x: fromX + (toX - fromX) * e,
-        y: fromY + (toY - fromY) * e - Math.sin(Math.PI * t) * 60,
-        scale: 2.4 - 1.4 * e,
+        y: fromY + (toY - fromY) * e - Math.sin(Math.PI * t) * 150, // arc up then down onto board
+        scale: 2.6 - 1.6 * e,
       };
       drawBoard();
       if (t < 1) window.requestAnimationFrame(frame);
@@ -488,6 +488,10 @@
         : '<div class="dart-chip empty">➶ dart ' + (i + 1) + '</div>';
     }
     el('turn-darts').innerHTML = html;
+    var rack = el('dart-rack');
+    if (rack) { var rd = rack.querySelectorAll('.rack-dart');
+      rd.forEach(function (d, i) { d.className = 'rack-dart' + (i < state.turnDarts.length ? ' gone' : ''); });
+      rack.setAttribute('aria-label', (3 - state.turnDarts.length) + ' darts remaining'); }
 
     el('players').innerHTML = state.players.map(function (p, i) {
       var legs = '';
@@ -832,6 +836,16 @@
     var fromX = px(aim.x) + p.dx;
     var fromY = Math.min(SIZE - 14, py(aim.y) + Math.max(0, p.dy));
     flyTo(dart.x, dart.y, fromX, fromY, function () {
+      if (dart.score === 0) { // fall off board
+        var fallStart = performance.now();
+        (function fall(now) { var ft = Math.min(1, (now - fallStart) / 450);
+          flying = { x: px(dart.x), y: py(dart.y) + ft * ft * 260, scale: 1 }; drawBoard();
+          if (ft < 1) window.requestAnimationFrame(fall); else { flying = null; finishThrow(); } })(fallStart);
+        return;
+      }
+      finishThrow();
+    });
+    function finishThrow() {
       if (role === 'guest') {
         // Coordinates only — the host recomputes the score and
         // broadcasts the result back to every phone.
@@ -844,7 +858,7 @@
       } else {
         update(L.throwDart(state, dart.x, dart.y));
       }
-    });
+    }
   }
   pouch.addEventListener('pointerup', releasePull);
   // Yellow throw area: press anywhere around the board (not on the

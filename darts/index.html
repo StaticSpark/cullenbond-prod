@@ -34,10 +34,14 @@
   /* Board */
   #board-wrap{text-align:center;position:relative}
   /* Yellow throw area wraps the board AND pouch: pull back anywhere in it. */
-  #throw-zone{border:3px solid var(--gold);border-radius:20px;background:rgba(242,193,78,.07);padding:4px 6px 6px;display:flex;flex-direction:column;gap:3px;touch-action:none}
+  #throw-zone{position:relative;border:3px solid var(--gold);border-radius:20px;background:rgba(242,193,78,.07);padding:4px 6px 6px;display:flex;flex-direction:column;gap:3px;touch-action:none}
   body.playing #throw-zone{flex:1 1 0;min-height:0}
   #throw-zone-label{text-align:center;color:var(--gold);font-weight:900;font-size:15px;letter-spacing:1px;pointer-events:none}
   #board{position:relative}
+  #dart-rack{position:absolute;left:10px;top:64px;display:flex;flex-direction:column;gap:2px;pointer-events:none;z-index:3}
+  #dart-rack .rack-dart{font-size:64px;line-height:.85;color:var(--gold);transform:rotate(45deg);text-shadow:2px 3px 0 rgba(0,0,0,.45);transition:opacity .25s,transform .25s}
+  #dart-rack .rack-dart.gone{opacity:0;transform:rotate(45deg) translate(30px,-30px)}
+  @media (max-width:899px){#dart-rack{left:2px;top:44px}#dart-rack .rack-dart{font-size:42px}}
   #meter{position:relative;height:22px;border-radius:11px;background:#0b2418;overflow:hidden;margin:10px 0 4px}
   #meter-sweet{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.35)}
   #meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:#f2c14e}
@@ -226,6 +230,7 @@
     <div id="scoreboard"><div id="players"></div></div>
     <div id="throw-zone">
     <div id="throw-zone-label">▼ YELLOW AREA = THROW · PULL BACK ANYWHERE IN HERE ▼</div>
+    <div id="dart-rack" aria-label="Darts remaining"><span class="rack-dart">➶</span><span class="rack-dart">➶</span><span class="rack-dart">➶</span></div>
     <div id="board-wrap"><canvas id="board" width="720" height="720" aria-label="Dartboard. Click to aim, drag down to throw, or pull the pouch below."></canvas></div>
     <div id="banner-slot">
       <div id="banner" hidden></div>
@@ -343,12 +348,12 @@
   <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261218g"></script>
-<script src="credits.js?v=20261218g"></script>
-<script src="net.js?v=20261218g"></script>
-<script src="room.js?v=20261218g"></script>
-<script src="qr.js?v=20261218g"></script>
-<script src="balance-presence.js?v=20261218g"></script>
-<script src="app.js?v=20261218g"></script>
+<script src="logic.js?v=20261218h"></script>
+<script src="credits.js?v=20261218h"></script>
+<script src="net.js?v=20261218h"></script>
+<script src="room.js?v=20261218h"></script>
+<script src="qr.js?v=20261218h"></script>
+<script src="balance-presence.js?v=20261218h"></script>
+<script src="app.js?v=20261218h"></script>
 </body>
 </html>
