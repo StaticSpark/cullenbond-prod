@@ -12,15 +12,17 @@ var exports = module.exports;
 // DISCONNECT. Exact topics only — no wildcard matching on this side
 // (the broker does delivery; we dispatch by exact topic string).
 //
-// SECURITY NOTE (public-broker MVP): anyone who knows/guesses the room
-// code can subscribe to the public topic, and hand topics are only as
-// private as their random token — a player's hand is hidden from the
-// other *screens* in normal play, but this is NOT cryptographically
-// secure and a determined snooper on the public broker could find the
-// topics. Fine for a friendly game tonight; the hardened next step is
-// Supabase (auth + row-level security / private realtime channels),
-// keeping this same topicsFor()/publish/subscribe shape so App.js
-// barely changes.
+// SECURITY NOTE (public-broker MVP, interim-hardened 2026-12-18):
+// anyone who knows/guesses the room code can subscribe to the public,
+// join, and action topics — and join/action payloads carry the guest
+// token, so a code-holder can learn it and subscribe to that hand topic
+// too, or publish fake state/actions. Crypto-random tokens and 6-letter
+// codes stop guessing; they do NOT make hands private from code-holders.
+// Hands are never published retained (a retained hand would sit on the
+// broker for the next subscriber of that topic). The hardened next step
+// is Supabase (anonymous auth + RLS + private channels), staged in
+// dominoes-midnight-2026-12-18/security/. Copy must say this honestly:
+// "shown only on your phone", never "private" without the code caveat.
 //
 // Payloads are JSON. publish(topic, null, { retain: true }) sends an
 // empty retained payload, which clears a retained message on brokers
@@ -120,16 +122,31 @@ function utf8Decode(bytes) {
   return out;
 }
 
-// 16+ hex chars from Math.random/Date. NOT cryptographic — just hard
-// enough to guess for a friendly game's hand topic / player token.
+// 128-bit token from a CSPRNG (crypto.getRandomValues on web/Node,
+// expo-crypto on React Native/Hermes). FAILS CLOSED: a Math.random
+// fallback for the value guarding a hand topic is how weak tokens happen.
+// NOTE: on the public broker the token is still sent in join/action
+// payloads, so anyone holding the room code can learn it — this stops
+// guessing, not code-holders. Supabase auth is the real fix (staged).
+function secureRandomBytes(n) {
+  const c = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+  if (c && typeof c.getRandomValues === 'function') {
+    return c.getRandomValues(new Uint8Array(n));
+  }
+  if (typeof require === 'function') {
+    try {
+      const Crypto = require('expo-crypto');
+      if (Crypto && typeof Crypto.getRandomBytes === 'function') {
+        return Crypto.getRandomBytes(n);
+      }
+    } catch (e) { /* fall through to the throw below */ }
+  }
+  throw new Error('No secure random source (need crypto.getRandomValues or expo-crypto)');
+}
+
 function randomToken() {
-  // Random chunks first (a timestamp prefix would be predictable and
-  // identical across clients); Date.now() is mixed into the last chunk.
-  const chunk = () => Math.floor(Math.random() * 0xffffffff);
-  const mixed = (chunk() ^ (Date.now() & 0xffffffff)) >>> 0;
-  return [chunk(), chunk(), mixed]
-    .map((n) => n.toString(16).padStart(8, '0'))
-    .join('');
+  return Array.from(secureRandomBytes(16),
+    (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function topicsFor(code) {
@@ -231,7 +248,10 @@ const DISCONNECT = Uint8Array.from([0xe0, 0x00]);
 // subscribe(topic, cb) works before or after connect (queued, and
 // re-subscribed automatically after a reconnect). cb(payload, topic)
 // where payload is the parsed JSON (or the raw string if not JSON).
-// publish(topic, obj, { retain }) queues while connecting/reconnecting
+// publish(topic, obj, { retain }) queues while connecting/reconnecting.
+// NEVER retain a hand (or public state): retained payloads persist on
+// the broker for later subscribers. Retain is only for clearing a
+// legacy retained topic: publish(topic, null, { retain: true }).
 // and flushes on (re)connect — so a host state publish during a blip
 // still lands, but note queued guest actions could arrive late.
 // connect() resolves on CONNACK once subscriptions queued before
@@ -251,7 +271,8 @@ function createNet(options) {
   const rxWatchdogMs = opts.rxWatchdogMs || RX_WATCHDOG_MS;
   const connectTimeoutMs = opts.connectTimeoutMs || DEFAULT_CONNECT_TIMEOUT_MS;
   const maxReconnect = opts.maxReconnect == null ? DEFAULT_MAX_RECONNECT : opts.maxReconnect;
-  const clientId = 'dominoes-' + randomToken().slice(0, 16);
+  const clientId = 'dominoes-' + Date.now().toString(16) + '-' +
+    Math.floor(Math.random() * 0xffffffff).toString(16); // not a secret
 
   const subscriptions = new Map(); // topic -> Set<cb>
   let publishQueue = []; // [Uint8Array packets] waiting for a connection

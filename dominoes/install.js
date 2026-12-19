@@ -14,7 +14,7 @@
   help.style.cssText='flex-basis:100%;min-width:0;overflow-wrap:break-word;color:#f4f1e6;font-size:min(1rem,18px);line-height:1.5;padding:4px 6px';
   if(localStorage.getItem('install-dismissed'))bar.style.display='none';
   bar.querySelector('#install-x').onclick=()=>{bar.style.display='none';localStorage.setItem('install-dismissed','1');};
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;bar.style.display='flex';});
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!localStorage.getItem('install-dismissed'))bar.style.display='flex';});
   window.addEventListener('appinstalled',()=>{bar.style.display='none';});
   btn.onclick=async()=>{
     if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;bar.style.display='none';return;}

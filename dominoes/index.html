@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b2418">
 <meta name="mobile-web-app-capable" content="yes">
@@ -410,6 +411,42 @@
     .end-cap.active{animation:none}
     button:active{transform:none}
   }
+
+  /* Candidate merge (2026-12-18): XL fixes ported from QA leg 2 +
+     supporter themes preview (dev web). Party-first unchanged. */
+  #home-cards #solo-start{font-size:clamp(16px,1.15rem,22px);white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+  #home-cards #join-toggle{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+  #home-cards button small{white-space:normal}
+  #phone-splash .splash-tile{font-size:clamp(26px,11vw,54px);letter-spacing:.1em;white-space:nowrap}
+  h1{letter-spacing:.12em;white-space:nowrap}
+  body.lobby #install-bar{display:none!important}
+  .opp-mod{display:flex;gap:6px;margin-left:auto;flex:none}
+  .opp-mod button{min-height:36px;padding:4px 12px;border-radius:999px;font-size:clamp(13px,.875rem,18px);white-space:nowrap}
+  @media (orientation:landscape) and (max-height:540px){
+    #install-bar{display:none!important}
+    body.playing #game{grid-template-rows:auto minmax(0,1fr) minmax(min-content,auto) minmax(min-content,auto) minmax(min-content,auto)}
+    #score-line,#hand-head{min-height:min-content}
+    body.playing #board{min-height:0}
+    body.lobby.playing #game{display:flex;flex-direction:column;overflow-y:auto}
+    body.lobby #lobby-controls,body.lobby #lobby-share{grid-area:auto;width:100%;flex:none}
+    body.lobby #room-invite{flex:none}
+    body.lobby #room-qr{width:min(34dvh,220px)!important;height:auto!important;aspect-ratio:1}
+    #game-strip,#score-line,#hand-head{min-width:0}
+    .boneyard-btn{max-width:100%;white-space:normal}
+  }
+  #lobby-controls{flex-direction:column}
+  #lobby-controls #start-party{width:100%}
+  /* Themes preview: CSS vars set by themes.js picker (dev web only;
+     store RN build hides picker+card). Classic = defaults below. */
+  :root{--tile-face:#f5f0e6;--tile-pip:#111111;--tile-divider:#333333;--tile-border:#999999;--table-felt:#0b2418;--table-border:#2a5f42}
+  .tile{background:var(--tile-face)!important;box-shadow:inset 0 0 0 2px var(--tile-border),0 2px 5px rgba(0,0,0,.35)!important}
+  .tile .dot{background:var(--tile-pip)!important}
+  .half .num{color:var(--tile-pip)!important}
+  .tile .half+.half{border-color:var(--tile-divider)!important}
+  #board{background:var(--table-felt)!important;border-color:var(--table-border)!important}
+  .theme-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .theme-row button{flex:1 1 30%;min-height:48px;font-size:.875rem}
+  .theme-row button[aria-pressed="true"]{outline:3px solid var(--gold)}
 </style>
 </head>
 <body>
@@ -417,14 +454,14 @@
   <section id="phone-splash" hidden>
     <div class="splash-tile" aria-hidden="true">DOMIN•ES</div>
     <h2>Dominoes plays best in the app</h2>
-    <p class="note">Your hand stays private on your phone.</p>
+    <p class="note">Your hand is shown only on your phone. Anyone with the room code could join or watch the room, so share the code only with your players.</p>
     <a class="download-btn" href="https://apps.apple.com/app/expo-go/id982107779">Download the app — iPhone</a>
     <a class="download-btn" href="https://play.google.com/store/apps/details?id=host.exp.exponent">Download the app — Android</a>
     <p class="note">Install Expo Go, then scan:</p>
     <img src="expo-qr.png" alt="Scan with Expo Go to open Dominoes">
     <p class="note">Got a room code from a friend? Play right here — no app needed:</p>
     <input id="splash-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
-    <div class="row"><input id="splash-join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="splash-join" class="gold" type="button">Join room</button></div>
+    <div class="row"><input id="splash-join-code" class="grow" type="text" maxlength="7" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="splash-join" class="gold" type="button">Join room</button></div>
     <p class="note">Or <a href="?play=1" style="color:#ffd76a">play in the browser</a>.</p>
   </section>
   <h1>DOMIN<span class="pip">•</span>ES</h1>
@@ -439,9 +476,14 @@
     <div id="join-panel" hidden>
       <input id="join-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
       <div class="row">
-        <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
+        <input id="join-code" class="grow" type="text" maxlength="7" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
         <button id="join-party" type="button">Join</button>
       </div>
+    </div>
+    <div class="balance-card" id="supporter-card" style="margin-top:12px">
+      <p class="balance-title">Supporter — $4.99 once, coming soon</p>
+      <p class="balance-note">Tile themes · table colors · no ads, ever. The game stays free. Preview them free in Options.</p>
+      <p class="balance-note">One payment, yours forever — not a subscription, not credits, nothing to cash out. Not on sale yet, so no charge today.</p>
     </div>
     <p class="note" id="share-feedback" role="status"></p>
     <p id="join-error" role="alert"></p>
@@ -467,8 +509,17 @@
       <button type="button" data-stake="5" class="gold">$5/round</button>
       <button type="button" data-stake="10" class="out">$10/round</button>
     </div>
+    <div id="theme-picker">
+      <p class="note">Tiles &amp; table — Classic free forever; supporter looks preview free this session, back to Classic next launch until Supporter is on sale.</p>
+      <div class="theme-row" id="tile-theme-row" role="group" aria-label="Tile themes"></div>
+      <div class="theme-row" id="table-theme-row" role="group" aria-label="Table colors"></div>
+      <p class="note" id="theme-preview-note" role="status"></p>
+    </div>
     <div id="presence"></div>
     <p class="note" id="privacy-line">Mock $ only — no real money.</p>
+    <p class="note">Zero tolerance: objectionable or abusive display names are not allowed. Block or Report anyone in “Playing now”; reports are acted on within 24 hours.</p>
+    <p class="note"><a href="support.html">Support &amp; terms — report a player</a> · <a href="privacy.html">Privacy policy</a></p>
+    <p class="note">Build swarm-2026-12-18 · web</p>
     </details>
   </section>
 
@@ -521,9 +572,10 @@
     <div id="my-hand"></div>
   </section>
 
-  <footer>Virtual dominoes — your hand stays on your phone.</footer>
+  <footer>Virtual dominoes — your hand stays on your phone. · Build swarm-2026-12-18 · web</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
+<script src="themes.js"></script>
 <script src="logic.js"></script>
 <script src="game.js"></script>
 <script src="net.js"></script>
@@ -531,6 +583,7 @@
 <script src="balance-presence.js"></script>
 <script src="fx.js"></script>
 <script src="app.js"></script>
+<script src="themes-init.js"></script>
 <script src="install.js"></script>
 </body>
 </html>

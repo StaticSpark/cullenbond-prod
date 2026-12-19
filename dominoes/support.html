@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dominoes — Support &amp; Terms</title><style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;max-width:640px;margin:0 auto;padding:24px;line-height:1.5}a{color:#4ade80}.card{background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:16px;margin:16px 0}button{background:#1d7a3a;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:16px;font-weight:800}.muted{color:#999}code{color:#ffd34d}</style></head><body>
+<h1>Dominoes — Support</h1>
+<p class="muted">Build midnight-2026-12-18 · Last updated December 18, 2026.</p>
+<p>Dominoes is a virtual dominoes game (double-6/9/12, All Fives auto-score, bots or a 6-letter room with friends). No account is required. Points win the match, first to 150; there is no money, wagering, or prizes in the app.</p>
+
+<div class="card" id="report-card" hidden>
+<h2>Report a player</h2>
+<p id="report-details"></p>
+<p>Reports are reviewed and acted on <b>within 24 hours</b>. The player is also blocked on your device when you report from the game.</p>
+<p id="report-action"></p>
+</div>
+
+<h2>Contact</h2>
+<!-- CULLEN TAP before submission: replace this placeholder with a monitored
+     support email, and set the same address as SUPPORT_EMAIL in
+     src/moderation.js. App Review needs a real, monitored contact here. -->
+<p id="contact-line"><b>Support email: to be published before App Store submission.</b> Until then, use the Report button in the game (it opens this page with the report filled in) and see <a href="https://cullenbond.com/">cullenbond.com</a>.</p>
+
+<h2>Terms — zero tolerance</h2>
+<p><b>Zero tolerance:</b> objectionable or abusive display names or content are not allowed in Dominoes. Display names are the only user-generated content; they are filtered (links, phone numbers, and profanity are stripped), and you can <b>Block</b> or <b>Report</b> any person in the opt-in “Playing now” list or in your room. Blocked players stay blocked on your device, including after you restart the app. Reports are reviewed and acted on within 24 hours. By playing with other people you agree to these terms.</p>
+
+<h2>How to block or report</h2>
+<p>Open Options → “See who's playing (optional)”. Next to any person, tap <b>Block</b> to hide them on your device, or <b>Report</b> to send us their display name and the time for review. In a room lobby, tap <b>Report</b> next to a player's name. The “Playing now” list is worldwide, not nearby, uses no location, is off until you turn it on, and never shares your room code.</p>
+
+<h2>Help</h2>
+<p><b>Play instantly:</b> tap PRACTICE for a full game vs bots, no network or account needed. <b>Play friends:</b> tap PARTY, share the 6-letter code or QR link, and friends join from their browser or the app. <b>Scoring:</b> All Fives — open ends totaling a multiple of 5 score that many points; first to 150 wins.</p>
+<p><a href="privacy.html">Privacy policy</a> · <a href="./">Play Dominoes</a></p>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get('report')!=='1')return;
+  var name=(q.get('name')||'Player').slice(0,64), id=(q.get('id')||'').slice(0,64),
+      ctx=q.get('context')==='room'?'room':'presence', ts=(q.get('ts')||'').slice(0,40);
+  document.getElementById('report-card').hidden=false;
+  document.getElementById('report-details').textContent=
+    'Reporting display name "'+name+'"'+(id?' (id '+id+')':'')+', seen in '+ctx+(ts?' at '+ts:'')+'.';
+  // When a monitored SUPPORT_EMAIL is published (see Contact above),
+  // set it here too and this becomes a one-tap prefilled email.
+  var SUPPORT_EMAIL='';
+  var action=document.getElementById('report-action');
+  if(SUPPORT_EMAIL){
+    var body='I am reporting this Dominoes player.\nDisplay name: '+name+'\nPlayer id: '+(id||'(unknown)')+'\nWhere: '+ctx+'\nWhen: '+ts+'\nWhat happened: ';
+    var a=document.createElement('a');
+    a.href='mailto:'+SUPPORT_EMAIL+'?subject='+encodeURIComponent('Dominoes report: '+name)+'&body='+encodeURIComponent(body);
+    a.textContent='Send this report by email';
+    action.appendChild(a);
+  }else{
+    action.textContent='Keep this page open and send the details above to the support contact once it is published; the player is already blocked on your device.';
+  }
+})();
+</script>
+</body></html>

@@ -15,7 +15,29 @@
   var isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
     (window.innerWidth < 760 && 'ontouchstart' in window);
   var isGuestJoin = /[?&](room|join|code|play)=/i.test(window.location.search);
-  if (isPhone && !isDemo && !isGuestJoin) {
+  // Friend link (?friend=ABCD-EFGH&name=Greg): save them on this device
+  // (same key/shape as the app) and say so; never splash-block it.
+  var friendMatch = window.location.search.match(/[?&]friend=([A-Za-z-]{8,9})/);
+  if (friendMatch) {
+    document.addEventListener('DOMContentLoaded', function () {
+      var code = friendMatch[1].toUpperCase().replace(/-/g, '');
+      var nameM = window.location.search.match(/[?&]name=([^&#]+)/);
+      var fname = 'Friend';
+      try { fname = nameM ? decodeURIComponent(nameM[1]).slice(0, 16) : 'Friend'; } catch (e) {}
+      try {
+        var list = JSON.parse(window.localStorage.getItem('dominoes-friends-v1') || '[]');
+        if (!list.some(function (f) { return f.code === code; })) {
+          list.push({ code: code, name: fname, ts: Date.now(), lastInviteAt: 0 });
+          window.localStorage.setItem('dominoes-friends-v1', JSON.stringify(list));
+        }
+      } catch (e) {}
+      var b = document.createElement('p');
+      b.id = 'friend-added'; b.className = 'note';
+      b.textContent = fname + ' added to your friends on this device. Start a Party and text them the room link to play.';
+      document.body.insertBefore(b, document.body.firstChild);
+    });
+  }
+  if (isPhone && !isDemo && !isGuestJoin && !friendMatch) {
     document.addEventListener('DOMContentLoaded', function () {
       var splash = document.getElementById('phone-splash');
       if (splash) splash.hidden = false;
@@ -38,6 +60,7 @@
   var mode = null, gs = null, pub = null, myHand = [], myId = null;
   var net = null, topics = null, myToken = null, roomCode = null;
   var tokenToPlayer = {}, lobbyPlayers = [], selected = null, botCount = 1, setSize = 6;
+  var nextGuestSeq = 1; // monotonic: guest ids never reused in a room
   var botTimer = null, joinRetries = [], seenActionIds = {}, actionSeq = 0;
   var spectators = []; // mid-game joiners, dealt in next round (host)
   var guestNotice = null; // 'full' | 'spectating' told to this guest
@@ -196,7 +219,7 @@
   function syncSoundBtn() {
     var b = el('sound-btn');
     if (!b) return;
-    b.textContent = muted ? 'Sound off' : 'Sound on';
+    b.textContent = muted ? 'Sound off' : (beepCtx ? 'Sound on' : 'Sound: tap tile');
     b.setAttribute('aria-pressed', muted ? 'true' : 'false');
   }
   function playSound(name) {
@@ -365,10 +388,11 @@
     try {
       beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
       if (beepCtx.state === 'suspended') beepCtx.resume();
+      syncSoundBtn();
     } catch (e) {}
   });
   var PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  function halfHtml(n) {
+  function halfHtml(n) { n = Math.max(0, Math.min(12, Math.floor(Number(n) || 0))); // network tile values are numbers, never markup
     if (n > 6) return '<span class="half" aria-label="' + n + '"><span class="num">' + n + '</span></span>';
     var cells = '';
     for (var i = 0; i < 9; i++) {
@@ -516,8 +540,28 @@
         '<div class="opp-name"><span class="opp-who">' + (i === leaderIdx ? '<span class="opp-star">★ </span>' : '') + esc(p.name) +
         '</span><span class="opp-pts">' + (v.scores[i] || 0) + 'pts</span>' +
         '<span class="opp-count">×' + (v.counts[i] || 0) + '</span></div>' +
-        '<div class="opp-tiles">' + backs + '</div></div>';
+        '<div class="opp-tiles">' + backs + '</div>' +
+        (p.bot ? '' : '<div class="opp-mod"><button type="button" data-mod-block="' + esc(p.id) + '" data-mod-name="' + esc(p.name) + '">Block</button> <button type="button" data-mod-report="' + esc(p.id) + '" data-mod-name="' + esc(p.name) + '">Report</button></div>') +
+        '</div>';
     }).join('');
+    el('opponents').querySelectorAll('[data-mod-block],[data-mod-report]').forEach(function (b) {
+      b.onclick = function () {
+        var person = { id: b.getAttribute('data-mod-block') || b.getAttribute('data-mod-report'), name: b.getAttribute('data-mod-name') || 'Player' };
+        try {
+          var blocked = JSON.parse(window.localStorage.getItem('dominoes-blocked-v1') || '[]');
+          if (!Array.isArray(blocked)) blocked = [];
+          var key = String(person.name).trim().toLowerCase();
+          if (!blocked.some(function (x) { return x.nameKey === key; })) blocked.push({ name: person.name, nameKey: key, id: person.id, ts: Date.now() });
+          window.localStorage.setItem('dominoes-blocked-v1', JSON.stringify(blocked.slice(-200)));
+        } catch (e) {}
+        if (b.hasAttribute('data-mod-report')) {
+          window.open('support.html?report=1&name=' + encodeURIComponent(person.name) + '&id=' + encodeURIComponent(person.id || '') + '&context=room&ts=' + encodeURIComponent(new Date().toISOString()), '_blank');
+          el('net-status').textContent = 'Blocked. Finish and send the report that opened — sent reports are reviewed within 24 hours.';
+        } else {
+          el('net-status').textContent = person.name + ' blocked on this device.';
+        }
+      };
+    });
     var isSpectator = mode === 'guest' && !v.lobby &&
       ((myId && !me) || guestNotice === 'spectating');
     if (guestNotice === 'full') {
@@ -660,7 +704,7 @@
     // Board last: boardHtml measures the board's flex remainder, which
     // is only final once hand size and chrome above/below are set.
     el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal)
-      : '<span id="board-empty">' + (v.lobby ? (mode === 'guest' ? 'Waiting for host' + (v.players[0] && v.players[0].name && v.players[0].name !== 'You' ? ' ' + v.players[0].name : '') + ' to start…' : 'Text your friend the link, then Start game.') : 'First tile goes here.') + '</span>';
+      : '<span id="board-empty">' + (v.lobby ? (mode === 'guest' ? 'Waiting for host' + (v.players[0] && v.players[0].name && v.players[0].name !== 'You' ? ' ' + esc(v.players[0].name) : '') + ' to start…' : 'Text your friend the link, then Start game.') : 'First tile goes here.') + '</span>';
   }
 
   function syncMyHand() {
@@ -760,12 +804,12 @@
     if (!net || !topics || !gs) return;
     var p;
     try { p = G.publicState(gs); } catch (e) { p = null; }
-    if (p) net.publish(topics.public, p, { retain: true });
+    if (p) net.publish(topics.public, p);
     Object.keys(tokenToPlayer).forEach(function (token) {
       var pid = tokenToPlayer[token];
       var hand = [];
       try { hand = G.handFor(gs, pid) || []; } catch (e) {}
-      net.publish(topics.hand(token), { token: token, playerId: pid, hand: hand }, { retain: true });
+      net.publish(topics.hand(token), { token: token, playerId: pid, hand: hand });
     });
   }
   function broadcastLobby() {
@@ -775,7 +819,7 @@
       players: lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, handCount: 0 }; }),
       scores: lobbyPlayers.map(function () { return 0; }),
       matchTarget: MATCH_TARGET, balance: { stake: stakePerRound, entries: [] }
-    }, { retain: true });
+    });
   }
   function leaveGame() {
     // Tell the room before closing (publish is synchronous when
@@ -788,7 +832,12 @@
         players: lobbyPlayers, counts: {}, scores: {}, turn: null,
         boneyardCount: 0, matchTarget: MATCH_TARGET,
         balance: { stake: stakePerRound, entries: [] }
-      }, { retain: true });
+      });
+      // Clear any retained state/hands left by older builds.
+      net.publish(topics.public, null, { retain: true });
+      Object.keys(tokenToPlayer).forEach(function (t) {
+        net.publish(topics.hand(t), null, { retain: true });
+      });
     } else if (net && topics && mode === 'guest' && myToken) {
       net.publish(topics.action, { type: 'leave', token: myToken,
         id: myToken + '-leave-' + Date.now() });
@@ -800,13 +849,14 @@
     resyncOnReconnect = null;
     mode = null; gs = null; pub = null; myHand = []; myId = null;
     fxPrevSnap = null; fxPrevAnchors = null;
-    topics = null; myToken = null; tokenToPlayer = {}; lobbyPlayers = []; spectators = []; guestNotice = null; selected = null; seenActionIds = {};
+    topics = null; myToken = null; tokenToPlayer = {}; nextGuestSeq = 1; lobbyPlayers = []; spectators = []; guestNotice = null; selected = null; seenActionIds = {};
     el('room-invite').hidden = true; el('room-code').hidden = true; el('room-qr').hidden = true; el('share-room').hidden = true; el('copy-room').hidden = true; el('lobby-share').hidden = true; el('share-feedback').textContent = ''; el('room-qr-note').hidden = true; el('net-status').textContent = '';
     renderGame();
   }
   function showRoomCode(code) {
     var c = el('room-code');
-    c.hidden = false; c.textContent = code;
+    c.hidden = false;
+    c.textContent = code.length === 6 ? code.slice(0, 3) + '-' + code.slice(3) : code;
     // Viral party flow: QR opens the WEB game — no Expo, no install.
     var link = window.location.origin + window.location.pathname + '?join=' + code;
     var qr = el('room-qr'), share = el('share-room');
@@ -887,11 +937,11 @@
           // Guest join retry: broker retain is unreliable, re-send.
           if (gs && gs.lobby) {
             broadcastLobby();
-            net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] }, { retain: true });
+            net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] });
           } else {
             broadcast();
             if (spectators.some(function (x) { return x.id === pid; })) {
-              net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [], notice: 'spectating' }, { retain: true });
+              net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [], notice: 'spectating' });
             }
           }
           return;
@@ -899,28 +949,28 @@
         if (gs && gs.lobby && lobbyPlayers.length >= 4) {
           // Room full: tell them plainly, never deal a 5-player game.
           broadcastLobby();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [], notice: 'full' }, { retain: true });
+          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [], notice: 'full' });
           return;
         }
         if (gs && !gs.lobby && gs.players.length + spectators.length >= 4) {
           broadcast();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [], notice: 'full' }, { retain: true });
+          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [], notice: 'full' });
           return;
         }
-        pid = 'guest' + (Object.keys(tokenToPlayer).length + 1);
+        pid = 'guest' + (nextGuestSeq++); // never reuse a departed guest's id
         tokenToPlayer[m.token] = pid;
         if (gs && gs.lobby) {
           lobbyPlayers.push({ id: pid, name: uniqueName(m.name, lobbyPlayers.map(function (p) { return p.name; })), bot: false });
           gs.players = lobbyPlayers;
           gs.scores = lobbyPlayers.map(function () { return 0; });
           renderGame(); broadcastLobby();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] }, { retain: true });
+          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] });
         } else {
           // Mid-game joiner watches this round, dealt in next round.
           spectators.push({ id: pid, name: uniqueName(m.name,
             gs.players.concat(spectators).map(function (x) { return x.name; })), bot: false });
           broadcast();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [], notice: 'spectating' }, { retain: true });
+          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [], notice: 'spectating' });
         }
       });
       net.subscribe(topics.action, function (msg) {
@@ -970,13 +1020,13 @@
     var typedName = myName(); if (typedName !== 'Guest' && typedName !== 'You') setName(typedName);
     if (!N) return;
     var code = L.normalizeRoomCode(el('join-code').value);
-    if (!code) { el('join-error').textContent = 'Codes are 4 letters.'; return; }
+    if (!code) { el('join-error').textContent = 'Codes are 6 letters (older 4-letter codes still work).'; return; }
     leaveGame();
     mode = 'guest'; roomCode = code; guestNotice = null;
     topics = N.topicsFor(code);
     // Persist token per room: reload/rejoin is same player, not a duplicate.
     try { myToken = window.localStorage.getItem('dominoes-token-' + code) || ''; } catch (e) { myToken = ''; }
-    if (!myToken) { myToken = N.randomToken(); try { window.localStorage.setItem('dominoes-token-' + code, myToken); } catch (e) {} }
+    if (!myToken || myToken.length < 32) { myToken = N.randomToken(); /* rotate old Math.random tokens */ try { window.localStorage.setItem('dominoes-token-' + code, myToken); } catch (e) {} }
     showRoomCode(code);
     el('join-error').textContent = '';
     renderGame();
@@ -1129,8 +1179,8 @@
   });
   var splashJoin = el('splash-join');
   if (splashJoin) splashJoin.addEventListener('click', function () {
-    var code = (el('splash-join-code').value || '').trim().toUpperCase();
-    if (code.length === 4) {
+    var code = L.normalizeRoomCode(el('splash-join-code').value);
+    if (code) {
       setName(myName() === 'Guest' || myName() === 'You' ? '' : myName());
       window.location.href = window.location.pathname + '?join=' + code;
     }
@@ -1226,7 +1276,7 @@
     function () { return { name: el('play-name').value || 'Player', room: roomCode || null,
       status: roomCode ? 'in a room' : 'in lobby' }; },
     function (code) { el('join-code').value = code; joinParty(); }, window.DominoNet);
-  var joinParam = /[?&]join=([A-Za-z]{4})/.exec(window.location.search);
+  var joinParam = /[?&]join=([A-Za-z]{4,6})/.exec(window.location.search);
   if (joinParam && !isDemo && savedName()) {
     el('join-code').value = joinParam[1].toUpperCase(); joinParty();
   } else if (joinParam && !isDemo) {

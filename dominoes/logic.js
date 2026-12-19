@@ -35,19 +35,41 @@
     return { roomCode: null, players: [], rounds: [], pot: null, ledger: [], topUps: {} };
   }
 
+  // 6 letters from the 23-letter alphabet = 148M codes (was 4 = 280k,
+  // guessable by subscribing). Secure bytes when no rand is injected
+  // (tests inject rand); rejection sampling avoids modulo bias.
   function genRoomCode(rand) {
-    const r = typeof rand === 'function' ? rand : Math.random;
     let code = '';
-    for (let i = 0; i < 4; i += 1) {
-      code += ROOM_LETTERS[Math.floor(r() * ROOM_LETTERS.length) % ROOM_LETTERS.length];
+    if (typeof rand === 'function') {
+      for (let n = 0; n < 6; n += 1) {
+        code += ROOM_LETTERS[Math.floor(rand() * ROOM_LETTERS.length) % ROOM_LETTERS.length];
+      }
+      return code;
+    }
+    const c = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    let bytes = null;
+    if (c && typeof c.getRandomValues === 'function') {
+      bytes = () => c.getRandomValues(new Uint8Array(1))[0];
+    } else if (typeof require === 'function') {
+      try {
+        const Crypto = require('expo-crypto');
+        if (Crypto && Crypto.getRandomBytes) bytes = () => Crypto.getRandomBytes(1)[0];
+      } catch (e) { /* handled below */ }
+    }
+    if (!bytes) throw new Error('No secure random source for room code');
+    while (code.length < 6) {
+      const b = bytes();
+      if (b < 230) code += ROOM_LETTERS[b % ROOM_LETTERS.length]; // 230 = 23*10
     }
     return code;
   }
 
   function normalizeRoomCode(input) {
     if (typeof input !== 'string') return null;
-    const code = input.trim().toUpperCase();
-    return /^[A-Z]{4}$/.test(code) ? code : null;
+    // Accept new 6-letter codes (typed XXX-XXX or XXXXXX) and legacy
+    // 4-letter codes so rooms/links from older builds still join.
+    const code = input.trim().toUpperCase().replace(/[-\s]/g, '');
+    return /^[A-Z]{6}$/.test(code) || /^[A-Z]{4}$/.test(code) ? code : null;
   }
 
   // Next unused id like "p3" / "r7" — safe after undo/reset, unlike length+1.

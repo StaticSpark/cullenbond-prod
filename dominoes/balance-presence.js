@@ -7,7 +7,7 @@
 // Presence opt-in only, worldwide (not nearby/LAN), no GPS/account,
 // never broadcasts room code.
 (function () {
-  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function money(n){var v=Math.round((Number(n)||0)*100)/100;return (v<0?'-$':'$')+Math.abs(v).toFixed(v%1?2:0);}
   function isBot(p){return !p||p.bot||p.type==='bot';}
   // renderBalance(mount, players, balance, onSettle): always-visible
@@ -78,21 +78,36 @@
   };
   window.startPresence = function (mount, game, getInfo, onJoin, netLib) {
     if (!mount || !netLib) return;
-    var id = netLib.randomToken().slice(0,12), people = {}, blocked = {}, visible = false, topic = 'cullen-games-v1/presence/'+game;
+    var id = netLib.randomToken().slice(0,12), people = {}, visible = false, topic = 'cullen-games-v1/presence/'+game;
+    // Persistent block (mirrors app src/moderation.js): keyed by cleaned
+    // display name in localStorage, survives restart + new ephemeral id.
+    var BLOCKED_KEY='dominoes-blocked-v1', blocked=[];
+    try{ blocked=JSON.parse(localStorage.getItem(BLOCKED_KEY)||'[]'); if(!Array.isArray(blocked)) blocked=[]; }catch(e){ blocked=[]; }
+    function nameKey(n){ return String(n||'Player').trim().toLowerCase().slice(0,16); }
+    function isBlocked(person){ return blocked.some(function(b){ return b.nameKey===nameKey(person.name)||(person.id&&b.id===person.id); }); }
+    function persist(){ try{ localStorage.setItem(BLOCKED_KEY, JSON.stringify(blocked.slice(-200))); }catch(e){} }
+    function addBlock(person){ if(!isBlocked(person)) blocked.push({name:String(person.name||'Player').slice(0,16),nameKey:nameKey(person.name),id:person.id||null,ts:Date.now()}); persist(); }
+    var notice='';
     var net = netLib.createNet({onStatus:function(){}});
     if (net.connect) { var cp = net.connect(); if (cp && cp.catch) cp.catch(function(){}); }
     function draw(){
-      var now=Date.now(), list=Object.values(people).filter(function(p){return now-p.seen<14000 && !blocked[p.id];});
+      var now=Date.now(), list=Object.values(people).filter(function(p){return now-p.seen<14000 && !isBlocked(p);});
       mount.innerHTML = '<h2>Playing now (worldwide)</h2>' +
         '<p class="note">Not nearby — no location is used. '+(visible?'Your display name is shared publicly while this is on. Room codes are never shared.':'Nothing about you is shared until you tap Show me.')+'</p>' +
+        '<p class="note">Zero tolerance: objectionable or abusive display names are not allowed. Block hides a person on this device; Report opens a prefilled report for you to send; sent reports are reviewed within 24 hours.</p>' +
+        (notice?'<p class="note" role="status">'+esc(notice)+'</p>':'') +
         '<button type="button" data-visible="1">'+(visible?'Hide me / stop sharing':'Show me as playing')+'</button>' +
         (list.length ? list.map(function(p){
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0"><span>\u25cf '+esc(p.name)+' \u00b7 '+esc(p.status||'in lobby')+(p.room?' \u00b7 room '+esc(p.room):'')+'</span>' +
-          '<span>'+(p.room?'<button type="button" data-join="'+esc(p.room)+'">Join</button> ':'')+'<button type="button" data-block="'+esc(p.id)+'">Block</button></span></div>';
-      }).join('') : '<p class="note">Nobody else is showing right now.</p>');
+          '<span>'+(p.room?'<button type="button" data-join="'+esc(p.room)+'">Join</button> ':'')+'<button type="button" data-block="'+esc(p.id)+'">Block</button> <button type="button" data-report="'+esc(p.id)+'">Report</button></span></div>';
+      }).join('') : '<p class="note">Nobody else is showing right now. When someone appears, Block and Report sit next to their name.</p>') +
+        (blocked.length?'<p class="note">Blocked on this device ('+blocked.length+') — tap to unblock: '+blocked.map(function(b){return '<button type="button" data-unblock="'+esc(b.nameKey)+'">'+esc(b.name)+' · Unblock</button>';}).join(' ')+'</p>':'');
       mount.querySelectorAll('[data-visible]').forEach(function(b){b.onclick=function(){visible=!visible; if(visible) beat(); draw();};});
       mount.querySelectorAll('[data-join]').forEach(function(b){b.onclick=function(){onJoin(b.dataset.join);};});
-      mount.querySelectorAll('[data-block]').forEach(function(b){b.onclick=function(){blocked[b.dataset.block]=true; draw();};});
+      mount.querySelectorAll('[data-block]').forEach(function(b){b.onclick=function(){var person=people[b.dataset.block]; if(person){addBlock(person); notice=person.name+' blocked on this device.';} draw();};});
+      mount.querySelectorAll('[data-report]').forEach(function(b){b.onclick=function(){var person=people[b.dataset.report]; if(!person)return; addBlock(person); notice='Blocked. Finish and send the report that opened — sent reports are reviewed within 24 hours.';
+        window.open('support.html?report=1&name='+encodeURIComponent(String(person.name||'Player').slice(0,16))+'&id='+encodeURIComponent(person.id||'')+'&context=presence&ts='+encodeURIComponent(new Date().toISOString()),'_blank'); draw();};});
+      mount.querySelectorAll('[data-unblock]').forEach(function(b){b.onclick=function(){blocked=blocked.filter(function(x){return x.nameKey!==b.dataset.unblock;}); persist(); draw();};});
     }
     net.subscribe(topic, function(msg){
       if (!msg || !msg.id || msg.id===id) return;
