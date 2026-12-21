@@ -1,4 +1,4 @@
-// Friends (web, staged swarm-2026-12-20f). Mirrors app src/friendCodes.js
+// Friends (web, staged swarm-2026-12-21a). Mirrors app src/friendCodes.js
 // + src/Friends.js: same localStorage keys/shape as RN AsyncStorage, so a
 // friend saved on one surface is the same record shape on the other.
 // No account, no contacts permission, no server list: my code + saved
@@ -345,6 +345,12 @@
       draw();
       if (window.__cxRenderChat) window.__cxRenderChat();
     };
+  }
+  // ?friend= arrival: open the collapsed Friends section so the
+  // added friend is actually visible, not hidden behind the summary.
+  if (/[?&]friend=/.test(location.search)) {
+    var wrap = document.getElementById('friends-wrap');
+    if (wrap) wrap.open = true;
   }
   // ?friend= arrival (app.js also saves it): re-read so the list shows them.
   window.addEventListener('storage', function () {

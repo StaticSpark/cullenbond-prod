@@ -173,7 +173,11 @@
       turn: String(state.turn || ''),
       code: String(state.code || ''),
       queue: state.queue === 'public' ? 'public' : 'private',
-      mode: serverMode(state.mode),
+      // Server keeps mode off-schema (this.mode); a 501 leg is visible
+      // as remaining>301 at start. Infer so the header never says 301
+      // over 501 scores (Dec21 xplatform). Explicit state.mode wins.
+      mode: state.mode === 501 || state.mode === 301 ? state.mode
+        : (playerList(state.players).some(function (pl) { return pl.remaining > 301; }) ? 501 : 301),
       winner: String(state.winner || ''),
       dartsLeft: Number.isFinite(Number(state.dartsLeft)) ? Number(state.dartsLeft) : 3,
       lastThrow: String(state.lastThrow || ''),

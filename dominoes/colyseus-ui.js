@@ -68,7 +68,7 @@
 
   // MQTT queue/presence mounts are skipped under this flag; hide
   // their empty styled shells so no blank gold box sits on home.
-  ['public-queue', 'presence', 'play-online', 'create-party', 'home-cards'].forEach(function (id) {
+  ['public-queue', 'presence', 'play-online', 'create-party', 'home-cards', 'home-more'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -173,10 +173,12 @@
   }
   window.__cxRenderChat = renderChat;
   function tileTxt(t) { return '[' + t[0] + '|' + t[1] + ']'; }
-  var savedCode = '';
+  var savedCode = ''; var moreOpen = false;
   function draw() {
     var codeEl = document.getElementById('cx-code');
     if (codeEl) savedCode = codeEl.value;
+    var moreEl = document.getElementById('cx-more');
+    if (moreEl) moreOpen = moreEl.open;
     var focusId = document.activeElement && document.activeElement.id;
     var pub = client && client.pub;
     var inRoom = !!(client && client.room);
@@ -199,8 +201,13 @@
           (pub.scores[p.id] || 0) + ' pts · ' + (pub.counts[p.id] || 0) + ' tiles' +
           (pub.turn === p.id ? ' · turn' : '');
       }).join('\n'));
-      if (pub.phase === 'matchOver') lines.push('Match over — host can rematch.');
-      else if (pub.phase === 'roundOver') lines.push('Round over — host taps Next round.');
+      if (pub.phase === 'matchOver' || pub.phase === 'roundOver') {
+        var banner = window.DominoGame && window.DominoGame.roundBanner
+          ? window.DominoGame.roundBanner(pub, client.sessionId) : '';
+        if (banner) lines.push(banner);
+        lines.push(pub.phase === 'matchOver'
+          ? 'Match over — host can rematch.' : 'Round over — host taps Next round.');
+      }
       else lines.push(myTurn ? 'Your turn — tap a gold tile.' : 'Waiting for their move…');
     }
     if (notice) lines.push(notice);
@@ -236,10 +243,11 @@
       (inRoom ? '<p class="note">Server game · real people</p>' : '') + ephemeralNote +
       (!inRoom
         ? '<input id="cx-name" maxlength="24" placeholder="Your name" aria-label="Your name" value="' + esc(myName() === 'Player' ? '' : myName()) + '">' +
-          '<button type="button" class="cx-big" id="cx-queue">Play</button>' +
+          '<button type="button" class="cx-big" id="cx-queue">Start</button>' +
+          '<details id="cx-more"' + (moreOpen || savedCode ? ' open' : '') + '><summary>Invite or join a friend</summary>' +
           '<button type="button" class="cx-big" id="cx-create" style="background:#f2c14e">Invite friend</button>' +
           '<div><input id="cx-code" maxlength="9" placeholder="XXXX-XXXX" aria-label="Private room code" autocapitalize="characters" value="' + esc(savedCode) + '">' +
-          '<button type="button" class="small" id="cx-join">Join</button></div>' +
+          '<button type="button" class="small" id="cx-join">Join</button></div></details>' +
           (warmup.snapshot().state === 'unreachable'
             ? '<button type="button" id="cx-warm-retry">Retry waking server</button>' : '') +
           (warmup.snapshot().queued
@@ -285,7 +293,7 @@
         ? '<div><button type="button" id="cx-invite-again">Invite again</button>' +
           '<span class="note"> Rematch keeps this room; Invite again re-shares it from Friends below.</span></div>'
         : '') +
-      '<p class="note" id="cx-marker">Build swarm-2026-12-20f · web</p>';
+      '<p class="note" id="cx-marker">Build swarm-2026-12-21a · web</p>';
     wire();
     // Warm-up redraws every second while waking; do not steal the
     // caret from someone typing their name / room code.
@@ -430,7 +438,14 @@
       draw();
     };
     mount.querySelectorAll('[data-cx-tile]').forEach(function (b) {
-      b.onclick = function () { selected = Number(b.dataset.cxTile); draw(); };
+      b.onclick = function () {
+        var i = Number(b.dataset.cxTile);
+        var mv = legalMoves().filter(function (m) { return m.tileIndex === i; })[0];
+        var ends = mv ? mv.ends : [];
+        // One legal end = no choice to make: play it, no extra button.
+        if (ends.length === 1 && client) { client.play(client.hand[i], ends[0]); selected = null; return; }
+        selected = i; draw();
+      };
     });
     mount.querySelectorAll('[data-cx-end]').forEach(function (b) {
       b.onclick = function () {

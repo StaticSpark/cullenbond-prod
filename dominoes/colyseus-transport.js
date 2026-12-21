@@ -49,7 +49,7 @@
   }
 })(typeof window !== 'undefined' ? window : null, function () {
   'use strict';
-  var MARKER = 'colyseus-live-2026-12-20f';
+  var MARKER = 'colyseus-live-2026-12-21a';
   // Stable host: Railway free (sleeps idle, warm-up wakes it).
   var GAME_SERVER_URL = 'wss://colyseus-server-production-41edf067.up.railway.app';
   var DEFAULT_URL = 'ws://localhost:2567'; // dev only, never permanent

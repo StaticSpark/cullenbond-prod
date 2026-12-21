@@ -417,6 +417,7 @@
 
   /* Candidate merge (2026-12-18): XL fixes ported from QA leg 2 +
      supporter themes preview (dev web). Party-first unchanged. */
+  #home-more summary,#friends-wrap summary,#cx-more summary{min-height:52px;display:flex;align-items:center;justify-content:center;font-size:1.125rem;font-weight:800;cursor:pointer;padding:10px}
   #home-cards #solo-start{font-size:clamp(16px,1.15rem,22px);white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
   #home-cards #join-toggle{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
   #home-cards button small{white-space:normal}
@@ -663,12 +664,15 @@
   <p class="note" style="margin:0 0 14px">All Fives · first to 150</p>
 
   <section id="play">
-    <button id="play-online" class="start-btn" type="button">Play</button>
+    <button id="play-online" class="start-btn" type="button">Start</button>
+    <details id="home-more">
+    <summary>Invite, join, or practice</summary>
     <button id="create-party" class="start-btn" type="button" style="background:#f2c14e;color:#241a02;box-shadow:0 6px 0 #9a7414;margin-top:12px">Invite friend</button>
     <div id="home-cards">
       <button id="solo-start" class="ghost small" type="button">Practice vs bots</button>
       <button id="join-toggle" class="ghost small" type="button">Join with code</button>
     </div>
+    </details>
     <div id="join-panel" hidden>
       <input id="join-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
       <div class="row">
@@ -681,7 +685,8 @@
     <p id="game-loading" hidden>Loading…</p>
     <p id="net-status"></p>
     <div id="colyseus-panel"></div>
-    <section id="friends-panel" aria-label="Friends" style="border:2px solid #f2c14e;border-radius:18px;padding:12px;box-sizing:border-box;overflow-wrap:anywhere;background:var(--card,#1a4630);max-width:640px;margin:10px auto;text-align:left"></section>
+    <details id="friends-wrap"><summary>Friends</summary>
+    <section id="friends-panel" aria-label="Friends" style="border:2px solid #f2c14e;border-radius:18px;padding:12px;box-sizing:border-box;overflow-wrap:anywhere;background:var(--card,#1a4630);max-width:640px;margin:10px auto;text-align:left"></section></details>
     <div id="public-queue"></div>
     <div id="presence"></div>
     <details id="home-options">
@@ -713,7 +718,7 @@
     <p class="note" id="privacy-line">Credits only — no real money.</p>
     <p class="note">Zero tolerance for abusive names. Block / Report below; reports reviewed within 24 hours.</p>
     <p class="note"><a href="support.html">Support — report a player</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy policy</a></p>
-    <p class="note">Build swarm-2026-12-20f · web</p>
+    <p class="note">Build swarm-2026-12-21a · web</p>
     </details>
   </section>
 

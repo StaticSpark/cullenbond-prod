@@ -521,7 +521,7 @@
       ? 'Count-Up · 8 rounds, highest total'
       : state.startScore + ' · double out') + ' · first to ' +
       state.legsToWin + (state.legsToWin === 1 ? ' leg' : ' legs');
-    el('tagline').textContent = (matchChosen ? modeText : '301 · 501 · Cricket · Count-Up · free') + ' · v20261220b' + (useColy ? ' · server game' : '');
+    el('tagline').textContent = (matchChosen ? modeText : '301 · 501 · Cricket · Count-Up · free') + ' · v20261221a' + (useColy ? ' · server game' : '');
     el('mode-line').textContent = practice ? 'Practice · unlimited darts' : (state.startScore === 'cricket' ? 'Cricket' : state.startScore === 'countup' ? 'Count-Up · round ' + Math.min(8, ((state.turns || {})[state.players[state.currentIdx] ? state.players[state.currentIdx].id : ''] || 0) + 1) + '/8' : state.startScore) +
       ' · Leg ' + state.legNumber + ' · first to ' + state.legsToWin;
     drawBoard();
@@ -1210,7 +1210,9 @@
   }
   function applyColySnap(snap, history) {
     colySnap = snap;
-    if (snap.mode) colyMode = snap.mode; // server truth, guests included
+    // Never downgrade 501->301 mid-leg once scores drop <=301.
+    if (snap.mode === 501 || snap.players.some(function (pl) { return pl.remaining > 301; })) colyMode = 501;
+    else if (snap.mode === 301 && snap.phase === 'waiting') colyMode = 301;
     if (snap.seq !== colySeq) { colySeq = snap.seq; pendingThrow = false; }
     roomStarted = snap.phase === 'playing' || snap.phase === 'finished';
     roster = snap.players.map(function (p) {

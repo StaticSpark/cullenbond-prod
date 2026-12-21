@@ -1580,16 +1580,31 @@ function roundBanner(state, myId) {
   var verb = winnerId === myId ? 'win' : 'wins';
   var rr = state.roundResult || { points: 0, fivesPoints: 0, blocked: false };
   var gain = (rr.points || 0) + (rr.fivesPoints || 0);
+  // Running total so the scorekeeping can be checked at a glance:
+  // 131 + 20 fives = 151. scores may be a map (logic/server) or an
+  // array aligned with players (web view).
+  var total = null;
+  if (Array.isArray(state.scores)) {
+    var wi = (state.players || []).findIndex(function (p) { return p.id === winnerId; });
+    if (wi >= 0 && typeof state.scores[wi] === 'number') total = state.scores[wi];
+  } else if (state.scores && typeof state.scores[winnerId] === 'number') {
+    total = state.scores[winnerId];
+  }
   var parts = [];
-  if (rr.fivesPoints) parts.push('+' + rr.fivesPoints + ' fives');
-  if (rr.points) parts.push('+' + rr.points + (rr.blocked ? ' blocked pips' : ' leftover pips'));
-  var detail = parts.length > 1 || rr.fivesPoints
-    ? ' (' + parts.map(function (part, i) {
-        return i === 0 ? part : part.replace(/^\+/, '');
-      }).join(' + ') + (parts.length > 1 ? ' = +' + gain + ' pts' : '') + ')'
-    : gain ? ' +' + gain + ' pts' : '';
+  if (rr.fivesPoints) parts.push(rr.fivesPoints + ' fives');
+  if (rr.points) parts.push(rr.points + (rr.blocked ? ' blocked pips' : ' leftover pips'));
+  var detail = '';
+  if (total != null && gain > 0 && total - gain >= 0) {
+    detail = ' (' + (total - gain) + ' + ' + parts.join(' + ') + ' = ' + total + ')';
+  } else if (parts.length) {
+    detail = ' (+' + parts.join(' + ') +
+      (parts.length > 1 ? ' = +' + gain + ' pts' : '') + ')';
+  } else if (total != null) {
+    detail = ' (' + total + ' pts)';
+  }
   if (state.phase === 'matchOver') {
-    return name + ' ' + verb + ' the match — first to ' +
+    return name + ' ' + verb + ' the match' +
+      (total != null ? ' ' + total : '') + ' — first to ' +
       normalizeMatchTarget(state.matchTarget) + detail;
   }
   return name + ' ' + verb + ' the round' + (rr.blocked ? ' (blocked)' : '') + detail;
