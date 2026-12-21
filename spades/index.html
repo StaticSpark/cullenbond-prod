@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e"><title>Spades — 2v2</title>
+<meta name="description" content="Spades 2v2: you and your partner vs two bots. One Play button, portrait, free.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 0%,#14634a,#0b3d2e 70%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+h1{text-align:center;font-size:2.4rem;letter-spacing:8px;margin:6px 0 0}
+.sub{text-align:center;color:#cfe8d8;margin:2px 0 10px;font-size:1rem}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation}
+#play{display:block;width:100%;min-height:72px;font-size:1.6rem;background:#F2B33D;color:#12100E;box-shadow:0 6px 0 #b57f14}
+#play:active{transform:translateY(3px);box-shadow:0 3px 0 #b57f14}
+.fan{display:flex;justify-content:center;margin:18px 0 6px}
+.card{width:64px;height:90px;background:#fff;color:#111;border-radius:9px;border:1px solid #bbb;position:relative;flex:none;box-shadow:0 3px 8px rgba(0,0,0,.35);user-select:none}
+.card .r{position:absolute;top:4px;left:6px;font-weight:900;font-size:1.05rem;line-height:1}
+.card .s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2rem}
+.card.red{color:#C7431F}.fan .card{margin:0 -14px}.fan .card:nth-child(1){transform:rotate(-14deg)}.fan .card:nth-child(2){transform:rotate(-5deg) translateY(-6px)}.fan .card:nth-child(3){transform:rotate(5deg) translateY(-6px)}.fan .card:nth-child(4){transform:rotate(14deg)}
+.note{text-align:center;color:#cfe8d8;font-size:.95rem;margin-top:14px}
+.ver{text-align:center;color:#8fc7a8;font-size:.8rem;margin-top:auto}
+[hidden]{display:none!important}
+/* game */
+#game{flex:1;display:flex;flex-direction:column;min-height:0}
+#home{padding-top:12dvh}
+#top{display:flex;gap:8px;align-items:center}
+.score{flex:1;background:rgba(0,0,0,.35);border-radius:12px;padding:7px 10px;text-align:center;font-weight:800;font-size:.95rem}
+.score b{color:#F2B33D;font-size:1.15rem}
+#homeBtn{min-height:44px;padding:8px 12px;background:rgba(0,0,0,.35);color:#FAF6EF}
+#msg{text-align:center;min-height:28px;font-weight:800;font-size:1.05rem;padding:5px 0 0;color:#ffe9b0}
+.seat{text-align:center;font-weight:800;font-size:.82rem;color:#cfe8d8;line-height:1.25}
+#seat0{margin-bottom:18px}
+.seat .bid{color:#F2B33D}
+#partnerRow{display:flex;justify-content:center;height:34px}
+.back{width:26px;height:36px;background:repeating-linear-gradient(45deg,#7a1f12,#7a1f12 4px,#a52f18 4px,#a52f18 8px);border:2px solid #fff;border-radius:5px;margin:0 -7px}
+#mid{flex:1;display:grid;grid-template-columns:64px 1fr 64px;align-items:center;min-height:0}
+.side{display:flex;flex-direction:column;align-items:center;gap:4px}
+.side .backs{display:flex;flex-direction:column}.side .back{margin:-16px 0}
+#trick{position:relative;height:210px}
+.slot{position:absolute;width:64px;height:90px}
+.slot:empty{border:2px dashed rgba(255,255,255,.35);border-radius:9px}
+#slot2{top:0;left:50%;transform:translateX(-50%)}
+#slot0{bottom:0;left:50%;transform:translateX(-50%)}
+#slot1{top:60px;left:2px}#slot3{top:60px;right:2px}
+#hand{display:flex;justify-content:center;padding:8px 2px 2px;min-height:118px}
+#hand .card{width:56px;height:80px;margin:0 -16px;transition:transform .12s}
+#hand .card .s{font-size:1.5rem}
+#hand .card.legal{transform:translateY(-14px);cursor:pointer;outline:3px solid #F2B33D;z-index:5;position:relative}
+#hand .card.illegal{opacity:.45;pointer-events:none}
+#hand .card.legal:active{transform:translateY(-22px)}
+/* bid overlay */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:18px;width:100%;max-width:400px;text-align:center}
+.panel h2{margin:0 0 4px;font-size:1.4rem}.panel p{margin:0 0 12px;color:#cfe8d8}
+.bids{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.bids button{min-height:52px;font-size:1.15rem;background:#fff;color:#111}
+.bids button.nil{grid-column:span 2;background:#C7431F;color:#fff}
+#again{width:100%;min-height:60px;font-size:1.3rem;background:#F2B33D;color:#12100E}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{padding:5px;border-bottom:1px solid rgba(255,255,255,.2)}
+</style></head><body><main>
+<section id="home">
+<h1>SPADES</h1><p class="sub">2 v 2 · you + partner vs two bots</p>
+<div class="fan" aria-hidden="true">
+<div class="card"><span class="r">A<br>♠</span><span class="s">♠</span></div>
+<div class="card red"><span class="r">K<br>♥</span><span class="s">♥</span></div>
+<div class="card"><span class="r">Q<br>♣</span><span class="s">♣</span></div>
+<div class="card red"><span class="r">J<br>♦</span><span class="s">♦</span></div>
+</div>
+<button id="play">▶ Play</button>
+<p class="note">Bid your tricks, follow suit, spades trump.<br>First team to 500 wins.</p>
+</section>
+
+<section id="game" hidden>
+<div id="top"><div class="score">You + Partner<br><b id="scoreUs">0</b></div>
+<div class="score">Bots<br><b id="scoreThem">0</b></div>
+<button id="homeBtn">Home</button></div>
+<div id="msg">Dealing…</div>
+<div class="seat" id="seat2">Partner <span class="bid"></span></div>
+<div id="partnerRow"></div>
+<div id="mid">
+<div class="side"><div class="seat" id="seat1">Bot L <span class="bid"></span></div><div class="backs" id="backs1"></div></div>
+<div id="trick"><div class="slot" id="slot2"></div><div class="slot" id="slot1"></div><div class="slot" id="slot3"></div><div class="slot" id="slot0"></div></div>
+<div class="side"><div class="seat" id="seat3">Bot R <span class="bid"></span></div><div class="backs" id="backs3"></div></div>
+</div>
+<div class="seat" id="seat0">You <span class="bid"></span></div>
+<div id="hand"></div>
+</section>
+<p class="ver">Spades v20261221a · free · no sign-up</p>
+</main>
+<div id="overlay" hidden><div class="panel" id="panel"></div></div>
+<script>
+"use strict";
+const SUITS=["♠","♥","♣","♦"], RANKS=["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+const NAMES=["You","Bot L","Partner","Bot R"];
+let hands,bids,tricksWon,trick,turn,leader,spadesBroken,scores=[0,0],bags=[0,0],busy=false,dealer=3;
+const $=id=>document.getElementById(id);
+const isRed=c=>c.s===1||c.s===3;
+function cardEl(c){const d=document.createElement("div");d.className="card"+(isRed(c)?" red":"");
+ d.innerHTML=`<span class="r">${RANKS[c.r]}<br>${SUITS[c.s]}</span><span class="s">${SUITS[c.s]}</span>`;return d;}
+function deck(){const d=[];for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r});
+ for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
+function sortHand(h){h.sort((a,b)=>a.s-b.s||b.r-a.r);}
+function legalCards(p){const h=hands[p];
+ if(!trick.length){const non=h.filter(c=>c.s!==0);
+   return (spadesBroken||!non.length)?h.slice():non;}
+ const lead=trick[0].card.s, follow=h.filter(c=>c.s===lead);
+ return follow.length?follow:h.slice();}
+function strength(c,leadSuit){return c.s===0?100+c.r:(c.s===leadSuit?c.r:-1);}
+function trickWinner(){const lead=trick[0].card.s;let best=trick[0];
+ for(const t of trick)if(strength(t.card,lead)>strength(best.card,lead))best=t;return best.player;}
+function botBid(p){let est=0;for(const c of hands[p]){
+  if(c.s===0)est+=c.r>=10?1:(c.r>=7?.6:.25);
+  else if(c.r===12)est+=1;else if(c.r===11)est+=.6;else if(c.r===10)est+=.3;}
+ const suitCount=[0,0,0,0];hands[p].forEach(c=>suitCount[c.s]++);
+ suitCount.forEach((n,s)=>{if(s!==0&&n<=1)est+=.7;});
+ return Math.max(1,Math.min(7,Math.round(est)));}
+function botCard(p){const legal=legalCards(p), partner=(p+2)%4;
+ const byStr=[...legal].sort((a,b)=>strength(a,trick.length?trick[0].card.s:a.s)-strength(b,trick.length?trick[0].card.s:b.s));
+ if(bids[p]===0)return byStr[0]; // nil: dump low
+ if(!trick.length){ // lead: high non-spade, else low
+   const non=legal.filter(c=>c.s!==0).sort((a,b)=>b.r-a.r);
+   if(non.length&&non[0].r>=11)return non[0];
+   const low=[...legal].sort((a,b)=>a.r-b.r);return low[0];}
+ const lead=trick[0].card.s, winNow=trickWinner();
+ if(winNow===partner&&bids[partner]!==0)return byStr[0]; // partner winning, save cards
+ const winners=legal.filter(c=>strength(c,lead)>Math.max(...trick.map(t=>strength(t.card,lead))));
+ const lastToPlay=trick.length===3;
+ if(winners.length&&(lastToPlay||trick.length>=2))return winners.sort((a,b)=>strength(a,lead)-strength(b,lead))[0];
+ if(winners.length&&Math.random()<.6)return winners.sort((a,b)=>strength(a,lead)-strength(b,lead))[0];
+ return byStr[0];}
+function render(){
+ $("scoreUs").textContent=scores[0];$("scoreThem").textContent=scores[1];
+ for(let p=0;p<4;p++){const el=$("seat"+p);
+   el.innerHTML=`${NAMES[p]}<br><span class="bid">${bids[p]==null?"":("bid "+(bids[p]===0?"Nil":bids[p])+" · won "+tricksWon[p])}</span>`;}
+ $("partnerRow").innerHTML=hands[2].map(()=>'<div class="back"></div>').join("");
+ for(const p of[1,3])$("backs"+p).innerHTML=hands[p].map(()=>'<div class="back"></div>').join("");
+ for(let p=0;p<4;p++){const slot=$("slot"+p);slot.innerHTML="";
+   const t=trick.find(t=>t.player===p);if(t)slot.appendChild(cardEl(t.card));}
+ const handEl=$("hand");handEl.innerHTML="";
+ const myTurn=turn===0&&!busy;
+ const legal=myTurn?legalCards(0):[];
+ hands[0].forEach(c=>{const el=cardEl(c);
+   if(myTurn){const ok=legal.includes(c);el.classList.add(ok?"legal":"illegal");
+     if(ok)el.onclick=()=>playCard(0,c);}
+   handEl.appendChild(el);});
+}
+function msg(t){$("msg").textContent=t;}
+function playCard(p,c){if(busy&&p===0)return;
+ hands[p].splice(hands[p].indexOf(c),1);
+ if(c.s===0)spadesBroken=true;
+ trick.push({player:p,card:c});render();
+ if(trick.length===4){busy=true;setTimeout(endTrick,950);return;}
+ turn=(p+1)%4;render();maybeBot();}
+function maybeBot(){if(turn!==0&&!busy){busy=true;
+ setTimeout(()=>{busy=false;playCard(turn,botCard(turn));},650);}
+ else if(turn===0)msg("Your turn — tap a glowing card");}
+function endTrick(){const w=trickWinner();tricksWon[w]++;trick=[];leader=w;turn=w;busy=false;render();
+ if(hands[0].length===0){endHand();return;}
+ msg(w===0?"You won the trick!":NAMES[w]+" won the trick");
+ setTimeout(maybeBot,500);}
+function teamScore(team){ // team 0 = players 0,2 ; team 1 = 1,3
+ const ps=[team,team+2];let pts=0;
+ const contract=ps.reduce((a,p)=>a+(bids[p]||0),0);
+ const won=ps.reduce((a,p)=>a+tricksWon[p],0);
+ for(const p of ps)if(bids[p]===0)pts+=tricksWon[p]===0?100:-100;
+ if(won>=contract){pts+=contract*10;const over=won-contract;pts+=over;bags[team]+=over;
+   while(bags[team]>=10){bags[team]-=10;pts-=100;}}
+ else pts-=contract*10;
+ return pts;}
+function endHand(){const a=teamScore(0),b=teamScore(1);scores[0]+=a;scores[1]+=b;render();
+ const over=scores[0]>=500||scores[1]>=500||scores[0]<=-200||scores[1]<=-200;
+ const wonGame=scores[0]>scores[1];
+ $("panel").innerHTML=`<h2>${over?(wonGame?"🏆 You win the game!":"Bots win the game"):"Hand over"}</h2>
+ <table><tr><td></td><td>Bid</td><td>Won</td></tr>
+ ${[0,1,2,3].map(p=>`<tr><td>${NAMES[p]}</td><td>${bids[p]===0?"Nil":bids[p]}</td><td>${tricksWon[p]}</td></tr>`).join("")}
+ <tr><td><b>You + Partner</b></td><td colspan="2"><b>${a>=0?"+":""}${a} → ${scores[0]}</b></td></tr>
+ <tr><td><b>Bots</b></td><td colspan="2"><b>${b>=0?"+":""}${b} → ${scores[1]}</b></td></tr></table>
+ <button id="again">${over?"▶ Play again":"Next hand ▶"}</button>`;
+ $("overlay").hidden=false;
+ $("again").onclick=()=>{if(over){scores=[0,0];bags=[0,0];}$("overlay").hidden=true;newHand();};}
+function askBid(){const spades=hands[0].filter(c=>c.s===0).length;
+ const aces=hands[0].filter(c=>c.r===12).length;
+ $("panel").innerHTML=`<h2>Your bid</h2><p>How many tricks will you take?<br>(${spades} spades · ${aces} aces in hand)</p>
+ <div class="bids">${[1,2,3,4,5,6,7,8,9,10,11,12,13].map(n=>`<button data-bid="${n}">${n}</button>`).join("")}
+ <button class="nil" data-bid="0">Nil (0)</button></div>`;
+ $("overlay").hidden=false;
+ $("panel").querySelectorAll("[data-bid]").forEach(b=>b.onclick=()=>{
+   bids[0]=+b.dataset.bid;$("overlay").hidden=true;startPlay();});}
+function newHand(){const d=deck();hands=[[],[],[],[]];
+ d.forEach((c,i)=>hands[i%4].push(c));hands.forEach(sortHand);
+ bids=[null,botBid(1),botBid(2),botBid(3)];tricksWon=[0,0,0,0];
+ trick=[];spadesBroken=false;busy=false;dealer=(dealer+1)%4;leader=(dealer+1)%4;turn=leader;
+ render();msg("Partner bid "+bids[2]+" · Bots bid "+bids[1]+" + "+bids[3]);askBid();}
+function startPlay(){render();msg(NAMES[leader]+" leads");setTimeout(maybeBot,600);}
+$("play").onclick=()=>{$("home").hidden=true;$("game").hidden=false;scores=[0,0];bags=[0,0];newHand();};
+$("homeBtn").onclick=()=>{$("game").hidden=true;$("home").hidden=false;$("overlay").hidden=true;};
+</script></body></html>

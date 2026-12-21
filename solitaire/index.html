@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e"><title>Solitaire — Klondike</title>
+<meta name="description" content="Klondike Solitaire, portrait, one Play button, free. Tap to move, double-tap to send home.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 0%,#14634a,#0b3d2e 70%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+h1{text-align:center;font-size:2.2rem;letter-spacing:6px;margin:6px 0 0}
+.sub{text-align:center;color:#cfe8d8;margin:2px 0 10px}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation}
+#play{display:block;width:100%;min-height:72px;font-size:1.6rem;background:#F2B33D;color:#12100E;box-shadow:0 6px 0 #b57f14}
+#play:active{transform:translateY(3px);box-shadow:0 3px 0 #b57f14}
+.fan{display:flex;justify-content:center;margin:18px 0 6px}
+.card{background:#fff;color:#111;border-radius:8px;border:1px solid #bbb;position:relative;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.35);user-select:none;cursor:pointer}
+.card .r{position:absolute;top:3px;left:5px;font-weight:900;line-height:1.05}
+.card .s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.card.red{color:#C7431F}
+.fan .card{width:64px;height:90px;margin:0 -14px;font-size:1.05rem}
+.fan .card .s{font-size:2rem}
+.fan .card:nth-child(1){transform:rotate(-14deg)}.fan .card:nth-child(2){transform:rotate(-5deg) translateY(-6px)}.fan .card:nth-child(3){transform:rotate(5deg) translateY(-6px)}.fan .card:nth-child(4){transform:rotate(14deg)}
+.note{text-align:center;color:#cfe8d8;margin-top:14px}
+.ver{text-align:center;color:#8fc7a8;font-size:.8rem;margin-top:auto}
+[hidden]{display:none!important}
+#game{flex:1;display:flex;flex-direction:column;min-height:0}
+#home{padding-top:12dvh}
+#bar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+#bar .stat{flex:1;text-align:center;font-weight:800;background:rgba(0,0,0,.35);border-radius:12px;padding:9px 4px}
+#bar button{min-height:44px;padding:8px 12px;background:rgba(0,0,0,.35);color:#FAF6EF}
+#top{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
+.slot{aspect-ratio:5/7;border:2px dashed rgba(255,255,255,.4);border-radius:8px;position:relative;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55);font-size:1.4rem;cursor:pointer}
+.slot .card{position:absolute;inset:0;width:100%;height:100%}
+#tableau{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;flex:1;min-height:0}
+.col{position:relative;min-height:90px}
+.col:empty{border:2px dashed rgba(255,255,255,.4);border-radius:8px;aspect-ratio:5/7}
+.col .card{position:absolute;left:0;width:100%;aspect-ratio:5/7}
+.card.down{background:repeating-linear-gradient(45deg,#7a1f12,#7a1f12 4px,#a52f18 4px,#a52f18 8px);border:2px solid #fff;cursor:default}
+.card .r{font-size:.95rem}.card .s{font-size:1.5rem}
+.card.sel{outline:3px solid #F2B33D;transform:translateY(-6px);z-index:30!important}
+.card.hint{outline:3px solid #4ade80}
+#msg{text-align:center;min-height:26px;font-weight:800;color:#ffe9b0;padding-top:6px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:20px;width:100%;max-width:400px;text-align:center}
+.panel h2{margin:0 0 8px;font-size:1.6rem}
+#again{width:100%;min-height:60px;font-size:1.3rem;background:#F2B33D;color:#12100E}
+</style></head><body><main>
+<section id="home">
+<h1>SOLITAIRE</h1><p class="sub">Klondike · draw 1</p>
+<div class="fan" aria-hidden="true">
+<div class="card red"><span class="r">A<br>♥</span><span class="s">♥</span></div>
+<div class="card"><span class="r">K<br>♠</span><span class="s">♠</span></div>
+<div class="card red"><span class="r">Q<br>♦</span><span class="s">♦</span></div>
+<div class="card"><span class="r">J<br>♣</span><span class="s">♣</span></div>
+</div>
+<button id="play">▶ Play</button>
+<p class="note">Tap a card, tap where it goes.<br>Double-tap sends it home.</p>
+</section>
+
+<section id="game" hidden>
+<div id="bar"><div class="stat" id="stat">Moves 0</div>
+<button id="undoBtn">Undo</button><button id="hintBtn">Hint</button>
+<button id="newBtn">New</button><button id="homeBtn">Home</button></div>
+<div id="top"></div>
+<div id="tableau"></div>
+<div id="msg"></div>
+</section>
+<p class="ver">Solitaire v20261221a · free · no sign-up</p>
+</main>
+<div id="overlay" hidden><div class="panel" id="panel"></div></div>
+<script>
+"use strict";
+const SUITS=["♠","♥","♣","♦"], RANKS=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const $=id=>document.getElementById(id);
+let stock,waste,found,tab,sel,moves,history,startTime,timer;
+const isRed=c=>c.s===1||c.s===3;
+function snapshot(){history.push(JSON.stringify({stock,waste,found,tab,moves}));if(history.length>200)history.shift();}
+function restore(j){({stock,waste,found,tab,moves}=JSON.parse(j));sel=null;render();}
+function newGame(){const d=[];for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r,up:false});
+ for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+ tab=[[],[],[],[],[],[],[]];
+ for(let col=0;col<7;col++)for(let n=0;n<=col;n++){const c=d.pop();c.up=n===col;tab[col].push(c);}
+ stock=d;waste=[];found=[[],[],[],[]];sel=null;moves=0;history=[];startTime=Date.now();
+ clearInterval(timer);timer=setInterval(tick,1000);render();msg("Good luck!");}
+function tick(){const s=Math.floor((Date.now()-startTime)/1000);
+ $("stat").textContent=`Moves ${moves} · ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;}
+function msg(t){$("msg").textContent=t;}
+function cardEl(c){const d=document.createElement("div");
+ d.className="card"+(c.up?(isRed(c)?" red":""):" down");
+ if(c.up)d.innerHTML=`<span class="r">${RANKS[c.r]}<br>${SUITS[c.s]}</span><span class="s">${SUITS[c.s]}</span>`;
+ return d;}
+function canFoundation(c){const f=found[c.s];return c.r===(f.length?f[f.length-1].r+1:0);}
+function canTableau(c,col){const t=tab[col];if(!t.length)return c.r===12;
+ const top=t[t.length-1];return top.up&&isRed(top)!==isRed(c)&&top.r===c.r+1;}
+function selCards(){if(!sel)return[];
+ if(sel.from==="waste")return[waste[waste.length-1]];
+ if(sel.from==="found")return[found[sel.suit][found[sel.suit].length-1]];
+ return tab[sel.col].slice(sel.idx);}
+function removeSel(){if(sel.from==="waste")waste.pop();
+ else if(sel.from==="found")found[sel.suit].pop();
+ else{tab[sel.col].splice(sel.idx);
+   const t=tab[sel.col];if(t.length&&!t[t.length-1].up)t[t.length-1].up=true;}}
+function afterMove(){moves++;sel=null;render();checkWin();}
+function tryFoundation(){const cards=selCards();if(cards.length!==1)return false;
+ const c=cards[0];if(!canFoundation(c))return false;
+ snapshot();removeSel();found[c.s].push(c);afterMove();return true;}
+function tryTableau(col){const cards=selCards();if(!cards.length||!canTableau(cards[0],col))return false;
+ if(sel.from==="tab"&&sel.col===col)return false;
+ snapshot();removeSel();tab[col].push(...cards);afterMove();return true;}
+function tapCard(from,col,idx,suit){
+ // double-tap same selection -> foundation
+ if(sel&&sel.from===from&&sel.col===col&&sel.idx===idx&&sel.suit===suit){
+   if(tryFoundation())return; sel=null;render();return;}
+ if(sel&&from==="tab"&&idx===tab[col].length-1){if(tryTableau(col))return;}
+ sel={from,col,idx,suit};render();}
+function render(){tick();
+ const top=$("top");top.innerHTML="";
+ const stockEl=document.createElement("div");stockEl.className="slot";
+ stockEl.innerHTML=stock.length?"":'↻';
+ if(stock.length){const b=cardEl({up:false});stockEl.appendChild(b);}
+ stockEl.onclick=()=>{snapshot();
+   if(stock.length){const c=stock.pop();c.up=true;waste.push(c);}
+   else{stock=waste.reverse();stock.forEach(c=>c.up=false);waste=[];}
+   moves++;sel=null;render();};
+ top.appendChild(stockEl);
+ const wasteEl=document.createElement("div");wasteEl.className="slot";
+ if(waste.length){const c=waste[waste.length-1];const el=cardEl(c);
+   if(sel&&sel.from==="waste")el.classList.add("sel");
+   el.onclick=()=>tapCard("waste");wasteEl.appendChild(el);}
+ top.appendChild(wasteEl);
+ const gap=document.createElement("div");top.appendChild(gap);
+ for(let s=0;s<4;s++){const el=document.createElement("div");el.className="slot";
+   el.innerHTML=SUITS[s];el.style.color=(s===1||s===3)?"rgba(255,150,130,.8)":"rgba(255,255,255,.55)";
+   if(found[s].length){const c=found[s][found[s].length-1];const ce=cardEl(c);
+     if(sel&&sel.from==="found"&&sel.suit===s)ce.classList.add("sel");
+     ce.onclick=()=>tapCard("found",null,null,s);el.appendChild(ce);}
+   el.onclick=()=>{if(sel)tryFoundation();};
+   top.appendChild(el);}
+ const tb=$("tableau");tb.innerHTML="";
+ tab.forEach((colCards,col)=>{const colEl=document.createElement("div");colEl.className="col";
+   colEl.onclick=e=>{if(e.target===colEl&&sel)tryTableau(col);};
+   colCards.forEach((c,idx)=>{const el=cardEl(c);
+     el.style.top=(idx*24)+"px";el.style.zIndex=idx;
+     if(sel&&sel.from==="tab"&&sel.col===col&&idx>=sel.idx)el.classList.add("sel");
+     if(c.up)el.onclick=()=>tapCard("tab",col,idx);
+     colEl.appendChild(el);});
+   tb.appendChild(colEl);});}
+function checkWin(){if(found.every(f=>f.length===13)){clearInterval(timer);
+ const s=Math.floor((Date.now()-startTime)/1000);
+ $("panel").innerHTML=`<h2>🏆 You win!</h2><p>${moves} moves · ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}</p>
+ <button id="again">▶ Play again</button>`;
+ $("overlay").hidden=false;
+ $("again").onclick=()=>{$("overlay").hidden=true;newGame();};}}
+function hint(){ // find any legal move, flash it
+ const movesList=[];
+ const wasteTop=waste[waste.length-1];
+ if(wasteTop){if(canFoundation(wasteTop))movesList.push("Send the waste card home");
+   for(let col=0;col<7;col++)if(canTableau(wasteTop,col))movesList.push(`Move ${RANKS[wasteTop.r]}${SUITS[wasteTop.s]} onto column ${col+1}`);}
+ tab.forEach((colCards,col)=>{colCards.forEach((c,idx)=>{if(!c.up)return;
+   if(idx===colCards.length-1&&canFoundation(c))movesList.push(`Send ${RANKS[c.r]}${SUITS[c.s]} home`);
+   for(let t=0;t<7;t++)if(t!==col&&canTableau(c,t)&&!(idx===0&&tab[t].length===0))
+     movesList.push(`Move ${RANKS[c.r]}${SUITS[c.s]} to column ${t+1}`);});});
+ msg(movesList.length?("💡 "+movesList[0]):(stock.length?"💡 Draw from the stock":"💡 Recycle the waste"));}
+$("play").onclick=()=>{$("home").hidden=true;$("game").hidden=false;newGame();};
+$("newBtn").onclick=newGame;
+$("undoBtn").onclick=()=>{if(history.length)restore(history.pop());};
+$("hintBtn").onclick=hint;
+$("homeBtn").onclick=()=>{clearInterval(timer);$("game").hidden=true;$("home").hidden=false;};
+</script></body></html>
