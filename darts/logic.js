@@ -620,7 +620,7 @@
   function boardSizeFor(width, height) {
     const w = Number.isFinite(width) ? width : 390;
     const h = Number.isFinite(height) ? height : 844;
-    return Math.max(180, Math.floor(Math.min(w - 16, h * 0.32, 420))); // board top half, throw zone lower half // h-445: chrome+pouch fit short Android (360x640)
+    return Math.max(180, Math.floor(h >= w ? Math.min(w - 48, h * 0.44, 460) : Math.min(w * 0.42, h - 110, 460))); // portrait-first 2026-12-21
   }
 
   function slingLanding(aim, power, steer, rng, assist) {

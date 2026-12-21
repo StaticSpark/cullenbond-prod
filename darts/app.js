@@ -521,7 +521,7 @@
       ? 'Count-Up · 8 rounds, highest total'
       : state.startScore + ' · double out') + ' · first to ' +
       state.legsToWin + (state.legsToWin === 1 ? ' leg' : ' legs');
-    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221b';
+    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221d-portrait';
     el('mode-line').textContent = practice ? 'Practice · unlimited darts' : (state.startScore === 'cricket' ? 'Cricket' : state.startScore === 'countup' ? 'Count-Up · round ' + Math.min(8, ((state.turns || {})[state.players[state.currentIdx] ? state.players[state.currentIdx].id : ''] || 0) + 1) + '/8' : state.startScore) +
       ' · Leg ' + state.legNumber + ' · first to ' + state.legsToWin;
     drawBoard();
