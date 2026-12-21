@@ -288,23 +288,22 @@
   </div>
   <div id="home-topbar"><a id="all-games-link" class="btnlink" href="../games/" aria-label="Back to games page">⌂ Games</a><span class="home-title"></span><span style="min-width:96px"></span></div>
   <h1>D<span class="pip">A</span>RTS</h1>
-  <p id="tagline">301 · 501 · Cricket · Count-Up · free · <span id="version">v20261221a</span></p>
+  <p id="tagline">Real people · free · <span id="version">v20261221b</span></p>
 
 
   <section id="matchmaking">
-    <h2>Pick a game</h2>
     <button id="home-board" type="button" aria-label="Practice — tap the board, unlimited darts, solo"><img src="icon-512.png" alt=""></button>
-    <button id="mm-create" class="gold" type="button" aria-label="Create room — PARTY, QR join">▶ PARTY · QR join</button>
-    <div class="home-row">
-      <button id="mm-practice" type="button">🎯 PRACTICE</button>
-      <button id="mm-join" type="button" aria-label="Join a room with a code">🔑 JOIN</button>
-    </div>
-    <p id="transport-note" class="note"></p>
+    <button id="coly-queue-join" class="gold" type="button" hidden>Start / Join</button>
     <div id="public-queue"></div>
+    <button id="mm-create" type="button" aria-label="Create party — friends join by QR, link, or code">+ Create party</button>
+    <p id="transport-note" class="note"></p>
     <p id="coly-warmup" class="note" role="status"></p>
     <button id="coly-warm-retry" type="button" hidden>Retry waking server</button>
-    <button id="coly-queue-join" type="button" hidden>Join public queue</button>
-    <p class="parity-strip"><b>Free to play</b> · no energy timers · fair darts, no stat upgrades</p>
+    <details id="home-more"><summary>More ▾</summary>
+    <div class="home-row">
+      <button id="mm-practice" type="button">🎯 Practice</button>
+      <button id="mm-join" type="button" aria-label="Join a room with a code">🔑 Join with a code</button>
+    </div>
     <div id="home-mode-chips" role="group" aria-label="Game mode">
       <button type="button" data-home-mode="501" class="gold">501</button>
       <button type="button" data-home-mode="301" class="out">301</button>
@@ -324,7 +323,8 @@
     <button id="mm-cricket3" type="button">🏏 Cricket · 3 here</button>
     <button id="mm-cricket-room" type="button">🏏 Cricket room · QR</button>
     </details>
-    <p class="note">No account. Guests need no install.</p>
+    <p class="note">Free to play. No account. Guests need no install.</p>
+    </details>
   </section>
 
   <section id="game" hidden>
@@ -437,15 +437,15 @@
   <footer>Free · stats stay on this device · no account.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261221a"></script>
-<script src="local-stats.js?v=20261221a"></script>
-<script src="net.js?v=20261221a"></script>
-<script src="room.js?v=20261221a"></script>
-<script src="qr.js?v=20261221a"></script>
-<script src="public-queue.js?v=20261221a"></script>
-<script src="colyseus.js?v=20261221a"></script>
-<script src="colyseus-transport.js?v=20261221a"></script>
-<script src="app.js?v=20261221a"></script>
-<script src="install.js?v=20261221a"></script>
+<script src="logic.js?v=20261221b"></script>
+<script src="local-stats.js?v=20261221b"></script>
+<script src="net.js?v=20261221b"></script>
+<script src="room.js?v=20261221b"></script>
+<script src="qr.js?v=20261221b"></script>
+<script src="public-queue.js?v=20261221b"></script>
+<script src="colyseus.js?v=20261221b"></script>
+<script src="colyseus-transport.js?v=20261221b"></script>
+<script src="app.js?v=20261221b"></script>
+<script src="install.js?v=20261221b"></script>
 </body>
 </html>

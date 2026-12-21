@@ -237,14 +237,11 @@
     function draw() {
       var others = lastList.filter(function (p) { return p.id !== client.myId && !isBlockedName(p.name, p.id); });
       mount.innerHTML =
-        '<h2>🌐 Play people online</h2>' +
-        '<p class="note">Real people · no bots · no money<br>' +
-        'Name is public — no full name.<br>' +
-        '2+ waiting = room starts.</p>' +
+        '<p class="note">Name is public — no full name.</p>' +
         (notice ? '<p class="note" role="status">' + esc(notice) + '</p>' : '') +
         '<button type="button" data-q="' + (joined ? 'leave' : 'join') + '"' +
         (starting ? ' disabled' : '') + '>' +
-        (starting ? 'Starting…' : joined ? 'Leave queue (' + lastList.length + ' waiting)' : 'Join public queue') + '</button>' +
+        (starting ? 'Starting…' : joined ? 'Leave queue (' + lastList.length + ' waiting)' : 'Start / Join') + '</button>' +
         (joined && others.length ? others.map(function (p) {
           return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:6px 0">' +
             '<span>● ' + esc(p.name) + ' · waiting</span><span>' +

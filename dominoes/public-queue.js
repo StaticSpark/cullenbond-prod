@@ -214,11 +214,10 @@
     function draw() {
       var others = lastList.filter(function (p) { return p.id !== client.myId; });
       mount.innerHTML =
-        '<h2>🌐 Play people online</h2>' +
-        '<p class="note">Real people · no bots · no money. Name is public — not your full name.</p>' +
+        '<p class="note">Name is public — not your full name.</p>' +
         (notice ? '<p class="note" role="status">' + esc(notice) + '</p>' : '') +
-        '<button type="button" data-q="' + (joined ? 'leave' : 'join') + '">' +
-        (joined ? 'Leave queue (' + lastList.length + ' waiting)' : 'Join public queue') + '</button>' +
+        '<button type="button" data-q="' + (joined ? 'leave' : 'join') + '"' + (joined ? '' : ' style="display:none"') + '>' +
+        (joined ? 'Leave queue (' + lastList.length + ' waiting)' : 'Start / Join') + '</button>' +
         (joined && others.length ? others.map(function (p) {
           return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0">' +
             '<span>● ' + esc(p.name) + ' · waiting</span><span>' +

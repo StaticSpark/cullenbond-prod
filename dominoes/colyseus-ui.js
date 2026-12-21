@@ -187,7 +187,6 @@
     moves.forEach(function (m) { legalIdx[m.tileIndex] = m.ends; });
     var myTurn = pub && client && pub.turn === client.sessionId;
     var lines = [];
-    if (!inRoom) lines.push('Real people · no bots · server deals + scores.');
     if (!inRoom) { var wt = T.warmupStatusText(warmup.snapshot());
       if (wt) lines.push(wt); }
     else if (!pub) lines.push(client.code && client.welcome && client.welcome.queue === 'private'
@@ -243,9 +242,9 @@
       (inRoom ? '<p class="note">Server game · real people</p>' : '') + ephemeralNote +
       (!inRoom
         ? '<input id="cx-name" maxlength="24" placeholder="Your name" aria-label="Your name" value="' + esc(myName() === 'Player' ? '' : myName()) + '">' +
-          '<button type="button" class="cx-big" id="cx-queue">Start</button>' +
-          '<details id="cx-more"' + (moreOpen || savedCode ? ' open' : '') + '><summary>Invite or join a friend</summary>' +
-          '<button type="button" class="cx-big" id="cx-create" style="background:#f2c14e">Invite friend</button>' +
+          '<button type="button" class="cx-big" id="cx-queue">Start / Join</button>' +
+          '<button type="button" class="cx-big" id="cx-create" style="background:#f2c14e;margin-top:10px">+ Create party</button>' +
+          '<details id="cx-more"' + (moreOpen || savedCode ? ' open' : '') + '><summary>Join with a code</summary>' +
           '<div><input id="cx-code" maxlength="9" placeholder="XXXX-XXXX" aria-label="Private room code" autocapitalize="characters" value="' + esc(savedCode) + '">' +
           '<button type="button" class="small" id="cx-join">Join</button></div></details>' +
           (warmup.snapshot().state === 'unreachable'
@@ -293,7 +292,7 @@
         ? '<div><button type="button" id="cx-invite-again">Invite again</button>' +
           '<span class="note"> Rematch keeps this room; Invite again re-shares it from Friends below.</span></div>'
         : '') +
-      '<p class="note" id="cx-marker">Build swarm-2026-12-21a · web</p>';
+      '<p class="note" id="cx-marker">Build swarm-2026-12-21b · web</p>';
     wire();
     // Warm-up redraws every second while waking; do not steal the
     // caret from someone typing their name / room code.

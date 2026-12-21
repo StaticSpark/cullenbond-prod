@@ -521,7 +521,7 @@
       ? 'Count-Up · 8 rounds, highest total'
       : state.startScore + ' · double out') + ' · first to ' +
       state.legsToWin + (state.legsToWin === 1 ? ' leg' : ' legs');
-    el('tagline').textContent = (matchChosen ? modeText : '301 · 501 · Cricket · Count-Up · free') + ' · v20261221a' + (useColy ? ' · server game' : '');
+    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221b';
     el('mode-line').textContent = practice ? 'Practice · unlimited darts' : (state.startScore === 'cricket' ? 'Cricket' : state.startScore === 'countup' ? 'Count-Up · round ' + Math.min(8, ((state.turns || {})[state.players[state.currentIdx] ? state.players[state.currentIdx].id : ''] || 0) + 1) + '/8' : state.startScore) +
       ' · Leg ' + state.legNumber + ' · first to ' + state.legsToWin;
     drawBoard();
@@ -1139,10 +1139,10 @@
   }
   function syncQueueBtn() {
     var b = el('coly-queue-join'); if (!b) return;
-    if (role === null) b.textContent = 'Join public queue';
+    if (role === null) b.textContent = 'Start / Join';
     else if (colySnap && colySnap.phase === 'playing') b.textContent = 'Leave match';
     else if (colySnap && colySnap.queue === 'public') b.textContent = 'Waiting for a real person… tap to leave';
-    else b.textContent = 'Join public queue';
+    else b.textContent = 'Start / Join';
   }
   var chatMsgs = [];
   function renderChat() {
@@ -1897,17 +1897,12 @@
   });
   var transportNote = el('transport-note');
   if (transportNote) transportNote.textContent = useColy
-    ? 'Online: game server — server rolls every dart, real people only.'
+    ? ''
     : 'Online: ' + (Coly ? Coly.FALLBACK_LABEL : 'MQTT fallback') + '.' +
       (colyCfg.error === 'mixed-content'
         ? ' Server URL needs wss:// on this https page.' : '');
   if (useColy) {
-    el('public-queue').innerHTML =
-      '<h2>🌐 Play people online</h2>' +
-      '<p class="note">Real people · no bots · no money<br>' +
-      'Server rolls every dart — fair scores.<br>' +
-      '2 people in queue = match starts.</p>' +
-'';
+    el('public-queue').innerHTML = '';
     el('coly-queue-join').hidden = false;
     if (warmup) { warmup.start(); renderWarmup(); } // wake on home open
     el('coly-queue-join').addEventListener('click', function () {
