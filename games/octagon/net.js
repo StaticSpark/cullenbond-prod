@@ -87,25 +87,34 @@ function utf8Decode(bytes) {
   return out;
 }
 
-// 16+ hex chars from Math.random/Date. NOT cryptographic — just hard
-// enough to guess for a friendly game's hand topic / player token.
+// Fail closed (backlog10): tokens/room codes are bearer-ish secrets on a
+// public relay, so no Math.random fallback. Callers that can degrade
+// (solo id, MQTT client id) catch; room-code creation surfaces the error.
+function secureRandomBytes(n) {
+  if (typeof crypto === 'undefined' || !crypto.getRandomValues)
+    throw new Error('crypto.getRandomValues unavailable');
+  return crypto.getRandomValues(new Uint8Array(n));
+}
+// 24 hex chars (96 bits).
 function randomToken() {
-  // Random chunks first (a timestamp prefix would be predictable and
-  // identical across clients); Date.now() is mixed into the last chunk.
-  const chunk = () => Math.floor(Math.random() * 0xffffffff);
-  const mixed = (chunk() ^ (Date.now() & 0xffffffff)) >>> 0;
-  return [chunk(), chunk(), mixed]
-    .map((n) => n.toString(16).padStart(8, '0'))
-    .join('');
+  return [...secureRandomBytes(12)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 
 const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L lookalikes
+// 8 chars x 31-symbol alphabet = ~39.6 bits. Rejection sampling
+// (backlog8): 256 % 31 != 0, so plain modulo biased early letters.
 function makeRoomCode() {
-  const rnd = new Uint8Array(8);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(rnd);
-  else for (let i = 0; i < 8; i++) rnd[i] = Math.floor(Math.random() * 256);
-  const s = [...rnd].map((b) => ROOM_ALPHABET[b % ROOM_ALPHABET.length]).join('');
+  const limit = 256 - (256 % ROOM_ALPHABET.length); // 248
+  let s = '';
+  while (s.length < 8) {
+    const rnd = secureRandomBytes(16);
+    for (const b of rnd) {
+      if (b >= limit) continue;
+      s += ROOM_ALPHABET[b % ROOM_ALPHABET.length];
+      if (s.length === 8) break;
+    }
+  }
   return s.slice(0, 4) + '-' + s.slice(4);
 }
 function cleanRoomCode(code) {
@@ -121,18 +130,69 @@ function cleanChat(text) {
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .trim().slice(0, 140);
 }
+
+// Pure-JS SHA-256 (FIPS 180-4), sync, no crypto.subtle dependency.
+// WHY: crypto.subtle exists only in secure contexts. The old code fell
+// back to a different 64-bit hash when it was missing (insecure http LAN
+// origin, RN WebView html-string/opaque origin), so two clients with the
+// SAME family code derived DIFFERENT MQTT topics: both showed
+// "connected / waiting for family", peer never listed (proven Dec 18
+// 2026, probe-before.log: secure topic .../39d34611...(32 hex) vs
+// no-subtle topic .../0a8b8beeab482268 (16 hex), peers=[] both sides).
+// Always hashing the same way fixes it, and because this is real
+// SHA-256 of the same input, topics for existing secure-web rooms are
+// byte-identical to before — only the broken clients move onto them.
+const SHA256_K = [
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256Hex(str) {
+  const bytes = utf8Encode(str);
+  const bitLen = bytes.length * 8;
+  const total = Math.ceil((bytes.length + 9) / 64) * 64;
+  const msg = new Uint8Array(total);
+  msg.set(bytes); msg[bytes.length] = 0x80;
+  const dv = new DataView(msg.buffer);
+  dv.setUint32(total - 4, bitLen >>> 0);
+  dv.setUint32(total - 8, Math.floor(bitLen / 4294967296));
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,
+      h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < total; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15] >>> 3);
+      const s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  return [h0,h1,h2,h3,h4,h5,h6,h7].map((x) => x.toString(16).padStart(8, '0')).join('');
+}
+
+// Deterministic on EVERY client (secure web, insecure http, RN WebView):
+// same code -> same topic, always. Async signature kept for callers.
 async function familyTopics(code) {
   const clean = cleanRoomCode(code);
   if (!clean) throw new Error('bad room code');
-  let hex;
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', utf8Encode('cullen-octagon-family-v1:' + clean));
-    hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  } else {
-    let h1 = 0x811c9dc5, h2 = 0x01000193;
-    for (const ch of clean) { h1 = Math.imul(h1 ^ ch.charCodeAt(0), 0x01000193) >>> 0; h2 = Math.imul(h2 + ch.charCodeAt(0), 0x85ebca6b) >>> 0; }
-    hex = h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
-  }
+  const hex = sha256Hex('cullen-octagon-family-v1:' + clean);
   const base = 'cullen-octagon-family-v1/' + hex.slice(0, 32);
   return { base, chat: base + '/chat', presence: base + '/presence' };
 }
@@ -178,14 +238,20 @@ function packet(headerByte, bodyBytes) {
   return Uint8Array.from([headerByte, ...encodeRemainingLength(bodyBytes.length), ...bodyBytes]);
 }
 
-function buildConnect(clientId) {
+// will: {topic, payload(string)} Last-Will (backlog8). Broker publishes
+// it if this client vanishes without DISCONNECT (crash/kill/network),
+// so peers drop the avatar at once instead of waiting out the 5s
+// peer timeout. QoS 0, not retained: presence is heartbeat state,
+// a retained bye would greet every future joiner.
+function buildConnect(clientId, will) {
   const body = [
     ...encodeString('MQTT'),
     4, // protocol level 3.1.1
-    0x02, // connect flags: clean session, no will/auth
+    will ? 0x06 : 0x02, // clean session (+ will flag, will QoS 0)
     Math.floor(KEEPALIVE_SEC / 256), KEEPALIVE_SEC % 256,
     ...encodeString(clientId),
   ];
+  if (will) body.push(...encodeString(will.topic), ...encodeString(will.payload));
   return packet(0x10, body);
 }
 
@@ -234,7 +300,8 @@ function createNet(options) {
   const onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : null;
   const connectTimeoutMs = opts.connectTimeoutMs || DEFAULT_CONNECT_TIMEOUT_MS;
   const maxReconnect = opts.maxReconnect == null ? DEFAULT_MAX_RECONNECT : opts.maxReconnect;
-  const clientId = 'octagon-' + randomToken().slice(0, 16);
+  let clientId; try { clientId = 'octagon-' + randomToken().slice(0, 16); }
+  catch (e) { clientId = 'octagon-solo-' + Date.now().toString(36); }
 
   const subscriptions = new Map(); // topic -> Set<cb>
   let publishQueue = []; // [Uint8Array packets] waiting for a connection
@@ -456,7 +523,7 @@ function createNet(options) {
     }, connectTimeoutMs);
     if (connectTimer && typeof connectTimer.unref === 'function') connectTimer.unref();
 
-    socket.onopen = () => { rawSend(buildConnect(clientId)); };
+    socket.onopen = () => { rawSend(buildConnect(clientId, opts.will)); };
     socket.onmessage = (event) => { if (ws === socket) handleMessage(event.data); };
     socket.onerror = (event) => {
       if (ws !== socket) return;
@@ -549,4 +616,4 @@ function createNet(options) {
   return { connect, subscribe, publish, close, isConnected };
 }
 
-export { BROKERS, createNet, familyTopics, makeRoomCode, cleanRoomCode, cleanName, cleanChat, randomToken };
+export { BROKERS, createNet, familyTopics, makeRoomCode, cleanRoomCode, cleanName, cleanChat, randomToken, sha256Hex, buildConnect };

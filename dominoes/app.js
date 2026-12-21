@@ -62,6 +62,26 @@
   var tokenToPlayer = {}, lobbyPlayers = [], selected = null, botCount = 1, setSize = 6;
   var nextGuestSeq = 1; // monotonic: guest ids never reused in a room
   var botTimer = null, joinRetries = [], seenActionIds = {}, actionSeq = 0;
+  // Join-debug 2026-12-19f: guest re-announce + host lobby heartbeat
+  // intervals (cleared in leaveGame) and broker-connected flag so the
+  // join timeout can tell "no room" from "can't reach the server".
+  var joinAnnounceTimer = null, hostHeartbeatTimer = null, netConnected = false;
+  var lastAnnounceAt = 0;
+  // Same-match sync (19i): host session id + monotonic seq stamped on
+  // every public/hand publish; guest sync gate pins the seating host
+  // and drops other-host/stale state (see net.js createSyncGate).
+  var hostSessionId = null, hostSeq = 0;
+  var syncGate = (N && N.createSyncGate) ? N.createSyncGate() : null;
+  var lastResyncAt = 0, visHandler = null;
+  function jlog() {
+    try { console.info.apply(console, ['[dominoes-join]'].concat([].slice.call(arguments))); } catch (e) {}
+  }
+  function stamp(obj) {
+    var out = Object.assign({}, obj);
+    out.room = roomCode; out.hostId = hostSessionId;
+    out.seq = ++hostSeq; out.sentAt = Date.now();
+    return out;
+  }
   var spectators = []; // mid-game joiners, dealt in next round (host)
   var guestNotice = null; // 'full' | 'spectating' told to this guest
   var stakePerRound = 5; // mock $/round, locked when the match starts
@@ -209,17 +229,44 @@
     }
     return out;
   }
+  // Pre-move +N preview per tile/end (19k), simulated by the engine.
+  function previewEnds(v) {
+    var out = {};
+    if (!v || !G || !G.previewMoves || v.turnId !== myId) return out;
+    var hands = {}; hands[myId] = myHand;
+    var yard = (mode !== 'guest' && gs && Array.isArray(gs.boneyard))
+      ? gs.boneyard : { length: v.boneyard || 0 };
+    var scores = {};
+    (v.players || []).forEach(function (p, i) {
+      scores[p.id] = Array.isArray(v.scores) ? (v.scores[i] || 0)
+        : ((v.scores || {})[p.id] || 0);
+    });
+    G.previewMoves({ players: v.players, hands: hands, board: v.board,
+      branch: v.branch, branchDown: v.branchDown, centerValue: v.centerValue,
+      centerIndex: v.centerIndex, openingReason: v.openingReason,
+      openingDouble: v.openingDouble, boneyard: yard, scores: scores,
+      turn: v.turnId, phase: v.phase }, myId).forEach(function (m) {
+      out[m.tileIndex] = {};
+      m.ends.forEach(function (e) { out[m.tileIndex][e.end] = e; });
+    });
+    return out;
+  }
+  function previewSuffix(preview, i, end) {
+    var p = preview && preview[i] && preview[i][end];
+    if (!p) return '';
+    return p.points > 0 ? ' · +' + p.points : p.endsRound ? ' · wins round' : '';
+  }
   // ---------- subtle sound + tile flight (fx.js) ----------
   // Quiet synthesized taps/slides only; no audio files. Mute is
   // persisted and also silences the overtime beep below. Ghost
   // flights are overlays: the real tile is already placed, so
   // reduced-motion / a throttled tab can never strand the game.
-  var muted = false;
-  try { muted = window.localStorage.getItem('dominoes-muted') === '1'; } catch (e) {}
+  var muted = true; // OFF by default (beeping complaint); explicit opt-in only
+  try { muted = window.localStorage.getItem('dominoes-muted') !== '0'; } catch (e) {}
   function syncSoundBtn() {
     var b = el('sound-btn');
     if (!b) return;
-    b.textContent = muted ? 'Sound off' : (beepCtx ? 'Sound on' : 'Sound: tap tile');
+    b.textContent = muted ? 'Sound off' : 'Sound on';
     b.setAttribute('aria-pressed', muted ? 'true' : 'false');
   }
   function playSound(name) {
@@ -277,9 +324,9 @@
       if (t && FX) a.hand[FX.tileKey(t)] = rectOf(b);
     });
     if (v) {
-      var others = v.players.filter(function (p) { return p.id !== myId; });
-      Array.prototype.forEach.call(document.querySelectorAll('#opponents .opp'), function (n, i) {
-        if (others[i]) a.opps[others[i].id] = rectOf(n);
+      Array.prototype.forEach.call(document.querySelectorAll('#opponents .opp'), function (n) {
+        var pid = n.getAttribute('data-pid');
+        if (pid && pid !== myId) a.opps[pid] = rectOf(n);
       });
     }
     return a;
@@ -347,6 +394,22 @@
           : (anchors.opps && anchors.opps[ev.by]);
         flyGhost(from, rectOf(document.querySelector('#board .last-played')),
           tileHtml(ev.tile), FX.FLIGHT_MS.play);
+        if (ev.points > 0) {
+          var dest = rectOf(document.querySelector('#board .last-played')) ||
+            rectOf(el('board'));
+          if (dest) {
+            var badge = document.createElement('div');
+            badge.className = 'fx-points';
+            badge.setAttribute('aria-hidden', 'true');
+            badge.textContent = '+' + ev.points;
+            badge.style.left = (dest.x + dest.w / 2) + 'px';
+            badge.style.top = dest.y + 'px';
+            document.body.appendChild(badge);
+            setTimeout(function () {
+              if (badge.parentNode) badge.parentNode.removeChild(badge);
+            }, 1200);
+          }
+        }
       }
     });
   }
@@ -405,7 +468,7 @@
   }
   // Cross board: spinner in the center, four arms branching off it,
   // tiles 2:1, doubles crosswise. End caps sit at each arm's tip.
-  function boardHtml(v, ends, myTurn, legal) {
+  function boardHtml(v, ends, myTurn, legal, preview) {
     var labels = (G && G.endLabels) ? G.endLabels(v.board, v.branch, v.centerValue, v.branchDown, v.centerIndex) : null;
     if (!G || !G.crossLayout || !v.board.length) {
       return '<span id="board-empty">Board is empty</span>';
@@ -432,8 +495,8 @@
     // Margins fit a full ghost tile past each arm tip (2 units long).
     // Bounds include the end caps (crossLayout placed them in free
     // slots), so only a slim breathing margin is needed to auto-fit.
-    var unit = Math.max(7, Math.min(unitCap,
-      boardW / (b.maxX - b.minX + 0.8), boardH / (b.maxY - b.minY + 0.8)));
+    var unit = Math.min(unitCap, // no floor: every tile on screen
+      boardW / (b.maxX - b.minX + 0.8), boardH / (b.maxY - b.minY + 0.8));
     var W = (b.maxX - b.minX + 0.8) * unit;
     var H = (b.maxY - b.minY + 0.8) * unit;
     function px(x) { return (x - b.minX + 0.4) * unit; }
@@ -455,23 +518,38 @@
       // slot overlapping no tile and no other cap (bent arms snake
       // back beside other arms; shrinking the ghost still overlapped).
       var head = capRect.heading;
+      var arrow = head === 'left' ? '←' : head === 'right' ? '→'
+        : head === 'up' ? '↑' : '↓';
       var capW = capRect.w * unit;
       var capH = capRect.h * unit;
       var x = px(capRect.x);
       var y = py(capRect.y);
+      // Portrait board-scale fix 2026-12-20: exact cap box, NO 44px
+      // min floor — at small units the floor + nowrap '+15' label
+      // expanded caps past the board edge / off screen. Font shrinks
+      // to fit arrow+value+preview inside the box; the hand-head end
+      // buttons remain the >=44px tap targets.
+      var capLabel = (arrow + ' ' + value +
+        (selected != null ? previewSuffix(preview, selected, end) : ''))
+        .replace(' \u00b7 +', ' +').replace(' \u00b7 wins round', ' wins');
+      var capLines = capH > capW && capLabel.indexOf(' +') !== -1
+        ? capLabel.replace(' +', '\n+').split('\n') : [capLabel];
+      var capLineLen = Math.max.apply(null, capLines.map(function (l) {
+        return Math.max(1, l.length); }));
+      var capFont = Math.max(8, Math.floor(Math.min(19, unit * 0.68,
+        (capW - 6) / (capLineLen * 0.72), (capH / capLines.length) * 0.72)));
       var capStyle = 'left:' + x + 'px;top:' + y + 'px;width:' + capW +
-        'px;height:' + capH + 'px;min-width:0;min-height:0' +
-        ';font-size:' + Math.max(11, Math.min(19, unit * 0.68)) + 'px';
-      var arrow = head === 'left' ? '←' : head === 'right' ? '→'
-        : head === 'up' ? '↑' : '↓';
+        'px;height:' + capH + 'px;min-width:0;min-height:0;padding:0' +
+        ';overflow:hidden;line-height:1;font-size:' + capFont + 'px';
       // Pulse only ends you can use: selected tile's, else any playable.
       var usable = myTurn && legal && (selected != null
         ? (legal[selected] || []).indexOf(end) !== -1
         : Object.keys(legal).some(function (k) { return legal[k].indexOf(end) !== -1; }));
       return '<button type="button" class="end-cap cross-cap' + (usable ? ' active' : '') +
         '" data-end="' + end + '" style="' + capStyle +
-        '" aria-label="Play on the ' + end + ' end, match ' + value + '">' +
-        arrow + ' ' + value + '</button>';
+        '" aria-label="Play on the ' + end + ' end, match ' + value +
+        (selected != null ? previewSuffix(preview, selected, end) : '') + '">' +
+        capLines.join('<br>') + '</button>';
     }
     var capValues = { left: ends.left, right: ends.right,
       center: ends.center, down: ends.down };
@@ -531,19 +609,29 @@
       var uniqueLeader = topScore > 0 && v.scores.filter(function (s) { return s === topScore; }).length === 1;
       if (uniqueLeader) leaderIdx = v.scores.indexOf(topScore);
     }
-    el('opponents').innerHTML = v.players.map(function (p, i) {
-      if (p.id === myId) return '';
+    // One score strip (designer fix 3): every seat incl. YOU.
+    // Lobby shows every seat by name (19i): players must SEE they are
+    // in the same room before Start, not just "3 in the room".
+    el('opponents').innerHTML = (v.lobby
+      ? v.players.map(function (p) {
+          return '<div class="opp' + (p.id === myId ? ' me' : '') + '" data-pid="' + esc(p.id) + '">' +
+            '<span class="avatar" aria-hidden="true">' + esc(String(p.name || '?').slice(0, 1).toUpperCase()) + '</span>' +
+            '<div class="opp-name"><span class="opp-who">' + (p.id === myId ? 'YOU · ' + esc(p.name) : esc(p.name)) +
+            '</span><span class="opp-count">' + (p.bot ? 'bot' : 'in room') + '</span></div></div>';
+        }).join('')
+      : v.players.map(function (p, i) {
       var backs = '';
-      for (var k = 0; k < v.counts[i]; k++) backs += '<span class="facedown"></span>';
-      return '<div class="opp' + (p.id === v.turnId && (v.phase === 'playing' || v.phase === 'opening') ? ' turn' : '') + '">' +
+      if (p.id !== myId) for (var k = 0; k < v.counts[i]; k++) backs += '<span class="facedown"></span>';
+      return '<div class="opp' + (p.id === myId ? ' me' : '') + (p.id === v.turnId && (v.phase === 'playing' || v.phase === 'opening') ? ' turn' : '') + '" data-pid="' + esc(p.id) + '">' +
         '<span class="avatar" aria-hidden="true">' + esc(String(p.name || '?').slice(0, 1).toUpperCase()) + '</span>' +
-        '<div class="opp-name"><span class="opp-who">' + (i === leaderIdx ? '<span class="opp-star">★ </span>' : '') + esc(p.name) +
-        '</span><span class="opp-pts">' + (v.scores[i] || 0) + 'pts</span>' +
+        '<div class="opp-name"><span class="opp-who">' + (i === leaderIdx ? '<span class="opp-star">★ </span>' : '') + (p.id === myId ? 'YOU' : esc(p.name)) +
+        '</span><span class="opp-pts">' + (v.scores[i] || 0) + '</span>' +
+        '<span class="score-bar" role="img" aria-label="' + (v.scores[i] || 0) + ' of ' + v.matchTarget + '"><span style="width:' + Math.min(100, Math.round(100 * (v.scores[i] || 0) / v.matchTarget)) + '%"></span></span>' +
         '<span class="opp-count">×' + (v.counts[i] || 0) + '</span></div>' +
         '<div class="opp-tiles">' + backs + '</div>' +
-        (p.bot ? '' : '<div class="opp-mod"><button type="button" data-mod-block="' + esc(p.id) + '" data-mod-name="' + esc(p.name) + '">Block</button> <button type="button" data-mod-report="' + esc(p.id) + '" data-mod-name="' + esc(p.name) + '">Report</button></div>') +
+        (p.bot || p.id === myId ? '' : '<div class="opp-mod"><button type="button" data-mod-block="' + esc(p.id) + '" data-mod-name="' + esc(p.name) + '">Block</button> <button type="button" data-mod-report="' + esc(p.id) + '" data-mod-name="' + esc(p.name) + '">Report</button></div>') +
         '</div>';
-    }).join('');
+    }).join('') + '<span class="score-target">first to ' + v.matchTarget + '</span>');
     el('opponents').querySelectorAll('[data-mod-block],[data-mod-report]').forEach(function (b) {
       b.onclick = function () {
         var person = { id: b.getAttribute('data-mod-block') || b.getAttribute('data-mod-report'), name: b.getAttribute('data-mod-name') || 'Player' };
@@ -556,7 +644,7 @@
         } catch (e) {}
         if (b.hasAttribute('data-mod-report')) {
           window.open('support.html?report=1&name=' + encodeURIComponent(person.name) + '&id=' + encodeURIComponent(person.id || '') + '&context=room&ts=' + encodeURIComponent(new Date().toISOString()), '_blank');
-          el('net-status').textContent = 'Blocked. Finish and send the report that opened — sent reports are reviewed within 24 hours.';
+          el('net-status').textContent = 'Blocked. Send the report that opened — reviewed within 24 hours.';
         } else {
           el('net-status').textContent = person.name + ' blocked on this device.';
         }
@@ -574,8 +662,7 @@
         ? 'Waiting for host' + (hostP && hostP.name && hostP.name !== 'You' ? ' ' + hostP.name : '') + ' to start'
         : 'Room ' + roomCode + ' — waiting to start';
     } else if (v.phase === 'roundOver' || v.phase === 'matchOver') {
-      el('turn-line').textContent = (G && G.roundBanner)
-        ? G.roundBanner(v, myId) : 'Round over';
+      el('turn-line').textContent = ''; /* win shown once: #round-over banner */
     } else if (v.phase === 'drawing') {
       el('turn-line').textContent = 'Draw your dominoes';
     } else if (v.phase === 'opening' || v.openingReason === 'redeal') {
@@ -589,6 +676,7 @@
     }
     var ends = endsOf(v.board, v.branch, v.centerValue, v.branchDown, v.centerIndex);
     var legal = legalEnds(v);
+    var preview = previewEnds(v);
     var myTurn = (v.phase === 'playing' || v.phase === 'opening') && v.turnId === myId;
     var yardBacks = '';
     for (var yk = 0; yk < Math.min(v.boneyard, 4); yk++) yardBacks += '<span class="facedown"></span>';
@@ -622,12 +710,15 @@
             openingDouble: v.openingDouble,
             handCount: myHand.length, drawTarget: v.drawTarget })
       : '';
-    el('score-line').textContent = (!v.lobby && G) ? [
-      v.lastAction === 'pass' && v.lastActionBy
+    el('score-line').textContent = (!v.lobby && G)
+      ? (v.lastAction === 'pass' && v.lastActionBy
         ? (v.lastActionBy === myId ? 'You passed'
           : ((v.players.filter(function (p) { return p.id === v.lastActionBy; })[0] || {}).name || 'Player') + ' passed')
-        : (G.lastPlayLine ? G.lastPlayLine(v, myId) : ''),
-      (G.scoreLine ? G.scoreLine(v) : '')].filter(Boolean).join(' · ') : '';
+        : (G.lastPlayLine ? G.lastPlayLine(v, myId) : ''))
+      : '';
+    if (v.phase === 'roundOver' || v.phase === 'matchOver') {
+      try { window.localStorage.setItem('dominoes-finished-game', '1'); } catch (e) {}
+    }
     el('mode-line').textContent = 'FIVES to ' + v.matchTarget;
     // Round over
     var ro = el('round-over');
@@ -649,14 +740,18 @@
     if (mode === 'host' && v.lobby) {
       el('start-party').disabled = v.players.length < 2;
       el('start-party').textContent = v.players.length < 2
-        ? 'Start — add a friend or bot' : 'Start game';
-      el('add-bot').disabled = v.players.length >= 4;
-      el('add-bot').textContent = v.players.length >= 4 ? 'Room full (4)' : 'Add bot';
+        ? 'Start — waiting for another person' : 'Start game';
+      el('add-bot').hidden = true; // no bots in multiplayer rooms; practice bots only
     }
     // My hand (legal computed above for the hint)
     el('my-hand').innerHTML = myHand.map(function (t, i) {
       var cls = 'tile-btn' + (legal[i] ? ' legal' : '') + (selected === i ? ' selected' : '');
-      return '<button type="button" class="' + cls + '" data-tile="' + i + '" aria-label="Tile ' + t[0] + '-' + t[1] + '">' + tileHtml(t) + '</button>';
+      var best = 0;
+      if (preview[i]) Object.keys(preview[i]).forEach(function (e) {
+        if (preview[i][e].points > best) best = preview[i][e].points;
+      });
+      var badge = best > 0 ? '<span class="tile-badge">+' + best + '</span>' : '';
+      return '<button type="button" class="' + cls + '" data-tile="' + i + '" aria-label="Tile ' + t[0] + '-' + t[1] + (best > 0 ? ', scores +' + best : '') + '">' + tileHtml(t) + badge + '</button>';
     }).join('') || '<span class="note">' + (isSpectator ? 'Watching this round.' : 'No tiles in hand yet.') + '</span>';
     var selEnds = selected != null ? legal[selected] : null;
     el('end-choice').hidden = !(selEnds && selEnds.length > 1);
@@ -665,14 +760,12 @@
       el('play-center').hidden = !(selEnds && selEnds.indexOf('center') !== -1);
       el('play-down').hidden = !(selEnds && selEnds.indexOf('down') !== -1);
       el('play-right').hidden = !(selEnds && selEnds.indexOf('right') !== -1);
-      el('play-left').textContent = '← Left ' + ends.left;
-      el('play-center').textContent = '↑ Up ' + ends.center;
-      el('play-down').textContent = '↓ Down ' + ends.down;
-      el('play-right').textContent = 'Right ' + ends.right + ' →';
+      el('play-left').textContent = '← Left ' + ends.left + previewSuffix(preview, selected, 'left');
+      el('play-center').textContent = '↑ Up ' + ends.center + previewSuffix(preview, selected, 'center');
+      el('play-down').textContent = '↓ Down ' + ends.down + previewSuffix(preview, selected, 'down');
+      el('play-right').textContent = 'Right ' + ends.right + ' →' + previewSuffix(preview, selected, 'right');
     }
-    var meIdx = v.players.map(function (p) { return p.id; }).indexOf(myId);
-    el('hand-title').textContent = isSpectator ? 'Watching'
-      : 'Your hand' + (meIdx >= 0 ? ' · ' + v.scores[meIdx] + 'pts' : '');
+    el('hand-title').textContent = isSpectator ? 'Watching' : 'Your hand';
     var wide = window.innerWidth >= 900;
     var landscapePhone = window.innerWidth > window.innerHeight && window.innerHeight < 540;
     // >9 tiles -> 2 rows; tile size from the per-row count, no floor
@@ -683,16 +776,18 @@
     // selected tiles sit above neighbours (z-index in CSS).
     var hhCap = wide
       ? (window.innerWidth >= 1600 ? 64 : window.innerWidth >= 1200 ? 56 : 50)
-      : landscapePhone ? 36 : 44;
+      : 44; // designer fix 5: short side never under 44
     var avail = (el('my-hand').clientWidth > 40 ? el('my-hand').clientWidth : Math.min(window.innerWidth, wide ? 1560 : 640) - 36) - 4;
     var n = Math.max(myHand.length, 1);
     // No fan overlap: shrink tiles so the whole hand fits one row
     // with gaps (9-11 tile hands overlapped each other before).
     var gap = n > 12 ? 3 : 6;
-    var hh = Math.max(14, Math.min(hhCap,
-      Math.floor((avail - (n - 1) * gap) / (landscapePhone ? 2 * n : n))));
+    // Floor at the 44 cap; step shrinks into overlap past what fits
+    // (legal/selected tiles sit above neighbours via z-index).
+    var hh = hhCap;
     var tileW = landscapePhone ? hh * 2 : hh;
-    var step = tileW + gap;
+    var step = n > 1 ? Math.min(tileW + gap, (avail - tileW) / (n - 1)) : tileW;
+    step = Math.max(18, step);
     el('my-hand').style.setProperty('--hh', hh + 'px');
     el('my-hand').style.setProperty('--fan-margin', Math.round(step - tileW) + 'px');
     // No hand-length condition: an empty-hand opening leader still
@@ -703,7 +798,7 @@
     if (me && mode !== 'guest' && gs && G && G.handFor) { /* hand already synced */ }
     // Board last: boardHtml measures the board's flex remainder, which
     // is only final once hand size and chrome above/below are set.
-    el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal)
+    el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal, preview)
       : '<span id="board-empty">' + (v.lobby ? (mode === 'guest' ? 'Waiting for host' + (v.players[0] && v.players[0].name && v.players[0].name !== 'You' ? ' ' + esc(v.players[0].name) : '') + ' to start…' : 'Text your friend the link, then Start game.') : 'First tile goes here.') + '</span>';
   }
 
@@ -788,13 +883,26 @@
     return m;
   }
   var resyncOnReconnect = null; // set by host/guest; run after a drop
-  function connectNet(onReady) {
+  function guestSeated() {
+    return guestNotice === 'full' || guestNotice === 'spectating' ||
+      !!(myId && pub && Array.isArray(pub.players) &&
+        pub.players.some(function (p) { return p.id === myId; }));
+  }
+  function connectNet(onReady, subscribeFirst) {
     resyncOnReconnect = null;
+    netConnected = false;
     net = N.createNet({
       url: brokerUrl(),
-      onStatus: function (s) { el('net-status').textContent = 'Room: ' + s; },
+      onStatus: function (s) {
+        netConnected = s === 'connected';
+        el('net-status').textContent = 'Room: ' + s;
+      },
       onReconnect: function () { if (resyncOnReconnect) resyncOnReconnect(); }
     });
+    // Subscribe BEFORE connect (RN parity): connect() then resolves
+    // only after SUBACKs, so a host hand/lobby publish cannot beat
+    // our SUBSCRIBE and vanish at QoS 0.
+    if (subscribeFirst) subscribeFirst();
     var r;
     try { r = net.connect(); } catch (e) { r = null; }
     if (r && typeof r.then === 'function') r.then(onReady, onReady);
@@ -804,35 +912,41 @@
     if (!net || !topics || !gs) return;
     var p;
     try { p = G.publicState(gs); } catch (e) { p = null; }
-    if (p) net.publish(topics.public, p);
+    if (p) { p = stamp(p); net.publish(topics.public, p, { coalesce: true });
+      jlog('host broadcast', 'room=' + roomCode, 'host=' + String(hostSessionId).slice(0, 6),
+        'seq=' + p.seq, 'phase=' + p.phase, 'players=' + p.players.map(function (x) { return x.id; }).join(','),
+        'turn=' + p.turn, 'board=' + (p.board || []).length); }
     Object.keys(tokenToPlayer).forEach(function (token) {
       var pid = tokenToPlayer[token];
       var hand = [];
       try { hand = G.handFor(gs, pid) || []; } catch (e) {}
-      net.publish(topics.hand(token), { token: token, playerId: pid, hand: hand });
+      net.publish(topics.hand(token), stamp({ token: token, playerId: pid, hand: hand }), { coalesce: true });
     });
   }
   function broadcastLobby() {
     if (!net || !topics) return;
-    net.publish(topics.public, {
+    var msg = stamp({
       lobby: true, phase: 'lobby', board: [], turn: null, boneyardCount: 0,
       players: lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, handCount: 0 }; }),
       scores: lobbyPlayers.map(function () { return 0; }),
       matchTarget: MATCH_TARGET, balance: { stake: stakePerRound, entries: [] }
     });
+    net.publish(topics.public, msg, { coalesce: true });
+    jlog('host lobby', 'room=' + roomCode, 'host=' + String(hostSessionId).slice(0, 6),
+      'seq=' + msg.seq, 'players=' + msg.players.map(function (x) { return x.id; }).join(','));
   }
   function leaveGame() {
     // Tell the room before closing (publish is synchronous when
     // connected): host leaving closes the room for guests instead of
     // stranding them; guest leaving frees the seat / hands it to a bot.
     if (net && topics && mode === 'host') {
-      net.publish(topics.public, {
+      net.publish(topics.public, stamp({
         lobby: false, phase: 'closed', hostLeft: true, board: [],
         branch: [], branchDown: [], centerValue: null, centerIndex: null,
         players: lobbyPlayers, counts: {}, scores: {}, turn: null,
         boneyardCount: 0, matchTarget: MATCH_TARGET,
         balance: { stake: stakePerRound, entries: [] }
-      });
+      }));
       // Clear any retained state/hands left by older builds.
       net.publish(topics.public, null, { retain: true });
       Object.keys(tokenToPlayer).forEach(function (t) {
@@ -843,6 +957,12 @@
         id: myToken + '-leave-' + Date.now() });
     }
     joinRetries.forEach(clearTimeout); joinRetries = [];
+    if (joinAnnounceTimer) { clearInterval(joinAnnounceTimer); joinAnnounceTimer = null; }
+    if (hostHeartbeatTimer) { clearInterval(hostHeartbeatTimer); hostHeartbeatTimer = null; }
+    if (visHandler) { document.removeEventListener('visibilitychange', visHandler); visHandler = null; }
+    if (syncGate) syncGate.reset();
+    hostSessionId = null; hostSeq = 0;
+    netConnected = false;
     document.body.classList.remove('joining');
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
     if (net) { try { net.close(); } catch (e) {} net = null; }
@@ -858,7 +978,13 @@
     c.hidden = false;
     c.textContent = code.length === 6 ? code.slice(0, 3) + '-' + code.slice(3) : code;
     // Viral party flow: QR opens the WEB game — no Expo, no install.
-    var link = window.location.origin + window.location.pathname + '?join=' + code;
+    // Canonical public URL always (QR fix 2026-12-19e): encoding
+    // location.origin made the QR point at localhost/LAN/preview when
+    // the host screen was not cullenbond.com — a phone scan then went
+    // to the phone itself / nowhere. Room sync is broker-based and
+    // origin-independent, so guests land on the public game and join
+    // this room. Share/copy use the same link.
+    var link = 'https://cullenbond.com/dominoes/?join=' + code;
     var qr = el('room-qr'), share = el('share-room');
     if (window.QR) { qr.src = window.QR.qrBmpDataUri(link); qr.hidden = false; el('room-qr-note').hidden = false; }
     share.hidden = false;
@@ -907,17 +1033,19 @@
     var players = [{ id: 'you', name: myName(), bot: false }];
     for (var i = 1; i <= botCount; i++) players.push({ id: 'bot' + i, name: 'Bot ' + i, bot: true });
     myId = 'you';
-    gs = G.dealGame(players, Math.random, { setSize: setSize, stakePerRound: stakePerRound, matchTarget: MATCH_TARGET });
+    gs = G.dealGame(players, null, { setSize: setSize, stakePerRound: stakePerRound, matchTarget: MATCH_TARGET });
     el('join-error').textContent = '';
     afterHostChange();
     window.scrollTo(0, 0);
   }
-  function createParty() {
+  function createParty(codeOverride) {
     var typedName = myName(); if (typedName !== 'Guest' && typedName !== 'You') setName(typedName);
     if (!G || !N) return;
     leaveGame();
     mode = 'host';
-    roomCode = L.genRoomCode();
+    roomCode = codeOverride || L.genRoomCode(); // public queue leader passes its announced code
+    hostSessionId = N.randomToken().slice(0, 12); hostSeq = 0;
+    jlog('host create', 'room=' + roomCode, 'host=' + hostSessionId.slice(0, 6));
     topics = N.topicsFor(roomCode);
     myId = 'host';
     lobbyPlayers = [{ id: 'host', name: myName(), bot: false }];
@@ -929,19 +1057,35 @@
       matchTarget: MATCH_TARGET, balance: { stake: stakePerRound, entries: [] } };
     renderGame();
     connectNet(function () {
+      broadcastLobby();
+      // Lobby heartbeat (19f): a guest who opened the link before we
+      // tapped PARTY, or while this tab was backgrounded/reconnecting,
+      // still sees the room appear and re-announces (guest side).
+      if (hostHeartbeatTimer) clearInterval(hostHeartbeatTimer);
+      // 19i: heartbeat in EVERY phase, not just lobby. A guest who
+      // missed the Start/play broadcast (backgrounded tab, QoS-0 drop)
+      // used to sit in the lobby/old board forever — "not same match".
+      hostHeartbeatTimer = setInterval(function () {
+        if (mode !== 'host' || !gs || !net || (net.isConnected && !net.isConnected())) return;
+        if (gs.lobby) broadcastLobby(); else broadcast();
+      }, 4000);
+    }, function () {
       net.subscribe(topics.join, function (msg) {
         var m = parseMsg(msg);
         if (!m || !m.token) return;
+        jlog('host join-announce', 'room=' + roomCode, 'name=' + (m.name || ''),
+          'known=' + !!tokenToPlayer[m.token], 'resync=' + !!m.resync,
+          'phase=' + (gs ? gs.phase : '?'));
         var pid = tokenToPlayer[m.token];
         if (pid) {
           // Guest join retry: broker retain is unreliable, re-send.
           if (gs && gs.lobby) {
             broadcastLobby();
-            net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] });
+            net.publish(topics.hand(m.token), stamp({ token: m.token, playerId: pid, hand: [] }), { coalesce: true });
           } else {
             broadcast();
             if (spectators.some(function (x) { return x.id === pid; })) {
-              net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [], notice: 'spectating' });
+              net.publish(topics.hand(m.token), stamp({ token: m.token, playerId: pid, hand: [], notice: 'spectating' }), { coalesce: true });
             }
           }
           return;
@@ -949,12 +1093,12 @@
         if (gs && gs.lobby && lobbyPlayers.length >= 4) {
           // Room full: tell them plainly, never deal a 5-player game.
           broadcastLobby();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [], notice: 'full' });
+          net.publish(topics.hand(m.token), stamp({ token: m.token, playerId: null, hand: [], notice: 'full' }), { coalesce: true });
           return;
         }
         if (gs && !gs.lobby && gs.players.length + spectators.length >= 4) {
           broadcast();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: null, hand: [], notice: 'full' });
+          net.publish(topics.hand(m.token), stamp({ token: m.token, playerId: null, hand: [], notice: 'full' }), { coalesce: true });
           return;
         }
         pid = 'guest' + (nextGuestSeq++); // never reuse a departed guest's id
@@ -964,13 +1108,13 @@
           gs.players = lobbyPlayers;
           gs.scores = lobbyPlayers.map(function () { return 0; });
           renderGame(); broadcastLobby();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [] });
+          net.publish(topics.hand(m.token), stamp({ token: m.token, playerId: pid, hand: [] }), { coalesce: true });
         } else {
           // Mid-game joiner watches this round, dealt in next round.
           spectators.push({ id: pid, name: uniqueName(m.name,
             gs.players.concat(spectators).map(function (x) { return x.name; })), bot: false });
           broadcast();
-          net.publish(topics.hand(m.token), { token: m.token, playerId: pid, hand: [], notice: 'spectating' });
+          net.publish(topics.hand(m.token), stamp({ token: m.token, playerId: pid, hand: [], notice: 'spectating' }), { coalesce: true });
         }
       });
       net.subscribe(topics.action, function (msg) {
@@ -990,7 +1134,7 @@
           } else {
             gs = Object.assign({}, gs, { players: gs.players.map(function (p) {
               return p.id === pid
-                ? Object.assign({}, p, { bot: true, name: p.name + ' (bot)' }) : p;
+                ? Object.assign({}, p, { bot: false, left: true, name: p.name + ' (left)' }) : p;
             }) });
             afterHostChange();
           }
@@ -1012,17 +1156,18 @@
         if (mode !== 'host') return;
         if (gs && gs.lobby) broadcastLobby(); else broadcast();
       };
-      broadcastLobby();
     });
     window.scrollTo(0, 0);
   }
   function joinParty() {
     var typedName = myName(); if (typedName !== 'Guest' && typedName !== 'You') setName(typedName);
     if (!N) return;
-    var code = L.normalizeRoomCode(el('join-code').value);
+    var code = L.parseJoinInput(el('join-code').value); // typed, XXX-XXX, or pasted link
     if (!code) { el('join-error').textContent = 'Codes are 6 letters (older 4-letter codes still work).'; return; }
     leaveGame();
     mode = 'guest'; roomCode = code; guestNotice = null;
+    if (syncGate) syncGate.reset();
+    jlog('guest join start', 'room=' + code);
     topics = N.topicsFor(code);
     // Persist token per room: reload/rejoin is same player, not a duplicate.
     try { myToken = window.localStorage.getItem('dominoes-token-' + code) || ''; } catch (e) { myToken = ''; }
@@ -1030,38 +1175,102 @@
     showRoomCode(code);
     el('join-error').textContent = '';
     renderGame();
+    // 19f: never declare the room dead — we keep announcing until
+    // seated, so say exactly that (and whether the broker is even
+    // reachable) instead of the old terminal "No room found".
     joinRetries.push(setTimeout(function () {
-      if (mode === 'guest' && !pub) {
-        el('turn-line').textContent = 'No room ' + code + ' found';
-        el('board').innerHTML = '<span id="board-empty">Check the code. Tap Leave game, then join again.</span>';
-        el('join-error').textContent = 'No room ' + code + ' found.';
+      if (mode === 'guest' && !guestSeated()) {
+        var why = netConnected
+          ? 'Still looking for room ' + code + ' — keep this open. Check the code, and that the host has PARTY open. Retrying automatically.'
+          : 'Cannot reach the room server yet — check your connection. Still trying automatically.';
+        if (!pub) {
+          el('turn-line').textContent = 'Still looking for room ' + code + '…';
+          el('board').innerHTML = '<span id="board-empty">Waiting for the host…<br>Keep this open — joining retries by itself.</span>';
+        }
+        el('join-error').textContent = why;
       }
     }, 12000));
+    // announce(): unseated guests announce until seated (19f). 19i:
+    // seated guests also resync — on reconnect, on tab-visible, and
+    // every ~10s — because the old seated-suppression meant a web
+    // guest who dropped/backgrounded never asked again and stayed on
+    // a stale lobby/board while the host played a different match.
+    var announce = function (force) {
+      if (!net || mode !== 'guest' || (net.isConnected && !net.isConnected())) return;
+      var seated = guestSeated();
+      if (seated && !force) return;
+      lastAnnounceAt = Date.now();
+      if (seated) lastResyncAt = Date.now();
+      jlog('guest announce', 'room=' + code, 'seated=' + seated, 'resync=' + !!force,
+        'pinnedHost=' + (syncGate && syncGate.pinned() ? syncGate.pinned().slice(0, 6) : 'none'));
+      net.publish(topics.join, { token: myToken, name: myName(), resync: seated || undefined });
+    };
+    if (visHandler) document.removeEventListener('visibilitychange', visHandler);
+    visHandler = function () {
+      if (document.visibilityState === 'visible' && mode === 'guest') announce(true);
+    };
+    document.addEventListener('visibilitychange', visHandler);
     connectNet(function () {
+      announce();
+      [1500, 4000, 9000].forEach(function (ms) { joinRetries.push(setTimeout(announce, ms)); });
+      // Keep announcing until seated (19f root fix): the old schedule
+      // stopped at 9s, so a host who arrived/backgrounded/reconnected
+      // after that never heard the join — guest stranded forever even
+      // while staring at the host's lobby. Interval stays for the
+      // whole guest session; it only publishes while unseated, so a
+      // host restart/removal also re-seats us.
+      if (joinAnnounceTimer) clearInterval(joinAnnounceTimer);
+      joinAnnounceTimer = setInterval(function () {
+        if (!guestSeated()) announce();
+        else if (Date.now() - lastResyncAt > 10000) announce(true);
+      }, 3000);
+    }, function () {
       net.subscribe(topics.public, function (msg) {
         var m = parseMsg(msg);
         if (!m || !m.players) return;
+        if (syncGate && !syncGate.acceptPublic(m)) {
+          jlog('guest DROP public (other host or stale seq)', 'room=' + code,
+            'host=' + (m.hostId ? String(m.hostId).slice(0, 6) : 'legacy'),
+            'seq=' + m.seq, 'phase=' + m.phase,
+            'pinnedHost=' + (syncGate.pinned() ? syncGate.pinned().slice(0, 6) : 'none'));
+          return;
+        }
         pub = m;
+        jlog('guest public', 'room=' + code,
+          'host=' + (m.hostId ? String(m.hostId).slice(0, 6) : 'legacy'),
+          'seq=' + m.seq, 'phase=' + m.phase,
+          'players=' + m.players.map(function (x) { return x.id; }).join(','),
+          'turn=' + m.turn, 'board=' + (m.board || []).length, 'seated=' + guestSeated());
+        if (guestSeated()) el('join-error').textContent = '';
+        else if (Date.now() - lastAnnounceAt > 1000) announce();
         // Learn my player id from the hand message; until then match by name.
         renderGame();
       });
       net.subscribe(topics.hand(myToken), function (msg) {
         var m = parseMsg(msg);
         if (!m) return;
+        if (syncGate && !syncGate.acceptHand(m)) {
+          jlog('guest DROP hand (other host or stale seq)', 'room=' + code,
+            'host=' + (m.hostId ? String(m.hostId).slice(0, 6) : 'legacy'), 'seq=' + m.seq);
+          return;
+        }
+        jlog('guest hand', 'room=' + code,
+          'host=' + (m.hostId ? String(m.hostId).slice(0, 6) : 'legacy'),
+          'seq=' + m.seq, 'playerId=' + m.playerId,
+          'handCount=' + (Array.isArray(m.hand) ? m.hand.length : '?'),
+          'pinnedHost=' + (syncGate && syncGate.pinned() ? syncGate.pinned().slice(0, 6) : 'none'));
         if (m.playerId) myId = m.playerId;
         if (m.notice) guestNotice = m.notice;
         if (Array.isArray(m.hand)) myHand = m.hand;
         if (myHand.length) guestNotice = null;
+        if (guestSeated()) el('join-error').textContent = '';
         selected = null;
         renderGame();
       });
-      var announce = function () {
-        if (net && mode === 'guest') net.publish(topics.join, { token: myToken, name: myName() });
-      };
-      // Resync after a drop: re-send join; host re-publishes state+hand.
-      resyncOnReconnect = announce;
-      announce();
-      [1500, 4000, 9000].forEach(function (ms) { joinRetries.push(setTimeout(announce, ms)); });
+      // Resync after a drop: ALWAYS re-send join (19i), seated or not;
+      // host re-publishes current state+hand. The old seated-skip was
+      // the stale-match bug.
+      resyncOnReconnect = function () { announce(true); };
     });
     window.scrollTo(0, 0);
   }
@@ -1145,6 +1354,11 @@
     });
   });
   el('solo-start').addEventListener('click', function () { startSolo(); });
+  var playBtn = el('play-online');
+  if (playBtn) playBtn.addEventListener('click', function () {
+    var q = document.getElementById('cx-queue') || document.querySelector('#public-queue button');
+    if (q) { q.click(); q.scrollIntoView(); } else startSolo();
+  });
   el('join-toggle').addEventListener('click', function () {
     var p = el('join-panel'); p.hidden = !p.hidden;
     document.body.classList.toggle('joining', !p.hidden);
@@ -1179,7 +1393,7 @@
   });
   var splashJoin = el('splash-join');
   if (splashJoin) splashJoin.addEventListener('click', function () {
-    var code = L.normalizeRoomCode(el('splash-join-code').value);
+    var code = L.parseJoinInput(el('splash-join-code').value);
     if (code) {
       setName(myName() === 'Guest' || myName() === 'You' ? '' : myName());
       window.location.href = window.location.pathname + '?join=' + code;
@@ -1191,18 +1405,11 @@
     if (n) n.addEventListener('input', function () { setName(n.value); });
   });
   if (savedName()) setName(savedName());
-  el('add-bot').addEventListener('click', function () {
-    if (mode !== 'host' || !gs || !gs.lobby || lobbyPlayers.length >= 4) return;
-    var n = lobbyPlayers.filter(function (p) { return p.bot; }).length + 1;
-    lobbyPlayers.push({ id: 'bot' + n, name: 'Bot ' + n, bot: true });
-    gs.players = lobbyPlayers;
-    gs.scores = lobbyPlayers.map(function () { return 0; });
-    renderGame(); broadcastLobby();
-  });
+  // add-bot removed from multiplayer lobby (2026-12-19)
   el('start-party').addEventListener('click', function () {
     if (mode !== 'host' || !gs || !gs.lobby || lobbyPlayers.length < 2 || !G) return;
     el('start-party').disabled = true; // double-tap never re-deals
-    gs = G.dealGame(lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot }; }), Math.random, { setSize: setSize, stakePerRound: stakePerRound, matchTarget: MATCH_TARGET });
+    gs = G.dealGame(lobbyPlayers.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot }; }), null, { setSize: setSize, stakePerRound: stakePerRound, matchTarget: MATCH_TARGET });
     afterHostChange();
   });
   el('my-hand').addEventListener('click', function (e) {
@@ -1239,7 +1446,7 @@
       gs = Object.assign({}, gs, { players: gs.players.concat(add) });
       lobbyPlayers = gs.players.slice();
     }
-    if (apply(function () { return G.startRound(gs, Math.random); })) afterHostChange();
+    if (apply(function () { return G.startRound(gs, null); })) afterHostChange();
   });
   el('leave-game').addEventListener('click', function () { leaveGame(); });
   el('sound-btn').addEventListener('click', function () {
@@ -1272,19 +1479,36 @@
       v ? v.phase : null);
     renderGameOrig();
     fxAfterRender(view()); };
-  if (window.startPresence) window.startPresence(el('presence'), 'dominoes',
+  if (window.PublicQueue && window.__DOMINOES_TRANSPORT__ !== 'colyseus') window.PublicQueue.mountPublicQueue({
+    mount: el('public-queue'), game: 'dominoes', maxPlayers: 4,
+    scope: new URLSearchParams(location.search).get('queue') || 'public',
+    codeRe: /^[ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/, netLib: window.DominoNet,
+    blockedKey: 'dominoes-blocked-v1', supportUrl: 'support.html',
+    getName: function () { return el('play-name').value || 'Player'; },
+    genCode: function () { return L.genRoomCode(); },
+    log: function () { console.log.apply(console, arguments); },
+    onHost: function (code) { createParty(code); },
+    onJoin: function (code) { el('join-code').value = code; joinParty(); } });
+  if (window.startPresence && window.__DOMINOES_TRANSPORT__ !== 'colyseus') window.startPresence(el('presence'), 'dominoes',
     function () { return { name: el('play-name').value || 'Player', room: roomCode || null,
       status: roomCode ? 'in a room' : 'in lobby' }; },
     function (code) { el('join-code').value = code; joinParty(); }, window.DominoNet);
-  var joinParam = /[?&]join=([A-Za-z]{4,6})/.exec(window.location.search);
-  if (joinParam && !isDemo && savedName()) {
-    el('join-code').value = joinParam[1].toUpperCase(); joinParty();
+  // Accept the displayed XXX-XXX form too; boundary guard stops a
+  // 7-letter value truncating into a different room.
+  var serverJoin = window.DominoesColyseus && window.DominoesColyseus.parseJoinCode(window.location.search);
+  var joinParam = serverJoin ? null : /[?&]join=([A-Za-z-]{4,7})(?![A-Za-z0-9-])/i.exec(window.location.search);
+  var joinCodeNorm = joinParam ? L.normalizeRoomCode(joinParam[1]) : null;
+  if (joinCodeNorm && !isDemo && savedName()) {
+    el('join-code').value = joinCodeNorm; joinParty();
   } else if (joinParam && !isDemo) {
-    // Invite link but no name yet: ask first (one field + Join), so
-    // friends show up as themselves, not another "Guest".
-    el('join-code').value = joinParam[1].toUpperCase();
+    // Invite link but no name yet (or a malformed code): ask first
+    // (one field + Join), so friends show up as themselves, not
+    // another "Guest".
+    el('join-code').value = joinCodeNorm || '';
     el('join-panel').hidden = false;
-    el('join-error').textContent = 'Room ' + joinParam[1].toUpperCase() + ' — add your name, then Join.';
+    el('join-error').textContent = joinCodeNorm
+      ? 'Room ' + joinCodeNorm + ' — add your name, then Join.'
+      : 'Codes are 6 letters (older 4-letter codes still work).';
     if (el('join-name')) el('join-name').focus();
     renderGame();
   }

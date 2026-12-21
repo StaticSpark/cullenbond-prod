@@ -52,20 +52,12 @@
   ];
 
   const COPY = {
-    freeCore:
-      'The full game is free — Party, Practice vs bots, Double-6/9/12, ' +
-      'All Fives + spinner. Supporter only changes how the tiles and ' +
-      'table look.',
-    classicFree: 'Classic Ivory tiles + Classic Felt table are free, forever.',
-    previewFree: 'Preview every supporter look free — it plays on the real board.',
-    comingSoon: 'Supporter $4.99 once — coming soon',
-    notOnSale:
-      'Not on sale yet, so no charge today. When it launches it is one ' +
-      'payment, yours forever — not a subscription, not credits, ' +
-      'nothing to cash out.',
-    previewReverts:
-      'Previewing a supporter look: free to try this session, back to ' +
-      'Classic next launch until Supporter is on sale.',
+    freeCore: 'Game is free. Supporter only changes the look.',
+    classicFree: 'Classic is free, forever.',
+    previewFree: 'Supporter looks preview free.',
+    comingSoon: 'Supporter — $4.99 once, coming soon',
+    notOnSale: 'Not on sale yet — no charge today. One payment, yours forever.',
+    previewReverts: 'Preview only — back to Classic next launch.',
   };
 
   const byId = (list, id) => list.find((x) => x.id === id) || list[0];

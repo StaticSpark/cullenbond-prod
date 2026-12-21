@@ -33,9 +33,18 @@
     if (!Number.isFinite(n)) return fallback;
     return Math.max(lo, Math.min(hi, n));
   }
+  var BLOCKED_NAME = ['fuck','shit','bitch','nigger','nigga','faggot','cunt','whore','slut','rape','porn','sex','nude','kill','kys'];
   function cleanName(name, fallback) {
-    var s = typeof name === 'string' ? name.trim().slice(0, 24) : '';
-    return s || fallback;
+    // Same filter as RN safety.cleanDisplayName: names are the only
+    // UGC, so contact info / links / profanity never reach a roster.
+    var s = typeof name === 'string' ? name
+      .replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+/gi, ' ')
+      .replace(/\+?\d[\d\s().-]{6,}\d/g, ' ')
+      .replace(/[^\p{L}\p{N} _.'-]/gu, ' ')
+      .replace(/\s+/g, ' ').trim().slice(0, 16).trim() : '';
+    var squashed = s.toLowerCase().replace(/[^a-z]/g, '');
+    if (!s || BLOCKED_NAME.some(function (w) { return squashed.indexOf(w) >= 0; })) return fallback;
+    return s;
   }
   function cleanDart(d) {
     if (!d || typeof d !== 'object') return null;
@@ -72,6 +81,7 @@
           remaining: s.remaining[p.id], legsWon: s.legsWon[p.id],
           marks: s.marks ? s.marks[p.id] : undefined,
           points: s.points ? s.points[p.id] : 0,
+          turns: s.turns ? (s.turns[p.id] || 0) : 0,
         };
       }),
       current: s.currentIdx,
@@ -90,8 +100,6 @@
       legWinnerId: s.legWinnerId,
       matchWinnerId: s.matchWinnerId,
       banner: null,
-      pot: s.pot ? { stake: s.pot.stake, scope: 'match', inIds: s.pot.inIds.slice() } : null,
-      ledger: s.ledger || [],
     };
   }
 
@@ -109,6 +117,7 @@
         _legsWon: Math.round(clampNum(p.legsWon, 0, 5, 0)),
         _marks: cleanMarks(p.marks),
         _points: Math.round(clampNum(p.points, 0, 9999, 0)),
+        _turns: Math.round(clampNum(p.turns, 0, 99, 0)),
       };
     }).filter(Boolean);
     if (players.length < 2) return null;
@@ -116,24 +125,28 @@
     var legsWon = {};
     var marks = {};
     var points = {};
+    var turns = {};
     players.forEach(function (p) {
       remaining[p.id] = p._remaining;
       legsWon[p.id] = p._legsWon;
       marks[p.id] = p._marks;
       points[p.id] = p._points;
+      turns[p.id] = p._turns;
       delete p._remaining;
       delete p._legsWon;
       delete p._marks;
       delete p._points;
+      delete p._turns;
     });
     var phase = PHASES.indexOf(wire.phase) !== -1 ? wire.phase : 'playing';
     var currentIdx = Math.round(clampNum(wire.current, 0, players.length - 1, 0));
     return {
       roomCode: roomCode || null,
       players: players,
-      startScore: wire.mode === 'cricket' ? 'cricket' : wire.mode === 301 ? 301 : 501,
+      startScore: wire.mode === 'cricket' ? 'cricket' : wire.mode === 'countup' ? 'countup' : wire.mode === 301 ? 301 : 501,
       marks: marks,
       points: points,
+      turns: turns,
       legsToWin: [1, 2, 3, 5].indexOf(wire.legsToWin) !== -1 ? wire.legsToWin : 2,
       phase: phase,
       legNumber: Math.round(clampNum(wire.legNumber, 1, 99, 1)),
@@ -152,12 +165,6 @@
       } : null,
       legWinnerId: wire.legWinnerId || null,
       matchWinnerId: wire.matchWinnerId || null,
-      pot: wire.pot && (wire.pot.stake === 1 || wire.pot.stake === 5) &&
-        Array.isArray(wire.pot.inIds)
-        ? { stake: wire.pot.stake, inIds: wire.pot.inIds.slice(0, MAX_PLAYERS).map(String) }
-        : null,
-      ledger: Array.isArray(wire.ledger) ? wire.ledger.slice(0, 200) : [],
-      topUps: {},
     };
   }
 
@@ -166,7 +173,7 @@
       players: roster.map(function (p) {
         return { id: p.id, name: p.name, type: p.type };
       }),
-      mode: mode === 'cricket' ? 'cricket' : mode === 301 ? 301 : 501,
+      mode: mode === 'cricket' ? 'cricket' : mode === 'countup' ? 'countup' : mode === 301 ? 301 : 501,
       legsToWin: [1, 2, 3].indexOf(legsToWin) !== -1 ? legsToWin : 2,
       started: !!started,
     };
@@ -176,7 +183,8 @@
   // reply to publish on the guest's hand topic. Re-joins with the same
   // token are idempotent (guests re-send join until assigned).
   function hostJoin(roster, msg, started) {
-    if (!msg || typeof msg.token !== 'string' || !msg.token) {
+    // Bounded token (real ones are 24 hex): it becomes a topic suffix.
+    if (!msg || typeof msg.token !== 'string' || !/^[A-Za-z0-9-]{4,64}$/.test(msg.token)) {
       return { roster: roster, reply: null, changed: false };
     }
     var existing = null;
@@ -187,9 +195,18 @@
     if (started || roster.length >= MAX_PLAYERS) {
       return { roster: roster, reply: { kind: 'full' }, changed: false };
     }
+    // Both-You fix: default guest name + host-side dedupe, so the
+    // scoreboard never shows two identical names (which also made
+    // name-keyed match-wins appear on both players).
+    var baseName = cleanName(msg.name, 'Guest');
+    if (baseName.toLowerCase() === 'you') baseName = 'Guest';
+    var taken = {};
+    roster.forEach(function (p) { taken[String(p.name).toLowerCase()] = true; });
+    var uniqName = baseName; var suffix = 2;
+    while (taken[uniqName.toLowerCase()]) { uniqName = baseName + ' ' + suffix; suffix += 1; }
     var entry = {
       id: 'p' + (roster.length + 1),
-      name: cleanName(msg.name, 'Guest'),
+      name: uniqName,
       type: 'human',
       token: msg.token,
     };
@@ -209,7 +226,10 @@
   // Host validation of a guest action against the authoritative state.
   // Only the player whose turn it is, with the token they joined with,
   // may throw; coordinates are clamped to just outside the board.
-  function validateThrow(roster, state, msg) {
+  // seenSeq: {token: lastAcceptedSeq} map owned by the host. Seq is
+  // required (both current clients send it): a seq-less packet
+  // replayed on the public broker would count again as the next dart.
+  function validateThrow(roster, state, msg, seenSeq) {
     if (!msg || msg.type !== 'throw' || typeof msg.token !== 'string') return null;
     if (!state || state.phase !== 'playing') return null;
     if (!Array.isArray(state.turnDarts) || state.turnDarts.length >= 3) return null; // no 4th dart
@@ -219,15 +239,31 @@
     var current = state.players[state.currentIdx];
     if (!current || current.id !== entry.id) return null;
     if (!Number.isFinite(msg.x) || !Number.isFinite(msg.y)) return null;
+    var seq = Number.isInteger(msg.seq) && msg.seq >= 1 ? msg.seq : null;
+    if (seq === null) return null;
+    if (seenSeq && seenSeq[msg.token] >= seq) return null;
     var x = msg.x;
     var y = msg.y;
     var r = Math.hypot(x, y);
     if (r > 1.3) { x = x / r * 1.3; y = y / r * 1.3; }
-    return { playerId: entry.id, x: x, y: y };
+    if (seenSeq) seenSeq[msg.token] = seq;
+    return { playerId: entry.id, x: x, y: y, seq: seq };
+  }
+
+  // Guest asks host for rematch / next leg. Host validates token +
+  // phase; only the host can actually start it (host-authoritative).
+  function validateRematchRequest(roster, state, msg) {
+    if (!msg || msg.type !== 'rematch-request' || typeof msg.token !== 'string') return null;
+    if (!state || (state.phase !== 'matchOver' && state.phase !== 'legOver')) return null;
+    var entry = null;
+    roster.forEach(function (p) { if (p.token && p.token === msg.token) entry = p; });
+    if (!entry) return null;
+    return { playerId: entry.id, name: entry.name, phase: state.phase };
   }
 
   return {
     MAX_PLAYERS: MAX_PLAYERS,
+    validateRematchRequest: validateRematchRequest,
     toWireState: toWireState,
     fromWireState: fromWireState,
     lobbyFromRoster: lobbyFromRoster,

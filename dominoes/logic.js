@@ -68,8 +68,24 @@
     if (typeof input !== 'string') return null;
     // Accept new 6-letter codes (typed XXX-XXX or XXXXXX) and legacy
     // 4-letter codes so rooms/links from older builds still join.
-    const code = input.trim().toUpperCase().replace(/[-\s]/g, '');
-    return /^[A-Z]{6}$/.test(code) || /^[A-Z]{4}$/.test(code) ? code : null;
+    // Join-debug 2026-12-19f: texted codes arrive with trailing
+    // punctuation ("KQX-MTP.") and Q gets typed as O/0 (codes never
+    // contain O, so O/0 can only mean Q). Strip/map those; I/L still
+    // reject (no unambiguous letter they could mean).
+    const code = input.trim().toUpperCase()
+      .replace(/[.,!;:]+$/, '').replace(/[-\s]/g, '').replace(/[O0]/g, 'Q');
+    // Generated codes never contain I/L/O: reject fast instead of
+    // chasing a room that cannot exist (parity with Darts).
+    return (/^[A-Z]{6}$/.test(code) || /^[A-Z]{4}$/.test(code)) && !/[ILO]/.test(code) ? code : null;
+  }
+
+  // Parity with app src/logic.js: extract code from a pasted join link
+  // (?join=ABC-DEF, join/ABCDEF) or bare/XXX-XXX code; over-long rejects.
+  function parseJoinInput(input) {
+    if (typeof input !== 'string' || !input.trim()) return null;
+    const text = input.trim();
+    const m = text.match(/[?&]join=([A-Za-z0-]{4,7})(?![A-Za-z0-9-])/i) || text.match(/join\/([A-Za-z0-]{4,7})(?![A-Za-z0-9-])/i);
+    return normalizeRoomCode(m ? m[1] : text);
   }
 
   // Next unused id like "p3" / "r7" — safe after undo/reset, unlike length+1.
@@ -241,6 +257,7 @@
     createInitialState,
     genRoomCode,
     normalizeRoomCode,
+    parseJoinInput,
     addPlayer,
     playerTotals,
     leaderIds,

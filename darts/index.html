@@ -2,8 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- CSP: pin baked Railway game server (wss matchmake/ws + https /health
+     warm-up) and labelled MQTT fallback brokers; loopback for local dev
+     server (?server=ws://127.0.0.1:PORT). Inline <style> only. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss://colyseus-server-production-41edf067.up.railway.app https://colyseus-server-production-41edf067.up.railway.app wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081 ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b2418">
+<meta name="theme-color" content="#12100E">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,26 +20,26 @@
 <meta property="og:title" content="Darts — 301 · 501 · Cricket">
 <meta name="description" content="Play 501/301 darts: pull back like a slingshot and release. Solo vs bots, pass-and-play, or Cricket.">
 <style>
-  :root{--felt:#123524;--felt-dark:#0b2418;--card:#1a4630;--card-edge:#2a5f42;--ink:#f4f1e6;--muted:#b9c9bc;--gold:#f2c14e;--gold-ink:#3a2a05;--chip:#f4f1e6;--chip-ink:#1c1c1c;--danger:#e07a5f}
+  :root{--bg:#12100E;--surface:#1C1917;--surface-2:#26221F;--border:#3A342E;--text:#FAF6EF;--muted:#C9BFAE;--link:#F5C26B;--tomato:#C7431F;--basil:#3FA46A;--cheese:#F2B33D;--felt:var(--surface);--felt-dark:var(--bg);--card:var(--surface);--card-edge:var(--border);--ink:var(--text);--gold:var(--cheese);--gold-ink:#12100E;--chip:var(--surface-2);--chip-ink:var(--text);--danger:#E88A6B}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   [hidden]{display:none!important}
   html,body{margin:0;padding:0;overflow-x:hidden}
   html{font-size:100%}
   @supports (font:-apple-system-body){html{font:-apple-system-body}}
-  body{background:radial-gradient(120% 90% at 50% 0%,var(--felt) 0%,var(--felt-dark) 70%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+  body{background:radial-gradient(120% 90% at 50% 0%,var(--surface) 0%,var(--bg) 70%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
   main{max-width:720px;margin:0 auto;padding:16px 12px 48px}
   h1{margin:8px 0 2px;text-align:center;font-size:2.125rem;letter-spacing:6px;font-weight:800}
   h1 .pip{color:var(--gold)}
   #tagline{text-align:center;color:var(--muted);font-size:1rem;margin:0 0 14px}
-  section{background:var(--card);border:1px solid var(--card-edge);border-radius:18px;padding:16px;margin-bottom:16px}
+  section{background:var(--card);border:1px solid var(--card-edge);border-radius:12px;padding:16px;margin-bottom:16px}
   h2{margin:0 0 12px;font-size:0.9375rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
-  button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:56px;padding:12px 16px;cursor:pointer;background:var(--chip);color:var(--chip-ink);font-size:1.125rem;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  button{font:inherit;font-weight:700;border:1px solid var(--border);border-radius:8px;min-height:56px;padding:12px 16px;cursor:pointer;background:var(--chip);color:var(--chip-ink);font-size:1.125rem;touch-action:manipulation;user-select:none;-webkit-user-select:none}
   button:active{transform:scale(.98)} button:disabled{opacity:.4;cursor:default;transform:none}
   button.gold{background:var(--gold);color:var(--gold-ink)}
   button.ghost{background:transparent;color:var(--ink);border:2px solid var(--card-edge)}
-  button.small{min-height:44px;font-size:0.9375rem;padding:8px 12px;border-radius:12px}
+  button.small{min-height:44px;font-size:0.9375rem;padding:8px 12px;border-radius:8px}
   button.out{background:transparent;color:var(--muted);border:2px solid var(--card-edge)}
-  input[type="text"]{font:inherit;font-size:1.125rem;min-height:56px;width:100%;border-radius:14px;border:2px solid var(--card-edge);background:var(--felt-dark);color:var(--ink);padding:12px 14px}
+  input[type="text"]{font:inherit;font-size:1.125rem;min-height:56px;width:100%;border-radius:8px;border:2px solid var(--card-edge);background:var(--felt-dark);color:var(--ink);padding:12px 14px}
   input::placeholder{color:var(--muted)}
   .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}.row .grow{flex:2}
   .note{color:var(--muted);font-size:0.875rem;margin:12px 0 0;text-align:center}
@@ -44,52 +48,62 @@
   /* Board */
   #board-wrap{text-align:center;position:relative}
   /* Yellow throw area wraps the board AND pouch: pull back anywhere in it. */
-  #throw-zone{position:relative;border:3px solid var(--gold);border-radius:20px;background:rgba(242,193,78,.07);padding:4px 6px 6px;display:flex;flex-direction:column;gap:3px;touch-action:none}
+  #throw-zone{position:relative;border:3px solid var(--gold);border-radius:12px;background:rgba(242,179,61,.07);padding:4px 6px 6px;display:flex;flex-direction:column;gap:3px;touch-action:none}
   body.playing #throw-zone{flex:1 1 0;min-height:0}
   #throw-zone-label{text-align:center;color:var(--gold);font-weight:900;font-size:0.9375rem;letter-spacing:1px;pointer-events:none}
   #board{position:relative}
-  #dart-rack{position:absolute;left:4px;top:38px;width:68px;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;z-index:6;background:rgba(0,0,0,.78);border:2px solid var(--gold);border-radius:18px;padding:6px 4px 5px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  #dart-rack{position:absolute;left:4px;top:38px;width:68px;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;z-index:6;background:rgba(0,0,0,.78);border:2px solid var(--gold);border-radius:12px;padding:6px 4px 5px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
   #rack-count{color:var(--gold);font-size:.9375rem;font-weight:900;line-height:1.15;white-space:nowrap}
-  #flying-dart{position:absolute;left:0;top:0;z-index:7;pointer-events:none;opacity:0;color:var(--gold);font-size:clamp(44px,3.5rem,60px);line-height:1;text-shadow:2px 3px 0 rgba(0,0,0,.5);will-change:transform,left,top}
+  #flying-dart{position:absolute;left:0;top:0;width:84px;z-index:7;pointer-events:none;opacity:0;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.5));will-change:transform,left,top}
+  .dart-svg{display:block;width:100%;height:auto}
+  #topbar a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:6px 8px;border:2px solid var(--card-edge);border-radius:12px;color:var(--ink);font-weight:700;text-decoration:none;font-size:1rem}
   #flying-dart.on{opacity:1}
-  #dart-rack .rack-dart{display:block;font-size:4rem;line-height:.78;color:var(--gold);transform:rotate(45deg);text-shadow:2px 3px 0 rgba(0,0,0,.45);transition:opacity .25s,transform .25s}
-  #dart-rack .rack-dart.gone{opacity:.12;transform:rotate(45deg) scale(.8)}
-  @media (max-width:899px){#dart-rack{left:2px;top:34px;width:60px;padding:5px 2px 4px}#dart-rack .rack-dart{font-size:3.5rem}}
-  #meter{position:relative;height:22px;border-radius:11px;background:#0b2418;overflow:hidden;margin:10px 0 4px}
+  #dart-rack .rack-dart{display:block;width:52px;transform:rotate(-38deg);transition:opacity .25s,transform .25s}
+  #dart-rack .rack-dart.gone{opacity:.12;transform:rotate(-38deg) scale(.8)}
+  @media (max-width:899px){#dart-rack{left:2px;top:34px;width:60px;padding:5px 2px 4px}#dart-rack .rack-dart{width:46px}}
+  #meter{position:relative;height:22px;border-radius:11px;background:var(--bg);overflow:hidden;margin:10px 0 4px}
   #meter-sweet{position:absolute;top:0;bottom:0;background:rgba(74,222,128,.35)}
-  #meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:#f2c14e}
+  #meter-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:11px;background:var(--cheese)}
   #board{width:min(calc(100vw - 32px),32vh,420px);height:auto;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;display:block;margin:0 auto} /* P0 budget: min(width-16,62vh,560) */
   #game{padding:6px 8px}
   /* P0 game-first: while playing, one fixed screen — score top, board,
-     banner slot below board (never over the 20), meter, pouch. Store,
-     setup, room and credits live behind Home, below the fold. */
+     banner slot below board (never over the 20), meter, pouch.
+     Setup and room live behind Home, below the fold. */
   body.playing{overflow:hidden}
   body.playing.over{overflow:auto}
   body.playing.over main{height:auto;min-height:100vh;min-height:100dvh}
   body.playing.over #game{overflow:visible}
   body.playing main{max-width:640px;height:100vh;height:100dvh;padding:4px 8px;display:flex;flex-direction:column}
-  body.playing h1,body.playing #tagline,body.playing #matchmaking,body.playing #room,
-  body.playing #credits,body.playing details,body.playing footer{display:none!important}
+  body.playing h1,body.playing #tagline,body.playing #home-topbar,body.playing #matchmaking,body.playing #room,
+  body.playing details,body.playing footer{display:none!important}
   body.playing #game{flex:1;display:flex;flex-direction:column;gap:3px;margin:0;overflow:hidden}
+  /* Room chat stays reachable mid-match (was inside #room, hidden
+     while playing): compact strip under the game, list scrolls. */
+  body.playing #chat{flex:none;margin:0;padding:4px 6px}
+  body.playing #chat h2,body.playing #chat .note{display:none}
+  body.playing #chat-list{max-height:52px;overflow-y:auto;font-size:.8125rem}
+  #chat-list{max-height:180px;overflow-y:auto}
   body.playing #game>*{flex:none}
-  #topbar{display:flex;align-items:center;gap:6px;min-height:44px}
-  #topbar .mode{flex:1;font-weight:800;color:var(--muted);font-size:0.8125rem;white-space:nowrap;overflow:hidden}
-  #topbar button{min-height:44px;min-width:40px;padding:6px 8px;font-size:1rem;border-radius:12px}
+  #topbar{display:flex;align-items:center;gap:5px;min-height:44px;flex-wrap:nowrap}
+  @media (max-width:520px){#topbar .mode{display:none}}
+  #topbar .mode{flex:1;min-width:0;font-weight:800;color:var(--muted);font-size:0.8125rem;white-space:nowrap;overflow:hidden}
+  #topbar button{min-height:44px;min-width:36px;padding:6px 7px;font-size:.875rem;border-radius:12px;white-space:nowrap}
+  #topbar a.btnlink{font-size:.875rem;padding:6px 7px;white-space:nowrap}
   #banner-slot{min-height:38px;display:flex;align-items:center;justify-content:center}
   #banner-slot #banner{margin:0;width:100%}
-  #pull-hint{margin:0;width:100%;background:#1d7a3a;color:#eaffea;border-radius:12px;padding:6px 8px;font-size:0.875rem}
+  #pull-hint{margin:0;width:100%;background:var(--surface);color:var(--text);border:2px solid var(--basil);border-radius:8px;padding:6px 8px;font-size:0.875rem}
   body.playing #pouch{flex:1 1 0;min-height:180px} body.playing #assist-row{display:flex} body.playing #checkout-line{min-height:0}
-  #pouch{min-height:34vh;justify-content:flex-start;border:2px solid var(--gold);border-radius:18px;background:rgba(242,193,78,.08);
-    display:flex;flex-direction:column;align-items:center;padding-top:14px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden;position:relative}
+  #pouch{min-height:34vh;justify-content:flex-start;border:2px solid var(--gold);border-radius:12px;background:rgba(242,179,61,.08);
+    display:flex;flex-direction:column;align-items:center;padding-top:14px;padding-bottom:44px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden;position:relative}
   #pouch:active{cursor:grabbing}
   #pouch.idle{border-color:var(--card-edge);background:transparent}
   #pouch-label{color:var(--gold);font-weight:900;font-size:1.75rem;text-align:center;pointer-events:none}
   #pouch-label small{font-size:1rem;font-weight:700}
-  #pouch-dart{font-size:4.5rem;line-height:1;margin-top:2px;color:var(--gold);pointer-events:none;transform:rotate(-45deg)}
+  #pouch-dart{width:92px;margin-top:18px;pointer-events:none;transform:rotate(-45deg)}
   #pouch-release{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:var(--muted);font-weight:700;font-size:0.9375rem;pointer-events:none}
   #assist-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   #assist-row .assist-label{color:var(--muted);font-weight:700;font-size:0.875rem}
-  #assist-row button{flex:1 1 52px;min-height:44px;font-size:0.875rem;padding:4px 8px;border-radius:10px;overflow-wrap:anywhere}
+  #assist-row button{flex:1 1 52px;min-height:44px;font-size:0.875rem;padding:4px 8px;border-radius:8px;overflow-wrap:anywhere}
   #assist-row #sound-btn{flex:1 1 96px}
   body.playing .player{padding:6px}
   body.playing .player-remaining{font-size:1.5rem;line-height:1.05}
@@ -103,25 +117,22 @@
   body.playing #aim-line{margin:2px 0;font-size:0.9375rem}
   #matchmaking button{width:100%;margin-top:10px;min-height:64px;font-size:1.3125rem}
   #board:active{cursor:grabbing}
-  #banner{text-align:center;font-size:1.375rem;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:8px 12px;margin:12px 0}
+  #banner{text-align:center;font-size:1.375rem;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:8px;padding:8px 12px;margin:12px 0}
   #banner.bust{background:var(--danger);color:#2a0f08}
   #turn-line{text-align:center;font-size:1.625rem;font-weight:800;margin:6px 0 2px}
   #checkout-line{text-align:center;color:var(--gold);font-size:1.1875rem;font-weight:700;min-height:24px;margin:2px 0}
   #turn-darts{display:flex;gap:10px;justify-content:center;margin:8px 0 12px}
-  .dart-chip{background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:12px;min-width:72px;padding:8px 10px;text-align:center;font-size:1.25rem;font-weight:800}
-  .dart-chip.empty{color:var(--gold);border-style:dashed}.dart-chip.thrown{border-color:var(--gold);background:rgba(242,193,78,.18)}
+  .dart-chip{background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:8px;min-width:72px;padding:8px 10px;text-align:center;font-size:1.25rem;font-weight:800}
+  .dart-chip.empty{color:var(--gold);border-style:dashed}.dart-chip.thrown{border-color:var(--gold);background:rgba(242,179,61,.18)}
   #throw{width:100%;min-height:72px;font-size:1.625rem;letter-spacing:3px}
   #aim-line{text-align:center;color:var(--muted);font-size:1rem;margin:10px 0 0}
   /* Players */
   #players{display:flex;flex-wrap:wrap;gap:10px}
-  .player{flex:1 1 40%;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:16px;padding:12px;text-align:center}
+  .player{flex:1 1 40%;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:12px;padding:12px;text-align:center}
   .player.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
   .player-name{font-size:1.125rem;font-weight:800;overflow-wrap:anywhere}
   .player-remaining{font-size:3.25rem;font-weight:800;line-height:1.1}
   .player-legs{color:var(--gold);font-size:1.0625rem;letter-spacing:3px;min-height:21px}
-  .player-money{color:var(--muted);font-size:0.9375rem;margin:4px 0 10px}
-  .player-money b{color:var(--ink)}.player-money .low{color:var(--danger);font-weight:700}
-  .topup{width:100%}
   /* Setup */
   .setup-row{display:flex;gap:10px;margin-bottom:10px}
   .setup-row input{flex:2}.setup-row button{flex:1}
@@ -129,20 +140,14 @@
   #room-code{text-align:center;font-size:3.25rem;font-weight:800;letter-spacing:12px;margin:4px 0 8px;color:var(--gold)}
   #join-code{text-transform:uppercase;text-align:center;letter-spacing:6px;font-weight:700}
   #room-status{text-align:center;color:var(--muted);font-size:0.9375rem;margin:10px 0 0}
-  /* Pot */
-  #pot-total{text-align:center;font-size:2.5rem;font-weight:800;margin:2px 0}
-  #pot-sub{text-align:center;color:var(--muted);margin:0 0 14px;font-size:0.9375rem}
-  .toggle-grid,.winner-grid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-  .toggle-grid button,.winner-grid button{flex:1 1 40%}
-  .pot-label{color:var(--muted);font-size:0.875rem;letter-spacing:1px;text-transform:uppercase;margin:14px 0 8px}
   #get-app ol{margin:0 0 14px;padding-left:24px;font-size:1.0625rem;line-height:1.7}
   #qr-wrap{text-align:center}
-  #expo-qr{width:220px;height:220px;max-width:80vw;border-radius:14px;background:#fff;padding:10px}
-  #qr-placeholder{border:2px dashed var(--card-edge);border-radius:14px;color:var(--muted);padding:44px 16px;font-size:1rem;text-align:center}
+  #expo-qr{width:min(220px,calc(100vw - 72px),34dvh);height:auto;aspect-ratio:1;max-width:100%;border-radius:8px;background:#fff;padding:10px}
+  #qr-placeholder{border:2px dashed var(--card-edge);border-radius:8px;color:var(--muted);padding:44px 16px;font-size:1rem;text-align:center}
   footer{text-align:center;color:var(--muted);font-size:0.875rem;margin-top:8px}
   #tutorial{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
   #tutorial[hidden]{display:none}
-  .tutorial-card{background:#1d7a3a;border-radius:22px;padding:22px;max-width:min(430px,100%);width:100%}
+  .tutorial-card{background:var(--surface);border:2px solid var(--basil);border-radius:12px;padding:22px;max-width:min(430px,100%);width:100%}
   .tutorial-card h2{color:#fff;font-size:1.625rem;text-transform:none;letter-spacing:0;text-align:center}
   .tutorial-card p{color:#eaffea;font-size:1.125rem;line-height:1.45}
   #tutorial-ok{width:100%}
@@ -150,7 +155,7 @@
   #rail-names{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   #rail-names label{flex:1;min-width:90px;color:var(--muted);font-weight:700}
   #rail-names input{min-height:40px;font-size:1rem;padding:6px 8px}
-  #rail-tally,#rail-owes{text-align:center;color:var(--gold);font-weight:800;margin-top:8px;line-height:1.5}
+  #rail-tally{text-align:center;color:var(--gold);font-weight:800;margin-top:8px;line-height:1.5}
   #cricket-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:1.125rem;text-align:center}
   #cricket-table th,#cricket-table td{border:1px solid var(--card-edge);padding:6px 4px}
   .player-wins{color:var(--gold);font-weight:700;font-size:0.875rem}
@@ -161,7 +166,7 @@
     #rail-names{display:none} #rail-tally{display:none}
     #cricket-table{font-size:0.8125rem;margin-top:4px}
     #cricket-table th,#cricket-table td{padding:2px}
-    #rail-tally,#rail-owes{font-size:0.8125rem;margin-top:4px}
+    #rail-tally{font-size:0.8125rem;margin-top:4px}
     body.playing #scoreboard{max-height:34dvh;overflow:auto} body.playing #pouch{min-height:150px} #board{width:min(calc(100vw - 32px),24dvh,420px)} body.playing #pull-hint{display:none}
   }
   @media (min-width:900px){
@@ -169,7 +174,7 @@
     body.playing #game{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px}
     body.playing #topbar{grid-column:1/-1}
     body.playing #throw-zone{grid-column:1;grid-row:2}
-    body.playing #scoreboard{grid-column:2;grid-row:2;overflow:auto;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:18px;padding:14px}
+    body.playing #scoreboard{grid-column:2;grid-row:2;overflow:auto;background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:12px;padding:14px}
     body.playing #players{flex-direction:column}
     body.playing .player-remaining{font-size:4rem}
     body.playing .player-name{font-size:1.5rem}
@@ -178,38 +183,22 @@
   }
   details section{margin-top:12px}
   summary{cursor:pointer;font-weight:800;font-size:1.125rem;padding:12px 4px;color:var(--muted);overflow-wrap:anywhere}
-  #room-qr{display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px}
-  /* Credits */
-  #credits-balance{text-align:center;font-size:1.875rem;font-weight:800;color:var(--gold);margin:2px 0}
-  #credits-note{text-align:center;color:var(--muted);margin:4px 0 12px;font-size:0.9375rem}
-  #credits-note.warn{color:var(--gold);font-weight:700}
-  .pack-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .pack{text-align:left;background:var(--felt-dark);color:var(--ink);border:2px solid var(--card-edge)}
-  .pack b{font-size:1.3125rem;display:block}
-  .pack span{color:var(--muted);font-size:0.875rem;display:block;margin:2px 0}
-  .pack .price{color:var(--gold);font-weight:800;font-size:1.0625rem}
-  #mock-note{text-align:center;color:var(--gold);font-weight:700;margin:12px 0 0;font-size:0.9375rem}
-  .ledger-row{display:flex;justify-content:space-between;gap:10px;font-size:0.875rem;color:var(--muted);margin:5px 0}
-  .ledger-row b{color:var(--ink);white-space:nowrap}
-  #winner-panel{border:2px solid var(--gold);border-radius:14px;padding:14px;margin:12px 0;text-align:center}
-  #winner-line{font-size:1.375rem;font-weight:800;margin:0 0 10px}
-  #wheel{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
-  .segment{width:58px;height:58px;border-radius:50%;background:var(--felt-dark);border:2px solid var(--card-edge);display:flex;align-items:center;justify-content:center;font-size:1.1875rem;font-weight:800}
-  .segment.on{background:var(--gold);color:var(--gold-ink);border-color:#fff}
-  #spin-wheel{width:100%}
-  #wheel-result{font-size:1.25rem;font-weight:800;color:#4ade80;min-height:26px;margin:10px 0 0}
-  #age-gate{margin:0 0 14px}
+  #room-qr{display:block;margin:10px auto;width:min(220px,calc(100vw - 72px),34dvh);height:auto;aspect-ratio:1;max-width:100%;border-radius:8px;background:#fff;padding:8px}
+  /* Local stats (this device only) */
+  #stats-strip{text-align:center;color:var(--gold);font-weight:800;margin:10px 0 0;font-size:1rem}
+  #stats-details{margin-top:6px}
+  #stats-details summary{text-align:center}
+  .row-line{display:flex;justify-content:space-between;gap:10px;font-size:0.9375rem;color:var(--muted);margin:6px 0}
+  .row-line b{color:var(--ink);white-space:nowrap}
+  #clear-stats{width:100%;margin-top:10px}
+  #match-stats{border:2px solid var(--gold);border-radius:8px;padding:12px;margin:12px 0;text-align:center}
+  #match-stats-line{font-size:1.0625rem;font-weight:800;margin:0}
   #pull-hint{text-align:center;font-weight:800;line-height:1.3}
-  #age-gate[hidden]{display:none}
-  .age-card{background:#173d24;border:2px solid var(--card-edge);border-radius:22px;padding:18px;max-width:100%;width:100%}
-  .age-card h2{color:#fff;font-size:1.75rem;text-transform:none;letter-spacing:0;text-align:center}
-  .age-card p{color:#eaffea;font-size:1.125rem;line-height:1.45;text-align:center}
-  .age-card button{width:100%;margin-top:10px}
   /* Big text caps: chrome/board glyphs stop growing, body keeps scaling */
   h1{font-size:clamp(34px,2.125rem,44px)}
-  #room-code{font-size:clamp(52px,3.25rem,68px);letter-spacing:.18em}
-  #dart-rack .rack-dart{font-size:clamp(56px,4.5rem,72px)}
-  #pouch-dart{font-size:clamp(72px,4.5rem,84px)}
+  #room-code{font-size:clamp(34px,10.5vw,60px);letter-spacing:.08em;white-space:nowrap} /* XXXX-XXXX server codes fit one line */
+  #dart-rack .rack-dart{width:52px}
+  #pouch-dart{width:92px}
   #pouch-label{font-size:clamp(28px,1.75rem,39px)}
   #throw-zone-label{font-size:clamp(15px,.9375rem,21px)}
   #topbar .mode{font-size:clamp(13px,.8125rem,18px)}
@@ -219,11 +208,72 @@
   body.playing #turn-line{font-size:clamp(19px,1.1875rem,28px)}
   body.playing #checkout-line,body.playing #aim-line{font-size:clamp(15px,.9375rem,22px)}
   body.playing .dart-chip{font-size:clamp(17px,1.0625rem,24px)}
-  .segment{font-size:clamp(19px,1.1875rem,25px)}
   button,input[type="text"]{overflow-wrap:anywhere}
   .picker{flex-wrap:wrap}.picker button{min-width:5.5rem}
   .tutorial-card{max-height:92dvh;overflow:auto}
   #players .player{min-width:0}
+  /* UI restructure 2026-12-18: pizza tokens, 8px buttons, XL-safe */
+  button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cheese);outline-offset:2px}
+  #mm-bot,#rematch,#next-leg,#share-room,#start-room,#start-match,#tutorial-ok{background:var(--tomato);color:#fff;border-color:var(--tomato)}
+  .picker button.gold::after,#assist-row button.gold::after{content:" \2713"}
+  #topbar{flex-wrap:wrap}
+  #topbar .mode{white-space:normal;overflow:visible;overflow-wrap:anywhere;min-width:7rem}
+  #topbar button{min-width:44px;border-radius:8px}
+  #rack-count{white-space:normal;text-align:center;overflow-wrap:anywhere}
+  #dart-rack{width:min(52px,15vw);border-radius:12px;opacity:.92} /* parity: rack must not cover the 9 */
+  body.playing #install-bar{display:none!important}
+  body.over #install-bar{display:none!important} /* never cover Next leg / Rematch */
+  body{padding-bottom:96px} body.playing{padding-bottom:0}
+  #room:not([hidden])~#install-bar{display:none!important}
+  summary{min-height:44px;display:flex;align-items:center}
+  .free-core{color:var(--link);font-weight:800}
+  #room h2{color:var(--link)}
+  /* v20261218u backlog: 3-button board-first home, slim strip, ⌂ Games */
+  #home-topbar{display:flex;align-items:center;gap:10px;min-height:48px}
+  #home-topbar a.btnlink{display:inline-flex;align-items:center;min-height:48px;padding:6px 12px;border:2px solid var(--card-edge);border-radius:8px;color:var(--ink);font-weight:800;text-decoration:none;font-size:1.0625rem}
+  #home-topbar .home-title{flex:1;text-align:center;font-weight:800;letter-spacing:4px;color:var(--muted)}
+  #matchmaking #home-board{display:block;margin:2px auto 6px;padding:0;border:0;background:transparent;min-height:0;width:min(38vw,150px)} /* parity: board is hero, not a wall pushing PLAY below fold */
+  .parity-strip{text-align:center;color:var(--muted);font-weight:800;margin:8px 0 0;font-size:.9375rem}
+  .parity-strip b{color:var(--basil)}
+  @keyframes dart-pop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+  .dart-chip.thrown{animation:dart-pop .35s ease-out}
+  @media (prefers-reduced-motion:reduce){.dart-chip.thrown{animation:none}}
+  #home-board img{width:100%;height:auto;display:block;border-radius:50%}
+  #mm-create{min-height:72px;background:var(--basil);color:#fff;border-color:var(--basil)}
+  .home-row{display:flex;gap:10px;margin-top:10px}
+  .home-row button{flex:1 1 0;min-width:0;min-height:64px;margin-top:0!important;padding-left:6px;padding-right:6px}
+  #home-mode-chips{display:flex;gap:10px;margin-top:10px}
+  #home-mode-chips button{flex:1 1 0;min-width:0;min-height:48px;margin-top:0!important;font-size:1rem;padding-left:6px;padding-right:6px}
+  .home-row button,#home-mode-chips button{overflow-wrap:anywhere;word-break:normal}
+  #home-options{margin-top:12px}
+  #home-options summary{text-align:center}
+  /* Slim score strip while playing: one row, board is the app */
+  body.playing #players{flex-wrap:nowrap;gap:6px}
+  body.playing .player{flex:1 1 0;min-width:0;padding:4px 8px;display:flex;align-items:baseline;justify-content:center;gap:8px;border-radius:8px}
+  body.playing .player-name{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.playing .player-remaining{font-size:1.625rem}
+  body.playing .player-legs{font-size:0.875rem;letter-spacing:2px;min-height:0;white-space:nowrap}
+  body.playing .player-wins{display:none}
+  body.playing #rail-names,body.playing #rail-tally{display:none}
+  @media (max-width:899px){#board{width:min(calc(100vw - 32px),34dvh,460px)}}
+  /* XL text / short screens: fixed 100dvh + overflow hidden clipped the
+     pouch and assist row; scroll instead of clipping. */
+  @media (max-height:720px){
+    body.playing{overflow:auto}
+    body.playing main{height:auto;min-height:100dvh}
+    body.playing #game{overflow:visible}
+    body.playing #throw-zone{flex:none}
+    body.playing #pouch{min-height:150px}
+  }
+
+  #public-queue{max-width:560px;margin:12px auto;text-align:left;overflow-wrap:anywhere}
+  /* Queue lives inside #matchmaking, whose button rule is width:100%
+     + 64px tall -- Block/Report/Unblock inherited that and overflowed
+     their row at XL text. Only the Join/Leave button stays full width. */
+  #public-queue button{width:auto;max-width:100%;min-height:44px;min-width:44px;margin-top:6px;font-size:1rem;overflow-wrap:anywhere}
+  #public-queue button[data-q]{width:100%;min-height:56px;font-size:1.125rem}
+  @media (max-height:520px){#public-queue{max-height:78vh;overflow-y:auto;padding:8px}
+    #public-queue h2{font-size:1.125rem;margin:4px 0}section{padding:10px}}
 </style>
 </head>
 <body>
@@ -236,56 +286,76 @@
       <button id="tutorial-ok" class="gold" type="button">Got it — play</button>
     </div>
   </div>
+  <div id="home-topbar"><a id="all-games-link" class="btnlink" href="../games/" aria-label="Back to games page">⌂ Games</a><span class="home-title"></span><span style="min-width:96px"></span></div>
   <h1>D<span class="pip">A</span>RTS</h1>
-  <p id="tagline">501 · double out · first to 2 legs</p>
+  <p id="tagline">301 · 501 · Cricket · Count-Up · free · <span id="version">v20261220b</span></p>
 
 
   <section id="matchmaking">
     <h2>Pick a game</h2>
-    <button id="mm-bot" class="gold" type="button">▶ 501 vs Bot</button>
+    <button id="home-board" type="button" aria-label="Practice — tap the board, unlimited darts, solo"><img src="icon-512.png" alt=""></button>
+    <button id="mm-create" class="gold" type="button" aria-label="Create room — PARTY, QR join">▶ PARTY · QR join</button>
+    <div class="home-row">
+      <button id="mm-practice" type="button">🎯 PRACTICE</button>
+      <button id="mm-join" type="button" aria-label="Join a room with a code">🔑 JOIN</button>
+    </div>
+    <p id="transport-note" class="note"></p>
+    <div id="public-queue"></div>
+    <p id="coly-warmup" class="note" role="status"></p>
+    <button id="coly-warm-retry" type="button" hidden>Retry waking server</button>
+    <button id="coly-queue-join" type="button" hidden>Join public queue</button>
+    <p class="parity-strip"><b>Free to play</b> · no energy timers · fair darts, no stat upgrades</p>
+    <div id="home-mode-chips" role="group" aria-label="Game mode">
+      <button type="button" data-home-mode="501" class="gold">501</button>
+      <button type="button" data-home-mode="301" class="out">301</button>
+      <button type="button" data-home-mode="cricket" class="out">Cricket</button>
+      <button type="button" data-home-mode="countup" class="out">Count-Up</button>
+    </div>
+    <button id="mm-bot" class="gold" type="button">▶ Play vs Bot</button>
+    <p id="stats-strip">No matches yet — finish one and it lands here.</p>
+    <details id="stats-details"><summary>Your stats ▾</summary>
+      <div id="stats-recent"></div>
+      <p class="note">Stats stay on this device — no account, nothing sent anywhere.</p>
+      <button id="clear-stats" class="ghost" type="button">Clear stats</button>
+    </details>
+    <details id="home-options"><summary>Options ▾</summary>
     <button id="mm-301" type="button">301 vs Bot</button>
-    <button id="mm-cricket2" type="button">🏏 Cricket · 2 players here</button>
-    <button id="mm-cricket3" type="button">🏏 3-player Cricket — pass &amp; play here</button>
-    <button id="mm-create" type="button">👥 Create room — friend joins by QR</button>
-    <button id="mm-cricket-room" type="button">🏏 Cricket room — friends join by QR</button>
-    <button id="mm-join" class="ghost" type="button">Join a room with a code</button>
-    <p class="note">Free to play. Pick a game above — names and players are editable on the scoreboard.</p>
+    <button id="mm-cricket2" type="button">🏏 Cricket · 2 here</button>
+    <button id="mm-cricket3" type="button">🏏 Cricket · 3 here</button>
+    <button id="mm-cricket-room" type="button">🏏 Cricket room · QR</button>
+    </details>
+    <p class="note">No account. Guests need no install.</p>
   </section>
 
   <section id="game" hidden>
     <div id="topbar">
+      <button id="home-btn" class="ghost" type="button" aria-label="Back to games page">⌂ Games</button>
       <span class="mode" id="mode-line">501 · double out · first to 2 legs</span>
-      <button id="wallet-btn" class="ghost" type="button" title="Credits store" aria-label="Credits store">🪙</button>
+      <button id="join-btn" class="ghost" type="button">🔑 Join room</button>
       <button id="help-btn" class="ghost" type="button" title="How to throw" aria-label="How to throw">?</button>
-      <button id="home-btn" class="ghost" type="button">Home</button>
     </div>
     <div id="scoreboard"><div id="players"></div></div>
     <div id="throw-zone">
     <div id="throw-zone-label">▼ PULL DOWN · RELEASE IN GREEN ▼</div>
-    <div id="dart-rack" aria-label="3 darts remaining"><span class="rack-dart">➶</span><span class="rack-dart">➶</span><span class="rack-dart">➶</span><span id="rack-count">3 left</span></div>
-    <div id="flying-dart" aria-hidden="true">➶</div>
+    <div id="dart-rack" aria-label="3 darts remaining"><span class="rack-dart"><svg class="dart-svg" viewBox="0 0 100 24" aria-hidden="true"><path d="M2 12 L18 9 L18 15 Z" fill="#ddd"/><rect x="18" y="8" width="34" height="8" rx="3" fill="#c9a227"/><rect x="52" y="10.5" width="22" height="3" fill="#999"/><path d="M74 12 L98 2 L92 12 L98 22 Z" fill="#c1272d"/></svg></span><span class="rack-dart"><svg class="dart-svg" viewBox="0 0 100 24" aria-hidden="true"><path d="M2 12 L18 9 L18 15 Z" fill="#ddd"/><rect x="18" y="8" width="34" height="8" rx="3" fill="#c9a227"/><rect x="52" y="10.5" width="22" height="3" fill="#999"/><path d="M74 12 L98 2 L92 12 L98 22 Z" fill="#c1272d"/></svg></span><span class="rack-dart"><svg class="dart-svg" viewBox="0 0 100 24" aria-hidden="true"><path d="M2 12 L18 9 L18 15 Z" fill="#ddd"/><rect x="18" y="8" width="34" height="8" rx="3" fill="#c9a227"/><rect x="52" y="10.5" width="22" height="3" fill="#999"/><path d="M74 12 L98 2 L92 12 L98 22 Z" fill="#c1272d"/></svg></span><span id="rack-count">3 left</span></div>
+    <div id="flying-dart" aria-hidden="true"><svg class="dart-svg" viewBox="0 0 100 24" aria-hidden="true"><path d="M2 12 L18 9 L18 15 Z" fill="#ddd"/><rect x="18" y="8" width="34" height="8" rx="3" fill="#c9a227"/><rect x="52" y="10.5" width="22" height="3" fill="#999"/><path d="M74 12 L98 2 L92 12 L98 22 Z" fill="#c1272d"/></svg></div>
     <div id="board-wrap"><canvas id="board" width="720" height="720" aria-label="Dartboard. Click to aim, drag down to throw, or pull the pouch below."></canvas></div>
     <div id="banner-slot">
       <div id="banner" hidden></div>
       <p id="pull-hint" hidden>Pull down, release in green</p>
     </div>
-    <div id="winner-panel" hidden>
-      <p id="winner-line">🏆 Winner plays free!</p>
-      <div id="wheel"></div>
-      <button id="spin-wheel" class="gold" type="button">🎡 Spin the wheel</button>
-      <p id="wheel-result"></p>
-      <p class="note">Wheel odds: 0 credits · 12.5% — 5 credits · 37.5% — 10 credits · 25% — 25 credits · 12.5% — 40 credits · 12.5%. Spins are earned by winning, never sold. Credits only, no cash value.</p>
+    <div id="match-stats" hidden>
+      <p id="match-stats-line"></p>
     </div>
-    <div id="balance" hidden></div>
     <div id="meter"><div id="meter-sweet"></div><div id="meter-fill"></div></div>
-    <p id="aim-line">Rough target T20 · pull down, release in green.</p>
+    <p id="aim-line">Target T20</p>
     <p id="turn-line"></p>
     <p id="checkout-line"></p>
     <div id="turn-darts"></div>
     <div id="pouch" role="button" aria-label="Throw pouch. Pull down like a slingshot, then release to throw.">
       <span id="pouch-label">▼ PULL DOWN ▼<br><small>release in green</small></span>
-      <span id="pouch-dart">➶</span>
-      <span id="pouch-release">release in green</span>
+      <span id="pouch-dart"><svg class="dart-svg" viewBox="0 0 100 24" aria-hidden="true"><path d="M2 12 L18 9 L18 15 Z" fill="#ddd"/><rect x="18" y="8" width="34" height="8" rx="3" fill="#c9a227"/><rect x="52" y="10.5" width="22" height="3" fill="#999"/><path d="M74 12 L98 2 L92 12 L98 22 Z" fill="#c1272d"/></svg></span>
+      
     </div>
     </div>
     <div id="assist-row">
@@ -293,15 +363,15 @@
       <button type="button" data-assist="high" class="gold">High</button>
       <button type="button" data-assist="med" class="out">Med</button>
       <button type="button" data-assist="off" class="out">Off</button>
-      <button type="button" id="sound-btn" class="out" aria-pressed="true">🔊 Sound on</button>
+      <button type="button" id="sound-btn" class="out" aria-pressed="false">🔇 Sound off</button>
     </div>
     <div class="row" style="margin-top:6px">
       <button id="next-leg" class="gold" type="button" hidden>Next leg</button>
-      <button id="rematch" class="gold" type="button" hidden>Rematch</button>
+      <button id="rematch" class="gold" type="button" hidden>↻ Rematch — same players</button>
     </div>
   </section>
 
-  <details><summary>Players &amp; match setup</summary>
+  <details><summary>More players here</summary>
   <section id="setup">
     <h2>Players</h2>
     <div id="count-picker" class="picker" role="group" aria-label="How many players">
@@ -314,6 +384,7 @@
       <button type="button" data-score="301" class="out">301</button>
       <button type="button" data-score="501" class="gold">501</button>
       <button type="button" data-score="cricket" class="out">Cricket</button>
+      <button type="button" data-score="countup" class="out">Count-Up</button>
     </div>
     <div id="legs-picker" class="picker" role="group" aria-label="Legs to win the match">
       <button type="button" data-legs="1" class="out">First to 1</button>
@@ -326,11 +397,11 @@
   </details>
 
   <section id="room" hidden>
-    <h2>Room</h2>
+    <h2>Invite a friend — QR, link, or code</h2>
     <div id="room-code" hidden></div>
     <div class="row"><button id="create-room" type="button">Create room</button></div>
     <div class="row" id="join-row" style="margin-top:10px">
-      <input id="join-code" class="grow" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
+      <input id="join-code" class="grow" type="text" maxlength="512" placeholder="CODE or paste link" autocomplete="off" autocapitalize="characters" aria-label="Room code">
       <button id="join-room" type="button">Join</button>
     </div>
     <img id="room-qr" alt="Scan to join this room" hidden>
@@ -340,34 +411,18 @@
       <button id="add-bot-room" type="button" hidden>Add bot</button>
       <button id="start-room" class="gold" type="button" hidden>Start room match</button>
     </div>
-    <div id="presence"></div>
     <div class="row" style="margin-top:10px"><button id="leave-room" class="ghost" type="button" hidden>Leave room</button></div>
-    <p id="room-status">Create a room and a friend scans the QR to join in their browser — no app, no install — scores sync live on every phone, web or app. A room match costs 25 credits, same as local; the host phone must stay in the room.</p>
+    <p id="room-status">Friend scans the QR to join — no app. Scores sync live. Host stays in the room.</p>
   </section>
-
-  <section id="credits">
-    <h2>🪙 Credits (optional)</h2>
-  <div id="age-gate" hidden>
-    <div class="age-card">
-      <h2>🎯 Darts credits</h2>
-      <p>Join free: <b>200 credits</b>. A match costs <b>25 credits</b>.
-      Winner plays the next game free and spins the wheel.</p>
-      <p>Credits have no cash value and there is <b>no cashout</b> — ever.
-      You must be 18 or older to buy or earn credits.</p>
-      <button id="age-adult" class="gold" type="button">I'm 18 or older — get 200 free</button>
-      <button id="age-minor" class="ghost" type="button">Under 18 — play free</button>
-      <p style="font-size:0.875rem">By continuing you agree to the credits terms below.</p>
+  <div id="chat" hidden>
+      <h2>Room chat</h2>
+    <div id="chat-list" aria-live="polite"></div>
+    <div class="row" style="margin-top:10px">
+        <input id="chat-input" class="grow" type="text" maxlength="200" placeholder="Message the room" autocomplete="off" aria-label="Chat message">
+        <button id="chat-send" type="button">Send</button>
+      </div>
+      <p class="note">Room only. Names come from the server.</p>
     </div>
-  </div>
-    <p id="credits-balance"></p>
-    <p id="credits-note"></p>
-    <details id="store-details"><summary>Buy credits — mock store</summary>
-    <div class="pack-grid" id="store-packs" style="margin-top:10px"></div>
-    <p id="mock-note">MOCK STORE — no real money is charged. Real purchases launch through the App Store / Google Play.</p></details>
-    <div class="row" style="margin-top:10px"><button id="age-redeclare" class="ghost" type="button" hidden>Actually, I'm 18 or older</button></div>
-    <details><summary>Recent activity</summary><div id="credits-ledger"></div></details>
-    <details><summary>Credits terms — 18+, no cash value, no cashout</summary><div id="credits-terms"></div></details>
-  </section>
 
   <details><summary>Get the phone app</summary>
   <section id="get-app">
@@ -379,16 +434,18 @@
     </div>
   </section>
   </details>
-  <footer>Scores and credits save on this phone. Credits have no cash value — no cashout.</footer>
+  <footer>Free · stats stay on this device · no account.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261218p"></script>
-<script src="credits.js?v=20261218p"></script>
-<script src="net.js?v=20261218p"></script>
-<script src="room.js?v=20261218p"></script>
-<script src="qr.js?v=20261218p"></script>
-<script src="balance-presence.js?v=20261218p"></script>
-<script src="app.js?v=20261218p"></script>
-<script src="install.js"></script>
+<script src="logic.js?v=20261220b"></script>
+<script src="local-stats.js?v=20261220b"></script>
+<script src="net.js?v=20261220b"></script>
+<script src="room.js?v=20261220b"></script>
+<script src="qr.js?v=20261220b"></script>
+<script src="public-queue.js?v=20261220b"></script>
+<script src="colyseus.js?v=20261220b"></script>
+<script src="colyseus-transport.js?v=20261220b"></script>
+<script src="app.js?v=20261220b"></script>
+<script src="install.js?v=20261220b"></script>
 </body>
 </html>

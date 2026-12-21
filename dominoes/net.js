@@ -161,6 +161,76 @@ function topicsFor(code) {
   };
 }
 
+// Same-match sync gate (2026-12-19i). Root cause of "joining not same
+// match": public state carried no host/match identity and no sequence,
+// so a guest accepted ANY broadcast on the room-code topic — a second
+// host instance with the same code, a stale queued lobby/game publish
+// flushed after reconnect, or an out-of-order QoS-0 state could replace
+// the real match. Hosts now stamp {room, hostId, seq, sentAt} on every
+// public/hand publish (seq monotonic per host session). The guest pins
+// the first host that seats it (hand message with playerId) and drops
+// other hosts and stale seqs. Legacy hosts without stamps still work
+// (never pinned). A pinned host's "closed" unpins so a re-created room
+// with the same code can seat the guest again.
+// Dead-host re-pin (2026-12-20): "closed" only arrives on a graceful
+// leave. If the pinned host tab crashes / is killed / loses its socket
+// for good and a replacement host re-creates the same code, the guest's
+// resync announce gets seated by the new host — but the pin dropped
+// that hand (and every public) forever, stranding the guest in the old
+// match. So: a hand that seats us from another host re-pins ONLY when
+// the pinned host has been silent >30s (its heartbeat is 4s, so a live
+// host is never stolen from; hand topic is token-specific, so the new
+// host must have heard our announce). Public state alone never re-pins.
+const REPIN_SILENCE_MS = 30000;
+function createSyncGate(nowFn) {
+  const now = typeof nowFn === 'function' ? nowFn : Date.now;
+  let pinnedHostId = null;
+  let lastPinnedAt = 0; // last accepted message from the pinned host
+  const lastPublicSeq = {}; // hostId -> highest seq accepted
+  const lastHandSeq = {};
+  function stale(map, m) {
+    if (!m.hostId || typeof m.seq !== 'number') return false;
+    if (map[m.hostId] != null && m.seq <= map[m.hostId]) return true;
+    map[m.hostId] = m.seq;
+    return false;
+  }
+  return {
+    acceptPublic(m) {
+      if (!m || !Array.isArray(m.players)) return false;
+      if (m.hostId && pinnedHostId && m.hostId !== pinnedHostId) return false;
+      if (stale(lastPublicSeq, m)) return false;
+      if (m.hostId && m.hostId === pinnedHostId) lastPinnedAt = now();
+      if (m.hostLeft && m.hostId && m.hostId === pinnedHostId) pinnedHostId = null;
+      return true;
+    },
+    acceptHand(m) {
+      if (!m || typeof m !== 'object') return false;
+      const otherHost = !!(m.hostId && pinnedHostId && m.hostId !== pinnedHostId);
+      // Re-pin only on a seating hand after the pinned host went silent
+      // (see REPIN_SILENCE_MS note); a live pinned host keeps the match.
+      const repin = otherHost && !!m.playerId && now() - lastPinnedAt > REPIN_SILENCE_MS;
+      if (otherHost && !repin) return false;
+      if (stale(lastHandSeq, m)) return false;
+      // First host to seat us wins the pin; a "full" notice does not pin
+      // (another host instance may still have a seat).
+      if (m.hostId && m.playerId && (!pinnedHostId || repin)) {
+        pinnedHostId = m.hostId;
+        lastPinnedAt = now();
+      } else if (m.hostId && m.hostId === pinnedHostId) {
+        lastPinnedAt = now();
+      }
+      return true;
+    },
+    pinned() { return pinnedHostId; },
+    reset() {
+      pinnedHostId = null;
+      lastPinnedAt = 0;
+      Object.keys(lastPublicSeq).forEach((k) => delete lastPublicSeq[k]);
+      Object.keys(lastHandSeq).forEach((k) => delete lastHandSeq[k]);
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // MQTT 3.1.1 packet encoding
 // ---------------------------------------------------------------------------
@@ -275,7 +345,7 @@ function createNet(options) {
     Math.floor(Math.random() * 0xffffffff).toString(16); // not a secret
 
   const subscriptions = new Map(); // topic -> Set<cb>
-  let publishQueue = []; // [Uint8Array packets] waiting for a connection
+  let publishQueue = []; // [{bytes, key}] waiting; key=topic for coalesced state publishes
   let ws = null;
   let connected = false; // true after CONNACK
   let intentionalClose = false;
@@ -295,6 +365,39 @@ function createNet(options) {
   function status(s, detail) {
     if (!onStatus) return;
     try { onStatus(s, detail); } catch (e) { /* listener errors are not ours */ }
+  }
+
+  // Opt-in send/receive instrumentation (opts.debug, opts.label).
+  // NEVER logs tokens/action ids/hand tiles: hand topics are redacted
+  // and payloads summarized to type/phase/player ids/counts only.
+  // This is how the 2026-12-18 stale-lobby rebroadcast was proven:
+  // SEND public players=p1,p2 followed by SEND public players=p1.
+  const debug = !!opts.debug;
+  const label = opts.label || 'net';
+  function logTopic(topic) {
+    return String(topic).replace(/\/hand\/[^/]+$/, '/hand/<redacted>');
+  }
+  function logPayload(obj) {
+    if (!obj || typeof obj !== 'object') return obj == null ? 'empty' : typeof obj;
+    const bits = [];
+    if (obj.type) bits.push('type=' + obj.type);
+    if (obj.phase) bits.push('phase=' + obj.phase);
+    if (obj.lobby) bits.push('lobby=true');
+    if (Array.isArray(obj.players)) bits.push('players=' + obj.players.map((p) => p && p.id).join(','));
+    if (obj.playerId) bits.push('playerId=' + obj.playerId);
+    if (obj.room) bits.push('room=' + obj.room);
+    if (obj.hostId) bits.push('host=' + String(obj.hostId).slice(0, 6));
+    if (typeof obj.seq === 'number') bits.push('seq=' + obj.seq);
+    if (obj.resync) bits.push('resync=true');
+    if (obj.turn) bits.push('turn=' + obj.turn);
+    if (Array.isArray(obj.board)) bits.push('board=' + obj.board.length);
+    if (obj.name) bits.push('name=' + obj.name);
+    if (Array.isArray(obj.hand)) bits.push('handCount=' + obj.hand.length);
+    if (obj.notice) bits.push('notice=yes');
+    return bits.join(' ') || 'object';
+  }
+  function dlog(...args) {
+    if (debug && typeof console !== 'undefined') console.log('[dom-net:' + label + ']', ...args);
   }
 
   function nextPacketId() {
@@ -356,6 +459,7 @@ function createNet(options) {
       return; // close handler drives retry / rejection
     }
     connected = true;
+    dlog('CONNACK ok reconnect=' + everConnected, 'queuedPublishes=' + publishQueue.length);
     reconnectAttempts = 0;
     lastRxAt = Date.now();
     const isReconnect = everConnected;
@@ -365,7 +469,7 @@ function createNet(options) {
     subscriptions.forEach((cbs, topic) => { if (cbs.size) sendSubscribe(topic); });
     const queued = publishQueue;
     publishQueue = [];
-    queued.forEach((bytes) => rawSend(bytes));
+    queued.forEach((entry) => rawSend(entry.bytes));
     startPing();
     status('connected', url);
     if (isReconnect && onReconnect) {
@@ -393,6 +497,7 @@ function createNet(options) {
     if (text) {
       try { payload = JSON.parse(text); } catch (e) { payload = text; }
     }
+    dlog('RECV', logTopic(topic), logPayload(payload));
     cbs.forEach((cb) => {
       try { cb(payload, topic); } catch (e) { /* listener errors are not ours */ }
     });
@@ -560,6 +665,7 @@ function createNet(options) {
   }
 
   function subscribe(topic, cb) {
+    dlog('SUBSCRIBE', logTopic(topic), 'connected=' + connected);
     let cbs = subscriptions.get(topic);
     if (!cbs) { cbs = new Set(); subscriptions.set(topic, cbs); }
     const wasEmpty = cbs.size === 0;
@@ -571,12 +677,22 @@ function createNet(options) {
 
   function publish(topic, obj, publishOpts) {
     const retain = !!(publishOpts && publishOpts.retain);
+    // Coalesce (19i): state publishes (public/hand) queued while offline
+    // supersede each other — only the newest per topic flushes on
+    // reconnect, so a guest never replays a stale lobby/board after the
+    // current one. Join/action publishes are never coalesced.
+    const coalesce = !!(publishOpts && publishOpts.coalesce);
     const payload = (obj === null || obj === undefined)
       ? new Uint8Array(0) // empty payload; with retain, clears retained msg
       : utf8Encode(JSON.stringify(obj));
     const bytes = buildPublish(topic, payload, retain);
-    if (connected && rawSend(bytes)) return;
-    publishQueue.push(bytes); // flushed on (re)connect
+    if (connected && rawSend(bytes)) {
+      dlog('SEND', logTopic(topic), logPayload(obj));
+      return;
+    }
+    dlog('QUEUE (not connected)', logTopic(topic), logPayload(obj));
+    if (coalesce) publishQueue = publishQueue.filter((e) => e.key !== topic);
+    publishQueue.push({ bytes, key: coalesce ? topic : null });
   }
 
   function close() {
@@ -604,7 +720,7 @@ function createNet(options) {
   return { connect, subscribe, publish, close, isConnected };
 }
 
-module.exports = { BROKERS, createNet, topicsFor, randomToken };
+module.exports = { BROKERS, createNet, topicsFor, randomToken, createSyncGate };
 
-window.DominoNet = module.exports;
+if (typeof window !== 'undefined') { window.DominoNet = module.exports; }
 })();

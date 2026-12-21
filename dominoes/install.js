@@ -12,9 +12,11 @@
   btn.style.cssText='flex:1 1 0;min-width:0;min-height:52px;font-size:min(1.0625rem,20px);overflow-wrap:break-word;background:#f2c14e;color:#3a2a05';
   bar.querySelector('#install-x').style.cssText='min-height:52px;min-width:52px;background:transparent;color:#f4f1e6;border:2px solid #2a5f42';
   help.style.cssText='flex-basis:100%;min-width:0;overflow-wrap:break-word;color:#f4f1e6;font-size:min(1rem,18px);line-height:1.5;padding:4px 6px';
-  if(localStorage.getItem('install-dismissed'))bar.style.display='none';
+  // Designer fix 1: never on first home — only after a finished game.
+  const mayShow=()=>!!localStorage.getItem('dominoes-finished-game')&&!localStorage.getItem('install-dismissed');
+  if(!mayShow())bar.style.display='none';
   bar.querySelector('#install-x').onclick=()=>{bar.style.display='none';localStorage.setItem('install-dismissed','1');};
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!localStorage.getItem('install-dismissed'))bar.style.display='flex';});
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(mayShow())bar.style.display='flex';});
   window.addEventListener('appinstalled',()=>{bar.style.display='none';});
   btn.onclick=async()=>{
     if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;bar.style.display='none';return;}

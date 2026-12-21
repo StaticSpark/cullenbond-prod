@@ -545,7 +545,7 @@ const toQR = (t, e = 1) => {
 };
 
 
-function qrMatrix(text){var m=toQR(String(text),1);var size=Math.round(Math.sqrt(m.length));return{size:size,modules:m};}
+function qrMatrix(text){var m=toQR(String(text),3);/* EC level Q (index map [M,L,H,Q]); was 1=L, too fragile for camera-off-screen scans (2026-12-19e) */var size=Math.round(Math.sqrt(m.length));return{size:size,modules:m};}
 // 24-bit BMP data URI (RN Image + browser <img>), quiet zone included.
 function qrBmpDataUri(text,scale){scale=scale||6;var q=qrMatrix(text),quiet=4,dim=(q.size+quiet*2)*scale;
  var row=Math.ceil(dim*3/4)*4,img=row*dim,buf=new Uint8Array(54+img);

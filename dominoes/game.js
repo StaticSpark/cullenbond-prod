@@ -179,8 +179,31 @@ function createSet(setSize) {
   return tiles; // double-6:28, double-9:55, double-12:91
 }
 
+// CSPRNG rand for shuffling (orchestrator 2026-12-19): a Math.random
+// deal is predictable and hands are secret. Math.random fallback below
+// is reachable only in PRACTICE: party/host creation already fails
+// loudly without a CSPRNG (genRoomCode/randomToken throw), so no
+// multiplayer deal can silently use the weak path. Tests inject rand.
+function secureRand() {
+  var c = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+  if (c && typeof c.getRandomValues === 'function') {
+    return c.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  }
+  if (typeof require === 'function') {
+    try {
+      var Crypto = require('expo-crypto');
+      if (Crypto && Crypto.getRandomBytes) {
+        var b = Crypto.getRandomBytes(4);
+        return ((b[0] << 24) >>> 0) / 4294967296 + (b[1] << 16) / 4294967296
+          + (b[2] << 8) / 4294967296 + b[3] / 4294967296;
+      }
+    } catch (e) { /* fall through */ }
+  }
+  return Math.random(); // practice-only, see above
+}
+
 function shuffle(tiles, rand) {
-  var random = typeof rand === 'function' ? rand : Math.random;
+  var random = typeof rand === 'function' ? rand : secureRand;
   var out = tiles.map(function (t) { return [t[0], t[1]]; });
   for (var i = out.length - 1; i > 0; i--) {
     var j = Math.floor(random() * (i + 1));
@@ -534,16 +557,14 @@ function partLabel(part) {
 }
 
 /**
- * One line explaining the auto-score, e.g.
- * "Count 3 + (5+5) = 13 \u00b7 double = both halves" or
- * "Count 3 + 2 = 5 → +5 \u00b7 double = both halves".
+ * Designer fix 2 (backlog 2026-12-18b): the count equation is deleted.
+ * End caps already show the open ends on the board; the only score
+ * narration left is lastPlayLine ("Bot 1 played 4-6 · +15") plus the
+ * floating +N over the played tile. Empty board still teaches the rule.
  */
 function scoreLine(state) {
   if (!state || !state.board || state.board.length === 0) return RULE_LINE;
-  var count = countOf(state);
-  var sum = count.parts.map(partLabel).join(' + ');
-  // Points live in the last-play line; count line shows the count only.
-  return 'Count: ' + sum + ' = ' + count.total;
+  return '';
 }
 
 /** Tap the boneyard to draw your own tile (drawing phase). */
@@ -765,6 +786,106 @@ function playTile(state, playerId, tileIndex, end) {
   return next;
 }
 
+
+/**
+ * Pre-move scoring preview (backlog 2026-12-19k): for every legal
+ * tile/end, what playing there scores RIGHT NOW, before tapping.
+ * points = All Fives points that play earns (0 = no score);
+ * total = the open-end count after the play; endsRound = the play
+ * empties the hand. Simulated with playTile itself, so preview can
+ * never disagree with the real scoring. Guest states (boneyard as
+ * {length}, other hands hidden) are normalized for simulation;
+ * moves are taken from the ORIGINAL state first, so the opening
+ * deadlock guard still evaluates on real data. Round-end leftover
+ * pips are not in points (unknown to a guest) — endsRound flags it.
+ */
+function previewMoves(state, playerId) {
+  if (!state) return [];
+  var moves = legalMoves(state, playerId);
+  if (!moves.length) return [];
+  var sim = Object.assign({}, state, {
+    scores: state.scores || {},
+    hands: state.hands || {},
+    boneyard: Array.isArray(state.boneyard) ? state.boneyard
+      : (state.boneyard && state.boneyard.length > 0 ? [[0, 1]] : []),
+  });
+  return moves.map(function (m) {
+    return {
+      tileIndex: m.tileIndex,
+      tile: m.tile.slice(),
+      ends: m.ends.map(function (end) {
+        var next = playTile(sim, playerId, m.tileIndex, end);
+        var ok = next !== sim && next.lastPlay &&
+          next.lastPlay.playerId === playerId;
+        return {
+          end: end,
+          points: ok ? (next.lastPlay.points || 0) : 0,
+          total: ok ? countOf(next).total : 0,
+          endsRound: ok && (next.phase === 'roundOver' ||
+            next.phase === 'matchOver'),
+        };
+      }),
+    };
+  });
+}
+// Best preview points for one tile across its ends (hand badge).
+function previewBest(preview, tileIndex) {
+  var best = 0;
+  (preview || []).forEach(function (m) {
+    if (m.tileIndex !== tileIndex) return;
+    m.ends.forEach(function (e) { if (e.points > best) best = e.points; });
+  });
+  return best;
+}
+
+/**
+ * Four-pieces board data (Cullen 2026-12-19 mock, behind flag):
+ * four straight arms, one per piece, never wrapping/rotating.
+ * Arms list tiles spinner-outward; open = value to match on that
+ * arm (spinner value while the arm is empty). Renderer NOT wired:
+ * 2x2-pieces vs plus-sign choice is Cullen's tap. This pure layout
+ * is what either renderer consumes; flag stays false until then.
+ */
+var FOUR_PIECES_BOARD = false;
+function fourPiecesLayout(state) {
+  var board = (state && state.board) || [];
+  var branch = (state && state.branch) || [];
+  var branchDown = (state && state.branchDown) || [];
+  var centerValue = state && state.centerValue != null ? state.centerValue : null;
+  var ends = openEnds(board, branch, centerValue, branchDown,
+    state && state.centerIndex);
+  var arm = function (tiles, open) {
+    return { tiles: copyTiles(tiles), open: open, straight: true };
+  };
+  if (!board.length || centerValue == null) {
+    return {
+      spinner: null, straight: true, totalTiles: board.length,
+      arms: {
+        left: arm([], ends ? ends.left : null),
+        right: arm(board, ends ? ends.right : null),
+        center: arm([], null), down: arm([], null),
+      },
+    };
+  }
+  var idx = centerIndexOf(board, centerValue, state.centerIndex);
+  if (idx == null) idx = 0;
+  // Left arm outward = board tiles left of spinner, nearest first,
+  // halves flipped so each tile reads inner -> outer.
+  var leftTiles = board.slice(0, idx).reverse().map(function (t) {
+    return [t[1], t[0]];
+  });
+  return {
+    spinner: [centerValue, centerValue], straight: true,
+    totalTiles: board.length + branch.length + branchDown.length,
+    arms: {
+      left: arm(leftTiles, ends.left),
+      right: arm(board.slice(idx + 1), ends.right),
+      center: arm(branch, ends.center),
+      down: arm(branchDown, ends.down),
+    },
+  };
+}
+
 function drawTile(state, playerId) {
   if (!state || state.paused || state.turn !== playerId) return state;
   if (state.phase !== 'playing' && state.phase !== 'opening') return state;
@@ -974,13 +1095,15 @@ function boardChain(board, perRow) {
  * sides, up/down off its ends). Tiles are 2:1 rectangles (1 unit =
  * tile width, 2 = tile length, centers at x/y); doubles sit crosswise.
  *
- * Arms run straight and bend pinwheel-style after 4 tiles — but sooner
- * when the arm would leave the target box. The box comes from
- * opts.aspect (board-area width/height; landscape ~4, portrait ~1):
- * a 4-tile straight up arm is 8 units tall, so on a wide-short phone
- * table it must turn after 1-2 tiles or every tile shrinks to ~8px.
- * Candidate headings are scored on overlap, box overflow, and bend
- * timing, so long arms snake compactly instead of spiralling outward.
+ * Straighter board (2026-12-19d, Cullen: "curving too much"): three
+ * candidate shapes compete — fully straight arms, "lane" arms (at
+ * most ONE bend per arm, turning into a long straight lane along the
+ * board's long dimension: top/bottom lanes in landscape, side lanes
+ * in portrait), and the old multi-bend snake as fallback for very
+ * long arms. Each bend costs ~12% of tile size in the comparison, so
+ * a straighter board wins unless curling buys decisively bigger
+ * tiles. The target box comes from opts.aspect (board-area
+ * width/height; landscape ~2-4, portrait ~1).
  * Returns { placements: [{tile:[first,second] display order (west or
  * north half first), x, y, dir:'h'|'v', end, heading, spinner}], bounds,
  * caps: [{end, x, y, w, h, heading, compact}], rotated }.
@@ -1015,6 +1138,8 @@ function crossLayout(state, opts) {
   var baseHalfH = Math.max(2.6, (area / Math.sqrt(area * aspect)) / 2);
   var halfW = baseHalfW; var halfH = baseHalfH;
   var straightOnly = false;
+  var maxBends = 99; // lane mode: at most one bend per arm
+  var compact = false; // compact snake: old cheap-bend scoring
   function rectOf(x, y, dir) {
     var hw = dir === 'h' ? 1 : 0.5; var hh = dir === 'h' ? 0.5 : 1;
     return [x - hw, y - hh, x + hw, y + hh];
@@ -1026,11 +1151,11 @@ function crossLayout(state, opts) {
     // axis (the old code) overlaps the previous tile, so bends were
     // always rejected and arms ran straight off the table. Doubles
     // turn crosswise, one full unit ahead of the tip.
-    function candidates(t, cx, cy, heading, inSegment, placed) {
+    function candidates(t, cx, cy, heading, inSegment, placed, bends) {
       var isDouble = t.tile[0] === t.tile[1];
       var along = isDouble ? 1 : 2;
       var out = [];
-      (straightOnly ? [heading]
+      (straightOnly || (bends || 0) >= maxBends ? [heading]
         : [heading, TURN[heading], TURN[OPPOSITE[heading]]]).forEach(function (h) {
         var d = DIRS[h];
         var x, y;
@@ -1057,19 +1182,30 @@ function crossLayout(state, opts) {
           Math.max(0, Math.abs(y) + (rect[3] - rect[1]) / 2 - halfH);
         var turned = h !== heading;
         // First tile of an arm must run straight out of the spinner.
-        // Bend after 4 tiles; bend earlier only to stay in the box.
-        var bendCost = turned && straightOnly ? 1000
+        // Bends are expensive and late (19d): overflow alone no longer
+        // curls an arm after 1-2 tiles. A lane bend heads along the
+        // board's long dimension (horizontal lanes in landscape).
+        var bendCost = compact
+          ? (!turned ? (inSegment >= 4 ? 0.9 * (inSegment - 3) : 0)
+            : inSegment === 0 ? 100 : inSegment < 2 ? 1.4
+            : inSegment >= 4 ? -0.4 : 0.35)
+          : turned && straightOnly ? 1000
           : !turned
-          ? (inSegment >= 4 ? 0.9 * (inSegment - 3) : 0)
+          ? (inSegment >= 6 ? 0.3 * (inSegment - 5) : 0)
           : inSegment === 0 ? 100
-          : inSegment < 2 ? 1.4
-          : inSegment >= 4 ? -0.4 : 0.35;
+          : inSegment < 2 ? 4.5
+          : inSegment === 2 ? 1.9
+          : inSegment === 3 ? 1.1
+          : inSegment === 4 ? 0.65 : 0.4;
+        var laneBonus = turned &&
+          ((aspect > 1.3 && (h === 'left' || h === 'right')) ||
+           (aspect < 0.77 && (h === 'up' || h === 'down'))) ? -0.35 : 0;
         out.push({
           heading: h, x: x, y: y, dir: dir, hits: hits, along: along,
           turned: turned,
-          score: overflow * 3 + bendCost +
-            (turned && h !== TURN[heading] ? 0.05 : 0) +
-            0.02 * (Math.abs(x) + Math.abs(y)),
+          score: overflow * (compact ? 3 : 0.85) + bendCost +
+            (compact ? 0 : laneBonus) +
+            0.005 * (Math.abs(x) + Math.abs(y)),
         });
       });
       return out.sort(function (a, b) { return a.score - b.score; });
@@ -1091,14 +1227,14 @@ function crossLayout(state, opts) {
     // below only runs if the budget is exhausted.
     var budget = 4000;
     var failed = {};
-    function search(i, cx, cy, heading, inSegment, chosen) {
+    function search(i, cx, cy, heading, inSegment, chosen, bends) {
       if (i >= tiles.length) return chosen;
       if (budget-- <= 0) return null;
       var key = i + '|' + cx.toFixed(2) + '|' + cy.toFixed(2) + '|' +
-        heading + '|' + Math.min(inSegment, 5);
+        heading + '|' + Math.min(inSegment, 5) + '|' + Math.min(bends || 0, 2);
       if (failed[key]) return null;
       var placed = placements.concat(chosen);
-      var cands = candidates(tiles[i], cx, cy, heading, inSegment, placed);
+      var cands = candidates(tiles[i], cx, cy, heading, inSegment, placed, bends);
       for (var k = 0; k < cands.length; k++) {
         var c = cands[k];
         if (c.hits > 0) continue;
@@ -1107,22 +1243,23 @@ function crossLayout(state, opts) {
           c.x + dd[0] * (c.along / 2 + GAP),
           c.y + dd[1] * (c.along / 2 + GAP),
           c.heading, c.turned ? 1 : inSegment + 1,
-          chosen.concat([placement(tiles[i], c)]));
+          chosen.concat([placement(tiles[i], c)]),
+          (bends || 0) + (c.turned ? 1 : 0));
         if (got) return got;
         if (budget <= 0) return null;
       }
       failed[key] = true;
       return null;
     }
-    var found = search(0, startX, startY, end, 0, []);
+    var found = search(0, startX, startY, end, 0, [], 0);
     if (found) {
       found.forEach(function (p) { placements.push(p); });
       return;
     }
     var heading = end;
-    var cx = startX; var cy = startY; var inSegment = 0;
+    var cx = startX; var cy = startY; var inSegment = 0; var bends = 0;
     tiles.forEach(function (t) {
-      var cands = candidates(t, cx, cy, heading, inSegment, placements);
+      var cands = candidates(t, cx, cy, heading, inSegment, placements, bends);
       cands.sort(function (a, b) {
         return (a.hits * 100 + a.score) - (b.hits * 100 + b.score);
       });
@@ -1132,11 +1269,14 @@ function crossLayout(state, opts) {
       cx = best.x + dd[0] * (best.along / 2 + GAP);
       cy = best.y + dd[1] * (best.along / 2 + GAP);
       inSegment = best.turned ? 1 : inSegment + 1;
+      if (best.turned) bends += 1;
       heading = best.heading;
     });
   }
-  function attempt(scale, straight) {
-    straightOnly = !!straight;
+  function attempt(scale, mode) {
+    straightOnly = mode === true || mode === 'straight';
+    maxBends = mode === 'lane' ? 1 : 99;
+    compact = mode === 'compact';
     placements = [];
     halfW = baseHalfW * scale; halfH = baseHalfH * scale;
     if (idx == null) {
@@ -1159,23 +1299,79 @@ function crossLayout(state, opts) {
     }
     return hits;
   }
-  // Arms laid earlier can box in later ones; retrying with a roomier
-  // target box (arms bend later, tiles shrink a little) almost always
-  // finds a zero-overlap cross. Smallest clean box wins.
-  var best = null;
-  [1, 1.3, 1.7, 2.3, 3.2, 4.5].forEach(function (scale) {
-    if (best && best.hits === 0) return;
-    var hits = attempt(scale);
-    if (!best || hits < best.hits) best = { hits: hits, placements: placements.slice() };
+  // Shape competition (19d): straight vs lane (<=1 bend/arm) vs
+  // snake. Value = tile fit for the board aspect (either orientation,
+  // caps margin included) discounted 4% per bend, so straight rows
+  // win unless curling buys much bigger tiles. Overlap disqualifies.
+  function shapeOf(pl) {
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, bends = 0;
+    var lastHead = {};
+    pl.forEach(function (p) {
+      var hw = p.dir === 'h' ? 1 : 0.5, hh = p.dir === 'h' ? 0.5 : 1;
+      minX = Math.min(minX, p.x - hw); maxX = Math.max(maxX, p.x + hw);
+      minY = Math.min(minY, p.y - hh); maxY = Math.max(maxY, p.y + hh);
+      if (!p.spinner) {
+        if (lastHead[p.end] && lastHead[p.end] !== p.heading) bends += 1;
+        lastHead[p.end] = p.heading;
+      }
+    });
+    var bw = maxX - minX + 1.8, bh = maxY - minY + 1.8;
+    var fit = Math.max(Math.min(aspect / bw, 1 / bh),
+      Math.min(aspect / bh, 1 / bw));
+    return { bends: bends, fit: fit, value: fit * Math.pow(0.96, bends) };
+  }
+  var cands = [];
+  function consider(mode, hits) {
+    var sh = shapeOf(placements);
+    cands.push({ mode: mode, hits: hits, placements: placements.slice(),
+      fit: sh.fit, bends: sh.bends, value: sh.value });
+  }
+  // Straight arms can never overlap; lane/snake retry roomier boxes
+  // (arms bend later) until a zero-overlap shape is found.
+  consider('straight', attempt(4.5, 'straight'));
+  [1, 1.3, 1.7, 2.3, 3.2].forEach(function (scale) {
+    consider('lane', attempt(scale, 'lane'));
   });
-  if (best && best.hits > 0) {
-    // Last resort (arms open from the first double can box each other
-    // in sooner): four straight arms can never overlap. Tiles shrink
-    // to fit the longer cross, but nothing stacks.
-    var straightHits = attempt(4.5, true);
-    if (straightHits < best.hits) {
-      best = { hits: straightHits, placements: placements.slice() };
-    }
+  [1, 1.3, 1.7, 2.3, 3.2, 4.5].forEach(function (scale) {
+    consider('snake', attempt(scale, 'snake'));
+  });
+  // Compact snake (cheap early bends) keeps very long arms' tiles
+  // readable; it only wins via the hierarchy when lane/straight
+  // would shrink tiles below 88% of its fit.
+  [1, 1.3, 1.7].forEach(function (scale) {
+    consider('snake', attempt(scale, 'compact'));
+  });
+  function bestOf(mode) {
+    var out = null;
+    cands.forEach(function (c) {
+      if (c.mode !== mode || c.hits > 0) return;
+      if (!out || c.value > out.value) out = c;
+    });
+    return out;
+  }
+  var straight = bestOf('straight'), lane = bestOf('lane'),
+    snake = bestOf('snake');
+  // Hierarchy: straight only when tiles stay readable (fit is tile
+  // unit / board height; 0.085 ~ 22px on a 260px landscape board) or
+  // nearly as big as the lane shape; lane when it keeps >=88% of the
+  // snake's tile size; snake only for very long arms. A pure
+  // bend-discount let straight win with ~8px tiles on long arms.
+  var best = null;
+  // Straight must also stay readable vs the lane shape: forcing
+  // straight to 20 tiles shrank unbalanced crosses to ~9px units
+  // (tall up/down arms on a landscape board). One bend per arm into
+  // a lane is straighter to read than a tiny straight cross.
+  if (straight && (!snake ||
+      straight.fit >= 0.82 * snake.fit) &&
+      (!lane || straight.fit >= 0.085 ||
+      straight.fit >= 0.93 * lane.fit) &&
+      (!lane || straight.fit >= 0.75 * lane.fit)) best = straight;
+  else if (lane && (!snake || lane.fit >= 0.88 * snake.fit)) best = lane;
+  else best = snake || lane || straight;
+  if (!best) { // every shape overlapped: fewest hits wins
+    cands.forEach(function (c) {
+      if (!best || c.hits < best.hits) best = c;
+    });
   }
   placements = best.placements;
   function tileBounds() {
@@ -1196,7 +1392,7 @@ function crossLayout(state, opts) {
   var bw = tb.maxX - tb.minX; var bh = tb.maxY - tb.minY;
   var fit = Math.min(aspect / bw, 1 / bh);
   var fitRotated = Math.min(aspect / bh, 1 / bw);
-  var rotated = fitRotated > fit * 1.25;
+  var rotated = fitRotated > fit * 1.35; // 19d: long arms into landscape lanes sooner
   var ROT = { right: 'down', down: 'left', left: 'up', up: 'right' };
   var headFor = { left: 'left', right: 'right', center: 'up', down: 'down' };
   if (rotated) {
@@ -1367,7 +1563,7 @@ function lastPlayLine(state, myId) {
       (lp.points ? ' · +' + lp.points : '');
   }
   return who + ' ' + verb + ' ' + lp.tile[0] + '-' + lp.tile[1] +
-    (lp.points ? ' · +' + lp.points + ' pts' : '');
+    (lp.points ? ' · +' + lp.points : '');
 }
 
 function nameFor(state, id) {
@@ -1462,6 +1658,10 @@ module.exports = {
   startRound: startRound,
   openEnds: openEnds,
   legalMoves: legalMoves,
+  previewMoves: previewMoves,
+  previewBest: previewBest,
+  fourPiecesLayout: fourPiecesLayout,
+  FOUR_PIECES_BOARD: FOUR_PIECES_BOARD,
   availableMoves: availableMoves,
   SET_SIZES: SET_SIZES,
   normalizeSetSize: normalizeSetSize,

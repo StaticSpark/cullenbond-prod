@@ -6,15 +6,16 @@
   const bar=document.createElement('div');
   bar.id='install-bar';
   bar.innerHTML='<button id="install-btn" type="button">\u2B07 Install Darts as an app</button><button id="install-x" type="button" aria-label="Dismiss">\u2715</button><div id="install-help" hidden></div>';
-  bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#1a4630;border:2px solid #f2c14e;border-radius:16px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
+  bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#1C1917;border:2px solid #F2B33D;border-radius:12px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.5)';
   document.body.appendChild(bar);
   const btn=bar.querySelector('#install-btn'),help=bar.querySelector('#install-help');
-  btn.style.cssText='flex:1;min-height:52px;font-size:17px;background:#f2c14e;color:#3a2a05';
-  bar.querySelector('#install-x').style.cssText='min-height:52px;min-width:52px;background:transparent;color:#f4f1e6;border:2px solid #2a5f42';
-  help.style.cssText='flex-basis:100%;color:#f4f1e6;font-size:16px;line-height:1.5;padding:4px 6px';
-  if(localStorage.getItem('install-dismissed'))bar.style.display='none';
+  btn.style.cssText='flex:1;min-height:52px;font-size:17px;background:#C7431F;color:#fff;border-radius:8px';
+  bar.querySelector('#install-x').style.cssText='min-height:52px;min-width:52px;background:transparent;color:#FAF6EF;border:2px solid #3A342E;border-radius:8px';
+  help.style.cssText='flex-basis:100%;color:#FAF6EF;font-size:16px;line-height:1.5;padding:4px 6px';
+  function syncBar(){var playing=document.body.classList.contains('playing')||document.body.classList.contains('over');var nl=document.getElementById('next-leg');var rm=document.getElementById('rematch');if((nl&&!nl.hidden)||(rm&&!rm.hidden)){bar.style.display='none';return;}var room=document.getElementById('room');var roomOpen=room&&!room.hidden;var finished=false;try{finished=!!localStorage.getItem('darts-finished-game');}catch(e){}bar.style.display=(localStorage.getItem('install-dismissed')||playing||roomOpen||!finished)?'none':'flex';}
+syncBar();new MutationObserver(syncBar).observe(document.body,{attributes:true,attributeFilter:['class']});var roomEl=document.getElementById('room');if(roomEl)new MutationObserver(syncBar).observe(roomEl,{attributes:true,attributeFilter:['hidden']});setInterval(syncBar,2000);
   bar.querySelector('#install-x').onclick=()=>{bar.style.display='none';localStorage.setItem('install-dismissed','1');};
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;bar.style.display='flex';});
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;syncBar();});
   window.addEventListener('appinstalled',()=>{bar.style.display='none';});
   btn.onclick=async()=>{
     if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;bar.style.display='none';return;}

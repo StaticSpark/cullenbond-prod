@@ -1,4 +1,4 @@
-// Pure game logic for the virtual darts mock-money website.
+// Pure game logic for the virtual darts website.
 // No DOM, no storage — plain functions over plain state, testable with
 // `node --test`. Loads in the browser as window.DartsLogic and in Node
 // via module.exports. The app worker uses the identical geometry spec.
@@ -15,8 +15,8 @@
 // Bust (below 0, exactly 1, or 0 without a double) voids the whole turn.
 // Legs + match, first to 2 legs by default, leg starter alternates.
 //
-// Mock money: every player starts with $20 mock. Balance = 20 + net
-// (+ any mock top-ups). No real money ever moves.
+// Free game: points decide matches. Local score history lives in
+// local-stats.js, on the device only.
 
 (function (root, factory) {
   const api = factory();
@@ -36,10 +36,8 @@
     doubleOuter: 1.0,
   };
   const ROOM_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I/L/O — easy to read aloud
-  const STAKES = [1, 5];
-  const START_BALANCE = 20; // mock dollars
-  const TOP_UP = 20; // mock dollars per top-up tap
-  const START_SCORES = [301, 501, 'cricket'];
+  const START_SCORES = [301, 501, 'cricket', 'countup'];
+  const COUNTUP_ROUNDS = 8; // Count-Up: 8 rounds each, highest total wins; tied leaders play extra rounds
   const CRICKET_NUMBERS = [20, 19, 18, 17, 16, 15, 25];
   function emptyMarks() { var m = {}; CRICKET_NUMBERS.forEach(function (n) { m[n] = 0; }); return m; }
   function markSymbol(n) { return n >= 3 ? '⊗' : n === 2 ? '✕' : n === 1 ? '/' : '·'; }
@@ -205,7 +203,6 @@
   //   turnDarts: [scoreAt result], turnStartRemaining,
   //   lastTurn: null | { playerId, darts, bust, checkout },
   //   legWinnerId, matchWinnerId,
-  //   pot, ledger, topUps,
   // }
 
   function clone(state) {
@@ -247,26 +244,22 @@
       turnStartRemaining: 501,
       marks: cricketMaps(players).marks,
       points: cricketMaps(players).points,
+      turns: {},
       lastTurn: null,
       legWinnerId: null,
       matchWinnerId: null,
-      pot: null,
-      ledger: [],
-      topUps: {},
     };
   }
 
-  // Replace the table (2-4 players). Any pot is cleared — the people
-  // changed — but the mock ledger/top-ups stay by seat id.
+  // Replace the table (2-4 players).
   function setPlayers(state, list) {
     const next = clone(state);
     next.players = cleanPlayers(list);
-    next.pot = null;
     next.phase = 'setup';
     next.remaining = {};
     next.legsWon = {};
     next.players.forEach((p) => {
-      next.remaining[p.id] = next.startScore === 'cricket' ? 0 : next.startScore;
+      next.remaining[p.id] = (next.startScore === 'cricket' || next.startScore === 'countup') ? 0 : next.startScore;
       next.legsWon[p.id] = 0;
     });
     next.currentIdx = 0;
@@ -275,6 +268,7 @@
     next.turnDarts = [];
     next.marks = cricketMaps(next.players).marks;
     next.points = cricketMaps(next.players).points;
+    next.turns = {};
     next.lastTurn = null;
     next.legWinnerId = null;
     next.matchWinnerId = null;
@@ -286,8 +280,8 @@
     const next = clone(state);
     next.startScore = score;
     if (next.phase === 'setup') {
-      next.players.forEach((p) => { next.remaining[p.id] = score === 'cricket' ? 0 : score; });
-      next.turnStartRemaining = score === 'cricket' ? 0 : score;
+      next.players.forEach((p) => { next.remaining[p.id] = (score === 'cricket' || score === 'countup') ? 0 : score; });
+      next.turnStartRemaining = (score === 'cricket' || score === 'countup') ? 0 : score;
     }
     return next;
   }
@@ -299,7 +293,7 @@
     return next;
   }
 
-  // Start (or restart) the match. Keeps players, pot, ledger, top-ups.
+  // Start (or restart) the match. Keeps players and settings.
   function startMatch(state) {
     const next = clone(state);
     next.phase = 'playing';
@@ -309,13 +303,14 @@
     next.remaining = {};
     next.legsWon = {};
     next.players.forEach((p) => {
-      next.remaining[p.id] = next.startScore === 'cricket' ? 0 : next.startScore;
+      next.remaining[p.id] = (next.startScore === 'cricket' || next.startScore === 'countup') ? 0 : next.startScore;
       next.legsWon[p.id] = 0;
     });
     next.marks = cricketMaps(next.players).marks;
     next.points = cricketMaps(next.players).points;
+    next.turns = {};
     next.turnDarts = [];
-    next.turnStartRemaining = next.startScore === 'cricket' ? 0 : next.startScore;
+    next.turnStartRemaining = (next.startScore === 'cricket' || next.startScore === 'countup') ? 0 : next.startScore;
     next.lastTurn = null;
     next.legWinnerId = null;
     next.matchWinnerId = null;
@@ -363,9 +358,6 @@
       if (next.legsWon[player.id] >= next.legsToWin) {
         next.phase = 'matchOver';
         next.matchWinnerId = player.id;
-        if (next.pot && next.pot.inIds.length >= 2 && next.pot.inIds.includes(player.id)) {
-          return pickWinner(next, player.id);
-        }
       } else next.phase = 'legOver';
       return next;
     }
@@ -373,6 +365,36 @@
       next.lastTurn = { playerId: player.id, darts: next.turnDarts, bust: false, checkout: false };
       advanceTurn(next);
     }
+    return next;
+  }
+
+  // Count-Up dart on an already-cloned state: score adds up, highest
+  // total after COUNTUP_ROUNDS turns each wins the leg; tied leaders
+  // play extra rounds (turns stay equal). No bust.
+  function throwCountupDart(next, player, dart) {
+    if (!next.points) { var cm = cricketMaps(next.players); next.marks = cm.marks; next.points = cm.points; }
+    if (!next.turns) next.turns = {};
+    next.points[player.id] = (next.points[player.id] || 0) + dart.score;
+    if (next.turnDarts.length < 3) return next;
+    next.turns[player.id] = (next.turns[player.id] || 0) + 1;
+    next.lastTurn = { playerId: player.id, darts: next.turnDarts, bust: false, checkout: false };
+    var allDone = next.players.every(function (p) { return (next.turns[p.id] || 0) >= COUNTUP_ROUNDS; })
+      && next.players.every(function (p) { return (next.turns[p.id] || 0) === (next.turns[next.players[0].id] || 0); });
+    if (allDone) {
+      var best = Math.max.apply(null, next.players.map(function (p) { return next.points[p.id] || 0; }));
+      var leaders = next.players.filter(function (p) { return (next.points[p.id] || 0) === best; });
+      if (leaders.length === 1) {
+        var winner = leaders[0];
+        next.legsWon[winner.id] += 1;
+        next.legWinnerId = winner.id;
+        if (next.legsWon[winner.id] >= next.legsToWin) {
+          next.phase = 'matchOver';
+          next.matchWinnerId = winner.id;
+        } else next.phase = 'legOver';
+        return next;
+      }
+    }
+    advanceTurn(next);
     return next;
   }
 
@@ -387,6 +409,7 @@
     const dart = scoreAt(x, y);
     next.turnDarts.push(dart);
     if (next.startScore === 'cricket') return throwCricketDart(next, player, dart);
+    if (next.startScore === 'countup') return throwCountupDart(next, player, dart);
     const left = next.remaining[player.id] - dart.score;
 
     const bust = left < 0 || left === 1 || (left === 0 && !dart.isDouble);
@@ -405,10 +428,6 @@
       if (next.legsWon[player.id] >= next.legsToWin) {
         next.phase = 'matchOver';
         next.matchWinnerId = player.id;
-        // Winner takes the pot, if they were in it.
-        if (next.pot && next.pot.inIds.length >= 2 && next.pot.inIds.includes(player.id)) {
-          return pickWinner(next, player.id);
-        }
       } else {
         next.phase = 'legOver';
       }
@@ -429,11 +448,12 @@
     next.legNumber += 1;
     next.legStarterIdx = (next.legStarterIdx + 1) % next.players.length;
     next.currentIdx = next.legStarterIdx;
-    next.players.forEach((p) => { next.remaining[p.id] = next.startScore === 'cricket' ? 0 : next.startScore; });
+    next.players.forEach((p) => { next.remaining[p.id] = (next.startScore === 'cricket' || next.startScore === 'countup') ? 0 : next.startScore; });
     next.marks = cricketMaps(next.players).marks;
     next.points = cricketMaps(next.players).points;
+    next.turns = {};
     next.turnDarts = [];
-    next.turnStartRemaining = next.startScore === 'cricket' ? 0 : next.startScore;
+    next.turnStartRemaining = (next.startScore === 'cricket' || next.startScore === 'countup') ? 0 : next.startScore;
     next.lastTurn = null;
     next.legWinnerId = null;
     next.phase = 'playing';
@@ -459,6 +479,7 @@
   // a checkout or low enough for T19 to bust.
   function botAim(state, rng) {
     const player = currentPlayer(state);
+    if (state.startScore === 'countup') return pointFor(20, 3);
     if (state.startScore === 'cricket' && state.marks) {
       for (var i = 0; i < CRICKET_NUMBERS.length; i += 1) {
         var n = CRICKET_NUMBERS[i];
@@ -527,7 +548,7 @@
   // center), so a 72-125px sweet zone was physically unreachable
   // with a mouse — normal 30-50px pulls always read "weak". At 110
   // the sweet zone is a 50-86px pull and drop ends at ~39px.
-  const SLING = { minPower: 0.1, sweetLow: 0.35, sweetHigh: 0.75, maxDragPx: 160 }; // real pull-back: sweet 56-120px
+  const SLING = { minPower: 0.1, sweetLow: 0.35, sweetHigh: 0.8, maxDragPx: 160 }; // real pull-back: sweet 56-120px
 
   function pullPower(dragDownPx, maxDragPx) {
     const max = Number.isFinite(maxDragPx) && maxDragPx > 0 ? maxDragPx : SLING.maxDragPx;
@@ -543,9 +564,9 @@
     // (p=0.1 -> 0.235), so drop-compensating a weak pull hits Bull ~1%.
     // Sweet zone is flat-ish (0.085 -> 0.105): the old 0.09 -> 0.14 made
     // the far half of "green" a trap (turn 65 at p=0.35, 43 at p=0.75).
-    if (p < SLING.sweetLow) return 0.085 + 0.6 * (SLING.sweetLow - p);
-    if (p <= SLING.sweetHigh) return 0.085 + 0.02 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
-    return 0.105 * Math.exp(6 * (p - SLING.sweetHigh));
+    if (p < SLING.sweetLow) return 0.1 + 0.6 * (SLING.sweetLow - p);
+    if (p <= SLING.sweetHigh) return 0.1 + 0.02 * ((p - SLING.sweetLow) / (SLING.sweetHigh - SLING.sweetLow));
+    return 0.12 * Math.exp(6 * (p - SLING.sweetHigh));
   }
   
   // The ONE wobble formula: crosshair display and release landing must
@@ -554,17 +575,18 @@
   // Residual gaussian on release is WOBBLE_RESIDUAL * sigma, so a
   // well-timed release can hit every number (triples/doubles ~38%,
   // bull ~28% in sim) while a random release stays rough (~13%/19%/5%).
-  const WOBBLE_RESIDUAL = 0.35;
+  const WOBBLE_RESIDUAL = 0.65; // v20261218u: timed T20 was 34% (too easy); now ~23% High
   function wobbleOffset(nowMs, sigma) {
     const sg = Number.isFinite(sigma) ? sigma : 0;
     const t = (Number.isFinite(nowMs) ? nowMs : 0) / 1000;
-    return { x: Math.sin(t * 2.7) * sg, y: Math.sin(t * 3.9 + 1.3) * sg, sigma: sg };
+    const amp = 0.8 + 0.4 * Math.sin(t * 1.9); // breathing ring: release when it shrinks (v20261218u)
+  return { x: Math.sin(t * 2.7) * sg * amp, y: Math.sin(t * 3.9 + 1.3) * sg * amp, sigma: sg };
   }
 
   function slingDrop(power) {
     const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
     if (p < 0.35) return (0.35 - p) * 2.2; // weak pull drops low
-    if (p > 0.75) return -(p - 0.75) * 1.1; // strong pull overshoots high/off board
+    if (p > SLING.sweetHigh) return -0.06 * (1 - Math.exp(-(p - SLING.sweetHigh) / 0.08)); // soft cap: max pull = just above double ring, never launched (v20261218u) // Dec18: D20 shot really high; gentler overshoot
     return 0;
   }
 
@@ -578,7 +600,7 @@
 
   // Landing point for a slingshot release at an aim point.
   // Aim assist (Pro Darts-style): scales wobble sigma only, never sold.
-  const ASSIST = { high: 0.75, med: 1.05, off: 1.45 };
+  const ASSIST = { high: 0.95, med: 1.15, off: 1.6 }; // v20261218u: High timed T20 34%->23%, random ~10%
   function assistScale(name) {
     return Object.prototype.hasOwnProperty.call(ASSIST, name) ? ASSIST[name] : 1.0;
   }
@@ -603,15 +625,25 @@
 
   function slingLanding(aim, power, steer, rng, assist) {
     const p = Math.max(0, Math.min(1, Number.isFinite(power) ? power : 0));
-    const scale = Number.isFinite(assist) ? Math.max(0.4, Math.min(1.6, assist)) : 1;
+    const scale = Number.isFinite(assist) ? Math.max(0.2, Math.min(1.6, assist)) /* floor < High residual 0.2625: High<Med<Off spread */ : 1;
     const sigma = slingSigma(p) * scale;
     const x = aim.x + (Number.isFinite(steer) ? steer : 0) + gaussian(rng) * sigma;
     const y = aim.y - slingDrop(p) + gaussian(rng) * sigma;
     return { ...scoreAt(x, y), power: p, sigma };
   }
 
+  function cryptoRng() {
+    try {
+      const c = typeof globalThis !== 'undefined' && globalThis.crypto;
+      if (c && typeof c.getRandomValues === 'function') {
+        const a = new Uint32Array(1); c.getRandomValues(a);
+        return a[0] / 0x100000000;
+      }
+    } catch (e) { /* fallback below */ }
+    return Math.random();
+  }
   function genRoomCode(rng) {
-    const r = typeof rng === 'function' ? rng : Math.random;
+    const r = typeof rng === 'function' ? rng : cryptoRng;
     let code = '';
     for (let i = 0; i < 4; i += 1) {
       code += ROOM_LETTERS[Math.floor(r() * ROOM_LETTERS.length) % ROOM_LETTERS.length];
@@ -621,87 +653,18 @@
 
   function normalizeRoomCode(input) {
     if (typeof input !== 'string') return null;
-    const code = input.trim().toUpperCase();
-    return /^[A-Z]{4}$/.test(code) ? code : null;
-  }
-
-  // ---- mock pot / balances (ledger only, no real money) ----------------
-
-  function startPot(state, stake) {
-    if (!STAKES.includes(stake)) return state;
-    const next = clone(state);
-    next.pot = { stake, inIds: next.players.map((pl) => pl.id) }; // everyone IN; tap to sit out
-    return next;
-  }
-
-  function togglePotPlayer(state, playerId) {
-    if (!state.pot || !state.players.some((pl) => pl.id === playerId)) return state;
-    const next = clone(state);
-    next.pot.inIds = next.pot.inIds.includes(playerId)
-      ? next.pot.inIds.filter((id) => id !== playerId)
-      : [...next.pot.inIds, playerId];
-    return next;
-  }
-
-  function cancelPot(state) {
-    if (!state.pot) return state;
-    const next = clone(state);
-    next.pot = null;
-    return next;
-  }
-
-  function potTotal(pot) {
-    return pot ? pot.stake * pot.inIds.length : 0;
-  }
-
-  // Settle the pot to a winner who was IN (2+ in). No-op otherwise.
-  function pickWinner(state, winnerId) {
-    if (!state.pot || state.pot.inIds.length < 2 || !state.pot.inIds.includes(winnerId)) return state;
-    const next = clone(state);
-    next.ledger = [...(next.ledger || []), {
-      id: 'l' + ((next.ledger || []).length + 1),
-      winnerId,
-      stake: next.pot.stake,
-      inIds: [...next.pot.inIds],
-      pot: potTotal(next.pot),
-    }];
-    next.pot = null;
-    return next;
-  }
-
-  function topUp(state, playerId) {
-    if (!state.players.some((pl) => pl.id === playerId)) return state;
-    const next = clone(state);
-    next.topUps = { ...(next.topUps || {}) };
-    next.topUps[playerId] = (next.topUps[playerId] || 0) + TOP_UP;
-    return next;
-  }
-
-  // Per-player mock balance: start + settled-pot net + top-ups. Net is zero-sum.
-  function balances(state) {
-    const net = {};
-    state.players.forEach((pl) => { net[pl.id] = 0; });
-    (state.ledger || []).forEach((entry) => {
-      entry.inIds.forEach((id) => { net[id] = (net[id] || 0) - entry.stake; });
-      net[entry.winnerId] = (net[entry.winnerId] || 0) + entry.pot;
-    });
-    return state.players.map((pl) => ({
-      id: pl.id,
-      name: pl.name,
-      net: net[pl.id] || 0,
-      balance: START_BALANCE + (net[pl.id] || 0) + ((state.topUps || {})[pl.id] || 0),
-    }));
-  }
-
-  function formatMoney(amount) {
-    if (amount > 0) return '+$' + amount;
-    if (amount < 0) return '-$' + Math.abs(amount);
-    return '$0';
+    const s = input.trim().toUpperCase();
+    // Pasted join link / spaced or hyphenated code still joins; generated
+    // codes never contain I/L/O, so those fail fast instead of a 36s
+    // broker rotation chasing a room that cannot exist.
+    const m = s.match(/(?:JOIN=|JOIN\/)([A-Z]{2}-[A-Z]{2}|[A-Z]{4})(?![A-Z0-9-])/);
+    const code = m ? m[1].replace(/-/g, '') : s.replace(/[\s-]/g, '');
+    return /^[A-Z]{4}$/.test(code) && !/[ILO]/.test(code) ? code : null;
   }
 
   return {
-    SEGMENTS, RADII, ROOM_LETTERS, STAKES, START_BALANCE, TOP_UP,
-    START_SCORES, CRICKET_NUMBERS, BOT_SPREAD, BOT_COVER_T19, SLING,
+    SEGMENTS, RADII, ROOM_LETTERS,
+    START_SCORES, COUNTUP_ROUNDS, CRICKET_NUMBERS, BOT_SPREAD, BOT_COVER_T19, SLING,
     emptyMarks, markSymbol, scoreAt, pointFor, pointForLabel,
     checkoutHint, createInitialState, setPlayers, setStartScore,
     setLegsToWin, startMatch, currentPlayer, dartsLeft, throwDart,
@@ -710,7 +673,5 @@
     WOBBLE_RESIDUAL, wobbleOffset,
     ASSIST, assistScale, flickPower, boardSizeFor,
     genRoomCode, normalizeRoomCode,
-    startPot, togglePotPlayer, cancelPot, potTotal, pickWinner,
-    topUp, balances, formatMoney,
   };
 });

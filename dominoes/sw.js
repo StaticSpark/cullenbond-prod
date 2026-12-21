@@ -1,5 +1,5 @@
-const CACHE='dominoes-pwa-v20261218d-security';
-const ASSETS=["./", "index.html", "app.js", "logic.js", "game.js", "net.js", "qr.js", "fx.js", "install.js", "balance-presence.js", "themes.js", "themes-init.js", "stats.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE='dominoes-pwa-swarm-2026-12-20f';
+const ASSETS=["./", "index.html", "app.js", "logic.js", "game.js", "net.js", "qr.js", "fx.js", "install.js", "colyseus.js", "colyseus-transport.js", "colyseus-ui.js", "balance-presence.js", "themes.js", "themes-init.js", "stats.js", "terms.html", "privacy.html", "support.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

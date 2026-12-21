@@ -110,11 +110,18 @@ function utf8Decode(bytes) {
   return out;
 }
 
-// 16+ hex chars from Math.random/Date. NOT cryptographic — just hard
-// enough to guess for a friendly game's hand topic / player token.
+// 24 hex chars. Crypto-random where the runtime offers it (web,
+// modern Hermes); Math.random fallback is NOT cryptographic and is
+// only hard-to-guess for a friendly game's hand topic / player token.
 function randomToken() {
-  // Random chunks first (a timestamp prefix would be predictable and
-  // identical across clients); Date.now() is mixed into the last chunk.
+  try {
+    const c = typeof globalThis !== 'undefined' && globalThis.crypto;
+    if (c && typeof c.getRandomValues === 'function') {
+      const bytes = new Uint8Array(12);
+      c.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) { /* fall through to non-crypto fallback */ }
   const chunk = () => Math.floor(Math.random() * 0xffffffff);
   const mixed = (chunk() ^ (Date.now() & 0xffffffff)) >>> 0;
   return [chunk(), chunk(), mixed]

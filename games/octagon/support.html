@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>OCTAGON — Support / report a player</title></head>
+<body style="font-family:system-ui;max-width:640px;margin:24px auto;padding:16px;line-height:1.5">
+<h1>Support — report a player</h1>
+<p>Zero tolerance for abusive display names or content. Block/Report sits by each waiting name in the queue; reporting also blocks on this device.</p>
+<p id=report></p>
+<p>Support email: <b>not set yet</b> — Cullen tap before launch: add a monitored address here. Until then, keep the report details above; sent reports are reviewed and acted on within 24 hours once a contact is published.</p>
+<p><a href="index.html">Back to OCTAGON</a></p>
+<script>
+var q=new URLSearchParams(location.search);
+if(q.get('report'))document.getElementById('report').textContent=
+ 'Report: '+(q.get('name')||'Player')+' · id '+(q.get('id')||'(unknown)')+
+ ' · where '+(q.get('context')||'queue')+' · when '+(q.get('ts')||'');
+</script></body></html>

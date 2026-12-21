@@ -14,7 +14,6 @@ const ALLOWED_EVENTS = {
   drive: ['app_open','heartbeat','route_computed','savings_shown'],
   darts: ['app_open','heartbeat','room_created','room_joined','game_finished'],
   dominoes: ['app_open','heartbeat','room_created','room_joined','game_finished'],
-  partybus: ['app_open','heartbeat','ride_demo_joined'],
 };
 const INSTALL_KEY = 'cullen-stats-install-v1';
 const LAST_OPEN_KEY = 'cullen-stats-last-open-v1';

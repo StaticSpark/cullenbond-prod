@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081 ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:* wss://colyseus-server-production-41edf067.up.railway.app https://colyseus-server-production-41edf067.up.railway.app wss://*.trycloudflare.com https://*.trycloudflare.com wss://*.lhr.life https://*.lhr.life; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b2418">
 <meta name="mobile-web-app-capable" content="yes">
@@ -52,6 +52,8 @@
   .opp{background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:14px;padding:8px 12px;text-align:center;min-width:110px}
   .opp.turn{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
   .opp-name{font-weight:800;font-size:1.0625rem}
+  .score-bar{display:inline-block;width:44px;height:5px;border-radius:3px;background:#1d3a2a;overflow:hidden;vertical-align:middle;margin-left:6px}
+  .score-bar>span{display:block;height:5px;border-radius:3px;background:#ffd34d}
   .opp-tiles{display:flex;gap:3px;justify-content:center;margin-top:6px;flex-wrap:wrap}
   .facedown{width:14px;height:28px;border-radius:3px;background:repeating-linear-gradient(45deg,#7a2e2e 0 4px,#5c2222 4px 8px);border:1px solid #d8c9a3}
   #hint-line{text-align:center;color:var(--gold);font-size:1.375rem;font-weight:800;margin:0 0 10px;min-height:28px}
@@ -257,6 +259,7 @@
   #my-hand button.tile-btn:first-child{margin-left:0}
   #my-hand button.legal{z-index:2}
   #my-hand button.selected{z-index:3}
+  .tile-badge{position:absolute;top:-8px;right:-6px;z-index:5;background:#16a34a;color:#fff;border-radius:999px;padding:1px 6px;font-size:.8125rem;font-weight:900}
   #my-hand button:not(.legal){opacity:.55}
   @media (orientation:landscape) and (max-height:540px){
     body.playing #board{min-height:0}
@@ -323,7 +326,7 @@
   .opp{flex:1 1 0;min-width:0}
   .opp-name{display:flex;gap:6px;align-items:baseline;min-width:0}
   .opp-who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .opp-pts{flex:none;color:var(--gold)}
+  .opp-pts{flex:none;color:var(--gold);font-size:1.375rem;font-weight:900;line-height:1}
   .opp-count{flex:none;color:var(--muted);font-size:.75rem}
   #boneyard-line{flex:none}
   .cross .end-cap{flex-direction:column;gap:0;line-height:1.1}
@@ -345,9 +348,9 @@
     .opp .avatar{display:none}
     .opp-who{font-size:.8125rem}
     .opp-star{display:none}
-    .opp-pts{font-size:.7812rem}
+    .opp-pts{font-size:1.25rem}
     #mode-line{display:none}
-    #room-qr{width:170px!important;height:170px!important}
+    #room-qr{width:min(76vw,250px)!important;height:auto!important;aspect-ratio:1}
     .balance-strip{white-space:normal;overflow:visible;text-overflow:clip;font-size:.6875rem;line-height:1.3}
     #leave-game{border:2px solid var(--card-edge);border-radius:999px;padding:4px 12px}
   }
@@ -430,7 +433,7 @@
     body.lobby.playing #game{display:flex;flex-direction:column;overflow-y:auto}
     body.lobby #lobby-controls,body.lobby #lobby-share{grid-area:auto;width:100%;flex:none}
     body.lobby #room-invite{flex:none}
-    body.lobby #room-qr{width:min(34dvh,220px)!important;height:auto!important;aspect-ratio:1}
+    body.lobby #room-qr{width:min(56dvh,260px)!important;height:auto!important;aspect-ratio:1}
     #game-strip,#score-line,#hand-head{min-width:0}
     .boneyard-btn{max-width:100%;white-space:normal}
   }
@@ -447,6 +450,198 @@
   .theme-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
   .theme-row button{flex:1 1 30%;min-height:48px;font-size:.875rem}
   .theme-row button[aria-pressed="true"]{outline:3px solid var(--gold)}
+
+  /* Backlog designer fixes 2026-12-18b: XL targets 44 + score strip
+     + floating +N. Last in cascade on purpose. */
+  #pause-btn,#leave-game,#sound-btn{min-height:44px;min-width:44px;padding:8px 14px}
+  #game-top{min-height:44px}
+  .boneyard-btn{min-height:44px;min-width:44px;justify-content:center}
+  #hand-actions button,#end-choice button{min-height:44px;min-width:44px}
+  #hand-head{min-height:44px}
+  .opp{min-height:44px}
+  .opp.me{border-color:var(--gold)}
+  .score-target{flex:none;align-self:center;color:var(--muted);font-weight:800;font-size:.8125rem;white-space:nowrap}
+  .opp-mod button{min-height:44px;min-width:44px}
+  .cross .end-cap,.end-cap{min-height:44px;min-width:44px}
+  .balance-debt{min-height:44px}
+  #home-options summary{min-height:44px;display:flex;align-items:center;justify-content:center}
+  #my-hand button.tile-btn{min-width:44px;min-height:44px}
+  .fx-points{position:fixed;z-index:61;pointer-events:none;transform:translate(-50%,-100%);
+    color:#ffe27a;font-size:1.875rem;font-weight:900;text-shadow:0 2px 4px rgba(0,0,0,.65);
+    animation:fx-points-rise 1.1s ease-out forwards}
+  @keyframes fx-points-rise{0%{opacity:0;margin-top:0}15%{opacity:1}75%{opacity:1}100%{opacity:0;margin-top:-38px}}
+  @media (prefers-reduced-motion: reduce){.fx-points{animation:none;opacity:1}}
+  @media (orientation:landscape) and (max-height:540px){
+    #install-bar{display:none!important}
+    #pause-btn,#leave-game,#sound-btn{min-height:44px}
+    #hand-head{min-height:44px}
+    /* Score strip in the right rail: chips stack at natural height
+       (flex-basis 130px is a row width, not a column height). */
+    #game-strip{flex-direction:column;align-items:stretch}
+    #game-strip #opponents{flex-direction:column;gap:6px;width:100%}
+    #game-strip .opp{flex:none;width:100%}
+    .score-target{align-self:flex-start}
+    #boneyard-line{width:100%;margin:0}
+    .boneyard-btn{width:100%}
+    #game-strip .opp{padding:2px 8px}
+    #game-strip .opp .avatar{display:none}
+    .score-target{font-size:clamp(13px,.8125rem,17px)}
+    .boneyard-btn .facedown{display:none}
+  }
+  /* QA 2026-12-19c: Block/Report must not overlap the next seat card
+     or clip "first to 150" (seen at 1100px, match-over). Seat cards
+     wrap their contents; wide screens give seats room to fit. */
+  .opp{flex-wrap:wrap;row-gap:4px}
+  .opp-tiles{min-width:0;overflow:hidden}
+  .opp-mod{flex-wrap:wrap}
+  @media (min-width:900px){.opp{flex:1 1 340px}}
+  /* QA 2026-12-19c XL: option pickers wrap instead of pushing
+     Double-12 / $10 off-screen at 200% text (h-overflow was 337px). */
+  #bot-picker,#set-picker,#stake-picker{flex-wrap:wrap}
+  #bot-picker button,#set-picker button,#stake-picker button{flex:1 1 30%;min-width:0;overflow-wrap:break-word;font-size:clamp(14px,1rem,20px)}
+  /* Board redesign 2026-12-19d: straight lanes on a faint cross
+     guide (spinner center), XL landscape rail never wraps into a
+     second off-screen column (boneyard was pushed to x=833). */
+  body.playing #board{background:
+    linear-gradient(rgba(242,193,78,.07),rgba(242,193,78,.07)) center/100% 2px no-repeat,
+    linear-gradient(rgba(242,193,78,.07),rgba(242,193,78,.07)) center/2px 100% no-repeat,
+    radial-gradient(90% 90% at 50% 50%,#17452e 0%,var(--table-felt) 78%)!important}
+  .opp-pts{font-size:clamp(18px,1.375rem,26px)}
+  .cross-tile.spinner{box-shadow:inset 0 0 0 3px var(--gold),0 0 0 3px rgba(242,193,78,.45),0 2px 5px rgba(0,0,0,.35)}
+  @media (orientation:landscape) and (max-height:540px){
+    #game-strip{flex-wrap:nowrap;min-height:0;overflow:hidden}
+    #game-strip #opponents{flex-wrap:nowrap;min-height:0;overflow:hidden}
+    #game-strip .opp{flex:none}
+    #boneyard-line{flex:none}
+    /* Header already reads "FIVES to 150"; duplicate target in the
+       rail clipped under Boneyard when Block/Report show. */
+    #game-strip .score-target{display:none}
+  }
+  /* Unify 2026-12-19g: 3-4 player landscape rail — every seat reachable,
+     boneyard stays pinned visible (third seat was clipped). */
+  @media (orientation:landscape) and (max-height:540px){
+    #game-strip #opponents{overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;scrollbar-width:thin}
+    #game-strip .opp{padding:2px 8px;row-gap:2px}
+  }
+
+  /* Unify 2026-12-19g designer: ONE landscape table on web + RN.
+     Left seat rail + tall board + hand pinned below (RN scoreboard
+     order, rotated). The old 228px RIGHT rail clipped seat 3/4 under
+     Boneyard; a full-width board shrank tiles (cross is height-
+     limited: 814x191 gave unit ~11, 610x286 gives ~18). Every seat,
+     boneyard and tile on screen, no scroll in the game. */
+  @media (orientation:landscape) and (max-height:540px){
+    body.playing main{padding:4px}
+    body.playing #game{display:grid;grid-template-columns:216px minmax(0,1fr);
+      grid-template-rows:auto minmax(0,1fr) auto auto;
+      grid-template-areas:"top top" "strip board" "strip score" "hand hand";
+      column-gap:8px;row-gap:3px;padding:6px 10px}
+    #game-top{grid-area:top;min-height:44px}
+    #game-strip{grid-area:strip;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:6px;overflow:visible;min-height:0}
+    #game-strip #opponents{flex-direction:column;flex-wrap:nowrap;overflow:visible;flex:none;min-width:0;gap:6px;width:100%}
+    #game-strip .opp{flex:none;width:100%;min-height:44px;flex-wrap:nowrap;padding:2px 8px;row-gap:0}
+    #game-strip .opp-name{min-width:0}
+    #game-strip .opp-mod{flex-wrap:nowrap;gap:4px}
+    #game-strip .opp-mod button{min-height:44px;min-width:44px;padding:4px 8px;font-size:.75rem}
+    #game-strip .score-target{display:block}
+    #boneyard-line{flex:none;width:100%;margin:0}
+    .boneyard-btn{width:100%}
+    body.playing #board{grid-area:board;min-height:0}
+    #score-line{grid-area:score;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center;font-size:.75rem;min-height:0}
+    #hand-head{grid-area:hand;justify-self:end;align-self:center;z-index:2;flex-wrap:nowrap;min-height:24px;background:var(--card);padding-left:8px}
+    #hand-title{flex:none;font-size:.75rem}
+    #my-hand{grid-area:hand;padding-top:4px}
+    #round-over,#balance{grid-area:score}
+    #round-over{padding:6px;font-size:1rem}
+    body.lobby.playing #game{display:flex;flex-direction:column;overflow-y:auto}
+    body.lobby #lobby-controls,body.lobby #lobby-share{grid-area:auto;width:100%;flex:none}
+  }
+  /* 19i LAST cascade: lobby one landscape screen (seats | QR | Start),
+     end-choice above lifted hand tiles. */
+  @media (orientation:landscape) and (max-height:540px){
+    body.lobby.playing #game{display:grid;grid-template-columns:216px minmax(0,1fr) 260px;
+      grid-template-rows:auto minmax(0,1fr) auto;
+      grid-template-areas:"top top top" "strip invite controls" "strip invite share";
+      column-gap:10px;row-gap:4px;overflow:hidden;height:calc(100dvh - 8px)}
+    body.lobby #game-top{grid-area:top}
+    body.lobby #game-strip{grid-area:strip;overflow:hidden}
+    body.lobby #room-invite{grid-area:invite;align-self:center;text-align:center;min-width:0}
+    body.lobby #lobby-controls{grid-area:controls;align-self:end;width:auto}
+    body.lobby #lobby-share{grid-area:share;align-self:start;width:auto;flex-direction:column}
+    body.lobby #room-qr{width:min(36dvh,180px)!important;height:auto!important;margin:4px auto!important}
+    body.lobby #room-code{font-size:2rem}
+    body.lobby #lobby-controls button{min-height:52px;width:100%}
+    body.lobby #hint-line,body.lobby #board,body.lobby #score-line,body.lobby #hand-head,body.lobby #my-hand{display:none!important}
+    #hand-head{z-index:10}
+    #end-choice{position:relative;z-index:10}
+  }
+
+    /* public queue landscape (2026-12-19): short-height sideways screens */
+    #public-queue{max-width:560px;margin:12px auto}
+    #public-queue button{min-height:44px;min-width:44px}
+    @media (max-height:520px){#public-queue{max-height:78vh;overflow-y:auto;padding:8px}
+      #public-queue h2{font-size:1.125rem;margin:4px 0}#presence{max-height:78vh;overflow-y:auto}}
+
+  /* Landscape hand fit (2026-12-19 proof shot: tiles clipped at
+     bottom, YOUR HAND overlapped last tile at 844x390). */
+  @media (orientation:landscape) and (max-height:540px){
+    body.playing #game{height:calc(100dvh - 8px);overflow:hidden}
+    body.playing #my-hand .tile .half{width:min(var(--hh,36px),30px);height:min(var(--hh,36px),30px)}
+    body.playing #hand-title{display:none}
+  }
+  /* Design parity 2026-12-19: real-people queue visible on home
+     (not buried in Options); avatar + gold turn ring in landscape
+     rail like competitor seat cards. */
+  #public-queue{border:2px solid var(--gold,#f2c14e);border-radius:18px;padding:10px;background:var(--card,#1a4630)}
+  #presence{margin-top:8px}
+  @media (orientation:landscape) and (max-height:540px){
+    /* Home fits one landscape screen: title+PARTY+PRACTICE/JOIN+queue */
+    body:not(.playing) h1{font-size:1.4rem;margin:2px 0 0}
+    body:not(.playing) main>.note{margin:0 0 6px!important}
+    button.start-btn{min-height:56px;font-size:1.8rem}
+    #home-cards{margin-top:6px}
+    #home-cards button{min-height:52px;font-size:1.15rem}
+    #public-queue{margin:6px auto;padding:6px 10px}
+    #public-queue h2{font-size:1rem;margin:2px 0}
+    #public-queue .note{margin:2px 0 6px}
+    #public-queue button{min-height:44px}
+    #game-strip .opp .avatar{display:inline-flex;width:24px;height:24px;font-size:.75rem}
+    #game-strip .opp.turn{outline:2px solid var(--gold,#f2c14e);outline-offset:-2px}
+  }
+
+  /* Portrait-first lobby 2026-12-20 (Cullen: landscape was a flop;
+     waiting room showed giant empty Add bot/Start blocks).
+     Root cause: #lobby-controls is a COLUMN, but its buttons carried
+     flex:1 1 140px from the row-wrap rule — in a column that 140px
+     basis is HEIGHT, so Start/Add bot rendered as 140px+ empty
+     blocks and pushed Start off-screen at XL text. Lobby buttons
+     now size to content: share row primary, Start compact green,
+     no giant blocks, whole waiting room on one portrait screen. */
+  body.lobby #game{gap:6px}
+  body.lobby #room-code{font-size:clamp(30px,2.5rem,52px);letter-spacing:.14em;white-space:nowrap;line-height:1.15}
+  body.lobby #room-invite .note{font-size:clamp(14px,1rem,22px);margin:2px 0}
+  body.lobby #room-qr{width:min(64vw,240px)!important;height:auto!important;aspect-ratio:1;margin:6px auto!important}
+  body.lobby #lobby-share{gap:8px}
+  body.lobby #lobby-share button{flex:1 1 0;min-width:0;min-height:56px;padding:10px 8px;
+    font-size:clamp(16px,1.125rem,24px);line-height:1.2}
+  body.lobby #lobby-controls{flex-direction:column;gap:8px}
+  body.lobby #lobby-controls button{flex:none;width:100%;min-height:56px;padding:10px 14px;
+    font-size:clamp(17px,1.1875rem,25px);line-height:1.2}
+  body.lobby #start-party{min-height:60px;background:#1d9e4b;color:#fff;font-weight:900;
+    box-shadow:0 4px 0 #0f5c2a}
+  body.lobby #start-party:disabled{background:#5c6b4a;color:#e8ecd9;opacity:1;box-shadow:none}
+  body.lobby #add-bot{background:transparent;color:var(--muted);border:2px solid var(--card-edge);
+    min-height:48px;font-size:clamp(15px,1rem,21px)}
+  @media (orientation:landscape) and (max-height:540px){
+    /* Landscape still works, just not the design target: code never
+       wraps, QR + buttons shrink so the whole lobby fits 390px. */
+    body.lobby #room-code{font-size:clamp(24px,1.75rem,36px)}
+    body.lobby #room-qr{width:min(38dvh,150px)!important;margin:4px auto!important}
+    body.lobby #room-invite .note{font-size:clamp(12px,.8125rem,17px)}
+    body.lobby #lobby-share button,body.lobby #lobby-controls button{
+      min-height:48px;padding:8px;font-size:clamp(15px,1rem,20px)}
+    body.lobby #start-party{min-height:52px}
+  }
 </style>
 </head>
 <body>
@@ -454,43 +649,43 @@
   <section id="phone-splash" hidden>
     <div class="splash-tile" aria-hidden="true">DOMIN•ES</div>
     <h2>Dominoes plays best in the app</h2>
-    <p class="note">Your hand is shown only on your phone. Anyone with the room code could join or watch the room, so share the code only with your players.</p>
+    <p class="note">Your hand stays on your phone. Share the code only with your players.</p>
     <a class="download-btn" href="https://apps.apple.com/app/expo-go/id982107779">Download the app — iPhone</a>
     <a class="download-btn" href="https://play.google.com/store/apps/details?id=host.exp.exponent">Download the app — Android</a>
     <p class="note">Install Expo Go, then scan:</p>
     <img src="expo-qr.png" alt="Scan with Expo Go to open Dominoes">
-    <p class="note">Got a room code from a friend? Play right here — no app needed:</p>
+    <p class="note">Got a code? Play here — no app needed:</p>
     <input id="splash-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
-    <div class="row"><input id="splash-join-code" class="grow" type="text" maxlength="7" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="splash-join" class="gold" type="button">Join room</button></div>
+    <div class="row"><input id="splash-join-code" class="grow" type="text" maxlength="64" placeholder="CODE or paste link" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="splash-join" class="gold" type="button">Join room</button></div>
     <p class="note">Or <a href="?play=1" style="color:#ffd76a">play in the browser</a>.</p>
   </section>
   <h1>DOMIN<span class="pip">•</span>ES</h1>
   <p class="note" style="margin:0 0 14px">All Fives · first to 150</p>
 
   <section id="play">
-    <button id="create-party" class="start-btn" type="button">PARTY</button>
+    <button id="play-online" class="start-btn" type="button">Play</button>
+    <button id="create-party" class="start-btn" type="button" style="background:#f2c14e;color:#241a02;box-shadow:0 6px 0 #9a7414;margin-top:12px">Invite friend</button>
     <div id="home-cards">
-      <button id="solo-start" class="gold" type="button">PRACTICE<small>vs bots · instant — play a gold tile</small></button>
-      <button id="join-toggle" class="ghost" type="button">JOIN<small>enter a room code</small></button>
+      <button id="solo-start" class="ghost small" type="button">Practice vs bots</button>
+      <button id="join-toggle" class="ghost small" type="button">Join with code</button>
     </div>
     <div id="join-panel" hidden>
       <input id="join-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
       <div class="row">
-        <input id="join-code" class="grow" type="text" maxlength="7" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
+        <input id="join-code" class="grow" type="text" maxlength="64" placeholder="CODE or paste link" autocomplete="off" autocapitalize="characters" aria-label="Room code">
         <button id="join-party" type="button">Join</button>
       </div>
-    </div>
-    <div class="balance-card" id="supporter-card" style="margin-top:12px">
-      <p class="balance-title">Supporter — $4.99 once, coming soon</p>
-      <p class="balance-note">Tile themes · table colors · no ads, ever. The game stays free. Preview them free in Options.</p>
-      <p class="balance-note">One payment, yours forever — not a subscription, not credits, nothing to cash out. Not on sale yet, so no charge today.</p>
     </div>
     <p class="note" id="share-feedback" role="status"></p>
     <p id="join-error" role="alert"></p>
     <p id="game-loading" hidden>Loading…</p>
     <p id="net-status"></p>
+    <div id="colyseus-panel"></div>
+    <section id="friends-panel" aria-label="Friends" style="border:2px solid #f2c14e;border-radius:18px;padding:12px;box-sizing:border-box;overflow-wrap:anywhere;background:var(--card,#1a4630);max-width:640px;margin:10px auto;text-align:left"></section>
+    <div id="public-queue"></div>
+    <div id="presence"></div>
     <details id="home-options">
-    <summary>Options — name, bots, set, mock $</summary>
+    <summary>Options</summary>
     <input id="play-name" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
     <div id="bot-picker" role="group" aria-label="How many bots">
       <button type="button" data-bots="1" class="gold">1 bot</button>
@@ -502,24 +697,23 @@
       <button type="button" data-set="9" class="out">Double-9 · 55</button>
       <button type="button" data-set="12" class="out">Double-12 · 91</button>
     </div>
-    <p class="note">Mock $/round:</p>
-    <div id="stake-picker" role="group" aria-label="Mock dollar bet per round">
+    <p class="note">Credits/round:</p>
+    <div id="stake-picker" role="group" aria-label="Credits per round">
       <button type="button" data-stake="0" class="out">Off</button>
-      <button type="button" data-stake="1" class="out">$1/round</button>
-      <button type="button" data-stake="5" class="gold">$5/round</button>
-      <button type="button" data-stake="10" class="out">$10/round</button>
+      <button type="button" data-stake="1" class="out">1 credit</button>
+      <button type="button" data-stake="5" class="gold">5 credits</button>
+      <button type="button" data-stake="10" class="out">10 credits</button>
     </div>
     <div id="theme-picker">
-      <p class="note">Tiles &amp; table — Classic free forever; supporter looks preview free this session, back to Classic next launch until Supporter is on sale.</p>
+      <p class="note">Tiles &amp; table — Classic free, Supporter preview free.</p>
       <div class="theme-row" id="tile-theme-row" role="group" aria-label="Tile themes"></div>
       <div class="theme-row" id="table-theme-row" role="group" aria-label="Table colors"></div>
       <p class="note" id="theme-preview-note" role="status"></p>
     </div>
-    <div id="presence"></div>
-    <p class="note" id="privacy-line">Mock $ only — no real money.</p>
-    <p class="note">Zero tolerance: objectionable or abusive display names are not allowed. Block or Report anyone in “Playing now”; reports are acted on within 24 hours.</p>
-    <p class="note"><a href="support.html">Support &amp; terms — report a player</a> · <a href="privacy.html">Privacy policy</a></p>
-    <p class="note">Build swarm-2026-12-18 · web</p>
+    <p class="note" id="privacy-line">Credits only — no real money.</p>
+    <p class="note">Zero tolerance for abusive names. Block / Report below; reports reviewed within 24 hours.</p>
+    <p class="note"><a href="support.html">Support — report a player</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy policy</a></p>
+    <p class="note">Build swarm-2026-12-20f · web</p>
     </details>
   </section>
 
@@ -543,8 +737,8 @@
     <div id="balance" hidden></div>
     <div id="room-invite" hidden>
       <div id="room-code" hidden></div>
-      <p class="note" id="room-qr-note" hidden>Friends scan to join in their browser — <b>no app, no install</b>.</p>
-      <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:220px;height:220px;border-radius:14px;background:#fff;padding:8px">
+      <p class="note" id="room-qr-note" hidden>Friends scan to join — <b>no app</b>.</p>
+      <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:280px;height:280px;max-width:86vw;border-radius:4px;background:#fff;padding:8px;image-rendering:pixelated">
       <div class="row"><button id="share-room" class="gold" type="button" hidden>Text your friend</button><button id="copy-room" type="button" hidden>Copy link</button></div>
     </div>
     <div id="lobby-share" class="row" hidden>
@@ -552,7 +746,7 @@
       <button id="copy-room-lobby" type="button">Copy link</button>
     </div>
     <div id="lobby-controls" class="row" hidden>
-      <button id="add-bot" type="button">Add bot</button>
+      <button id="add-bot" type="button" hidden>Add bot</button>
       <button id="start-party" class="gold" type="button">Start game</button>
     </div>
     <div id="hand-head">
@@ -572,7 +766,7 @@
     <div id="my-hand"></div>
   </section>
 
-  <footer>Virtual dominoes — your hand stays on your phone. · Build swarm-2026-12-18 · web</footer>
+  <footer>Your hand stays on your phone.</footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
 <script src="themes.js"></script>
@@ -581,8 +775,13 @@
 <script src="net.js"></script>
 <script src="qr.js"></script>
 <script src="balance-presence.js"></script>
+<script src="public-queue.js"></script>
 <script src="fx.js"></script>
+<script src="colyseus.js"></script>
+<script src="colyseus-transport.js"></script>
 <script src="app.js"></script>
+<script src="colyseus-ui.js"></script>
+<script src="friends.js"></script>
 <script src="themes-init.js"></script>
 <script src="install.js"></script>
 </body>

@@ -91,7 +91,7 @@
 export const STATE_HZ = 15;
 export const INTERP_DELAY_MS = 120; // render peers this far in the past
 export const SNAP_DIST = 8; // units; bigger jumps are teleports, not motion
-export const PEER_TIMEOUT_MS = 5000; // ~75 missed state packets at 15 Hz
+export const PEER_TIMEOUT_MS = 12000; // backlog14: 5s flickered peers out on slow/starved clients (join run t+2s); Last-Will bye covers crashes, this is only the ghost fallback
 export const MAX_HP = 100;
 export const MAX_DMG = 100;
 export const MAX_BOTS = 16;
@@ -236,14 +236,14 @@ export function makeEvent(kind, fields = {}) {
 export function cleanEvent(msg, now = Date.now()) {
   if (!isObj(msg)) return null;
   const kind = msg.kind;
-  if (kind !== 'shot' && kind !== 'hit' && kind !== 'botHit' && kind !== 'respawn') return null;
+  if (kind !== 'shot' && kind !== 'hit' && kind !== 'botHit' && kind !== 'respawn' && kind !== 'ko' && kind !== 'rematch') return null;
   if (typeof msg.id !== 'string' || !EVENT_ID_RE.test(msg.id)) return null;
   const from = cleanId(msg.from);
   if (!from) return null;
 
   const ev = {
     type: 'event', kind, id: msg.id, from,
-    target: null, origin: null, dir: null, dmg: 0, pos: null,
+    target: null, origin: null, dir: null, dmg: 0, pos: null, kos: null,
     ts: cleanTs(msg.ts, now),
   };
 
@@ -275,8 +275,17 @@ export function cleanEvent(msg, now = Date.now()) {
       ? Number(msg.target) : msg.target;
     if (!Number.isInteger(t) || t < 0 || t >= MAX_BOTS || ev.dmg < 1) return null;
     ev.target = t;
-  } else if (kind === 'respawn') {
+  } else if (kind === 'ko') {
+    // Victim reports its own death to the shooter (target = shooter id):
+    // shooter-side hp guessing missed KOs when presence hp was stale.
+    ev.target = cleanId(msg.target);
+    if (!ev.target || ev.target === from) return null;
     ev.dmg = 0;
+    // Victim's running death count vs this shooter: lets shooter score
+    // converge even if an earlier ko credit was dropped (backlog14).
+    ev.kos = Number.isInteger(msg.kos) ? Math.max(0, Math.min(99, msg.kos)) : null;
+  } else if (kind === 'respawn' || kind === 'rematch') {
+    ev.dmg = 0; // rematch: peer asks everyone to reset after match over
   }
   return ev;
 }
@@ -494,4 +503,85 @@ export function prunePeers(peers, now = Date.now(), timeoutMs = PEER_TIMEOUT_MS)
     }
   }
   return removed;
+}
+
+// ---------------------------------------------------------------------------
+// Inbound event guard (code review P1, 2026-12-18): cleanEvent checks shape;
+// this checks context. A hand-rolled MQTT publish must not be able to hit/KO
+// me unless the sender is a known peer on my map in a live match.
+// Mitigation, not a cure -- real cure is server validation. Family rooms
+// (code = key) get the same guards; legit play is unaffected because real
+// peers are listed by presence before they can shoot anyone.
+// ---------------------------------------------------------------------------
+
+export const MAX_EVENT_DMG = 100;      // lethal-headshot encoding cap (sendDmg)
+export const EVENT_RATE_MAX = 30;      // hit/botHit/shot per sender per second
+export const RESPAWN_RATE_MAX = 3;     // respawn chat lines per sender per second
+export const KO_CREDIT_WINDOW_MS = 30000; // backlog14: 10s dropped credits on slow clients -> score asymmetry/deadlock (queue run A ko1 vs B peerKOs2)
+
+export class EventGuard {
+  constructor() {
+    this.hits = new Map();   // sender id -> [timestamps of accepted dmg events]
+    this.dealt = new Map();  // peer id -> last time I dealt them damage
+  }
+  // Call when I publish a hit on a peer, so their ko report can be credited.
+  noteDealt(peerId, now = Date.now()) {
+    if (typeof peerId !== 'string' || !peerId || !Number.isFinite(now)) return;
+    for (const [k, t] of this.dealt)
+      if (now - t > KO_CREDIT_WINDOW_MS) this.dealt.delete(k);
+    this.dealt.delete(peerId); // re-insert: newest last for the cap below
+    this.dealt.set(peerId, now);
+    while (this.dealt.size > 64) this.dealt.delete(this.dealt.keys().next().value);
+  }
+  // ctx: {myId, peers:Map<id,{map}>, map, live, grace, now}
+  // live = match started && !matchOver && !roundReset; grace = spawn grace.
+  accept(ev, ctx = {}) {
+    if (!ev || !ctx.peers) return false;
+    const now = Number.isFinite(ctx.now) ? ctx.now : Date.now();
+    if (ev.from === ctx.myId) return false;
+    const peer = ctx.peers.get(ev.from);
+    if (!peer || peer.map !== ctx.map) return false;   // known peer, same map
+    if (ev.kind === 'rematch') {
+      // Only after my match is over (ctx.rematchOk): a peer cannot grief-reset
+      // a live match. Rate-capped like respawn lines.
+      if (!ctx.rematchOk) return false;
+      return this.rateOk(ev.from + ':rematch', now, RESPAWN_RATE_MAX);
+    }
+    if (ev.kind === 'respawn') {
+      // Cosmetic, but not a free spam channel: live matches only, and cap
+      // respawn lines per sender.
+      if (!ctx.live) return false;
+      return this.rateOk(ev.from + ':respawn', now, RESPAWN_RATE_MAX);
+    }
+    if (!ctx.live) return false;                       // no dmg outside a match
+    if (ev.kind === 'hit') {
+      if (ev.target !== ctx.myId || ctx.grace) return false;
+      if (!(ev.dmg >= 1) || ev.dmg > MAX_EVENT_DMG) return false;
+    } else if (ev.kind === 'botHit') {
+      if (!Number.isInteger(ev.target) || ev.target < 0 || ev.target > 15) return false;
+      if (!(ev.dmg >= 1) || ev.dmg > MAX_EVENT_DMG) return false;
+    } else if (ev.kind === 'ko') {
+      // Victim reports own death to me: credit only if I damaged them lately.
+      if (ev.target !== ctx.myId) return false;
+      const t = this.dealt.get(ev.from);
+      if (t === undefined || now - t > KO_CREDIT_WINDOW_MS) return false;
+      this.dealt.delete(ev.from);                      // one credit per kill
+      return true;
+    } else if (ev.kind !== 'shot') {
+      return false;
+    }
+    return this.rateOk(ev.from, now, EVENT_RATE_MAX);
+  }
+  // Sliding 1s window per key. Also sweeps expired keys so a flood of
+  // distinct sender ids cannot grow the maps without bound.
+  rateOk(key, now, max) {
+    if (this.hits.size > 64) for (const [k, a] of this.hits)
+      if (!a.length || now - a[a.length - 1] >= 1000) this.hits.delete(k);
+    if (this.dealt.size > 64) for (const [k, t] of this.dealt)
+      if (now - t > KO_CREDIT_WINDOW_MS) this.dealt.delete(k);
+    const arr = (this.hits.get(key) || []).filter((t) => now - t < 1000);
+    if (arr.length >= max) { this.hits.set(key, arr); return false; }
+    arr.push(now); this.hits.set(key, arr);
+    return true;
+  }
 }
