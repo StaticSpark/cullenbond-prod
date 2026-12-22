@@ -340,22 +340,11 @@
     if (!s || s.state === 'idle') return '';
     var secs = Math.max(0, Math.round((s.elapsedMs || 0) / 1000));
     if (s.state === 'waking') {
-      return 'Waking game server\u2026 ' + secs + 's (free server sleeps ' +
-        'when idle). ' + (s.queued
-          ? 'Your join is queued and starts automatically when it is ' +
-            'ready \u2014 not in a room yet.'
-          : 'Tap Play any time; joining starts automatically when it ' +
-            'is ready.');
+      return 'Waking server\u2026 ' + secs + 's' +
+        (s.queued ? ' \u00b7 join queued' : '');
     }
-    if (s.state === 'ready') {
-      return 'Game server ready' + (s.wakeMs > 1500
-        ? ' (woke in ' + (Math.round(s.wakeMs / 100) / 10) + 's)' : '') +
-        '.';
-    }
-    return 'Could not wake the game server after ' + secs + 's \u2014 ' +
-      'check your connection, then tap Retry.' + (s.queued
-        ? ' Your join is still queued and will start when it wakes.'
-        : '');
+    if (s.state === 'ready') return 'Server ready.';
+    return 'Server unreachable \u2014 tap Retry.';
   }
   // cfg: {serverUrl, fetchFn, now, setTimeoutFn, clearTimeoutFn,
   //   setIntervalFn, clearIntervalFn, rand, onChange, timeoutMs,

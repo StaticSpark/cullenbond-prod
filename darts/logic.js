@@ -441,6 +441,38 @@
     return next;
   }
 
+  // Practice: solo, unlimited darts — but the 501 countdown counts.
+  // Player 0 always throws (seat 2 is a dummy that never scores); bust
+  // reverts as usual, a double-out checkout is counted in legsWon and
+  // immediately resets to a fresh 501 instead of ending a leg/match.
+  // (2026-12-21: practice previously bypassed throwDart entirely, so
+  // points never counted. Mirrors RN applyPracticeDart.)
+  function applyPracticeDart(state, x, y) {
+    const pinned = state.currentIdx === 0 ? state : { ...state, currentIdx: 0 };
+    const next = throwDart(pinned, x, y);
+    if (next === pinned) return state; // not playing / bad coords / 4th dart
+    if (next.phase === 'legOver' || next.phase === 'matchOver') {
+      const start = (next.startScore === 'cricket' || next.startScore === 'countup') ? 0 : next.startScore;
+      next.remaining[next.players[0].id] = start;
+      next.currentIdx = 0;
+      next.turnDarts = [];
+      next.turnStartRemaining = start;
+      next.phase = 'playing';
+      next.legNumber += 1;
+      next.legWinnerId = null;
+      next.matchWinnerId = null;
+      next.banner = 'CHECKOUT';
+      return next;
+    }
+    next.banner = null;
+    if (next.currentIdx !== 0) {
+      // Turn ended (3 darts or bust): hand it straight back to player 0.
+      next.currentIdx = 0;
+      next.turnStartRemaining = next.remaining[next.players[0].id];
+    }
+    return next;
+  }
+
   // Next leg after a leg win: scores reset, starter alternates.
   function nextLeg(state) {
     if (state.phase !== 'legOver') return state;
@@ -667,7 +699,7 @@
     START_SCORES, COUNTUP_ROUNDS, CRICKET_NUMBERS, BOT_SPREAD, BOT_COVER_T19, SLING,
     emptyMarks, markSymbol, scoreAt, pointFor, pointForLabel,
     checkoutHint, createInitialState, setPlayers, setStartScore,
-    setLegsToWin, startMatch, currentPlayer, dartsLeft, throwDart,
+    setLegsToWin, startMatch, currentPlayer, dartsLeft, throwDart, applyPracticeDart,
     nextLeg, gaussian, botAim, botThrow, botTakeTurn,
     pullPower, slingSigma, slingDrop, slingZone, slingLanding,
     WOBBLE_RESIDUAL, wobbleOffset,

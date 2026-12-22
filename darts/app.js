@@ -42,6 +42,54 @@
   }
   var nameParam = null;
   try { nameParam = new URLSearchParams(window.location.search).get('name'); } catch (e) {}
+  // 21i nickname: visible on Play-choose, persisted, never "Player".
+  function cleanNick(n) {
+    n = String(n || '').trim().slice(0, 24);
+    return (!n || /^(you|player|guest)$/i.test(n)) ? null : n;
+  }
+  function myNick() {
+    var input = el('nickname');
+    var n = cleanNick(input && input.value) || cleanNick(nameParam);
+    if (!n) { try { n = cleanNick(window.localStorage.getItem('darts-nickname')); } catch (e) {} }
+    if (!n) n = 'Darter-' + Math.floor(1000 + Math.random() * 9000);
+    try { window.localStorage.setItem('darts-nickname', n); } catch (e) {}
+    if (input && input.value !== n) input.value = n;
+    return n;
+  }
+  // Game Night handoff: ?party=CODE&name=..&host=.. prefill + back link.
+  (function initParty() {
+    var q = new URLSearchParams(window.location.search);
+    var party = (q.get('party') || '').trim().toUpperCase().slice(0, 12);
+    var host = (q.get('host') || '').trim().slice(0, 24);
+    var back = el('gn-back');
+    if (back && (party || nameParam || host)) {
+      var p = new URLSearchParams();
+      if (party) p.set('code', party);
+      if (host) p.set('host', host);
+      back.href = '../game-night/' + (p.toString() ? '?' + p.toString() : '');
+    }
+    if (!party) return;
+    var note = el('party-note');
+    if (note) {
+      note.hidden = false;
+      note.textContent = '🎉 Game Night party ' + party +
+        (host ? ' · ' + host + "'s party" : '') +
+        ' — tap Together (host) or Join with the code your host shares.';
+    }
+    try { window.localStorage.setItem('darts-party', party); } catch (e) {}
+  })();
+  (function initNick() {
+    var input = el('nickname'); if (!input) return;
+    var saved = cleanNick(nameParam);
+    if (!saved) { try { saved = cleanNick(window.localStorage.getItem('darts-nickname')); } catch (e) {} }
+    input.value = saved || ('Darter-' + Math.floor(1000 + Math.random() * 9000));
+    try { window.localStorage.setItem('darts-nickname', input.value); } catch (e) {}
+    input.addEventListener('change', function () { myNick(); });
+    input.addEventListener('input', function () {
+      var n = cleanNick(input.value);
+      if (n) { try { window.localStorage.setItem('darts-nickname', n); } catch (e) {} }
+    });
+  })();
   var STORAGE_KEY = 'darts-web-v1';
   var isDemo = /[?&]demo=1\b/.test(window.location.search);
   var isEphemeral = isDemo; // demos never touch saved state
@@ -69,6 +117,23 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
+
+  // webfix nav: home / choose / settings / lobby screens, no scroll
+  var prevScreen = 'home';
+  function setScreen(name) {
+    if (name === 'settings' && document.body.dataset.screen !== 'settings') {
+      prevScreen = document.body.dataset.screen || 'home';
+    }
+    document.body.dataset.screen = name;
+    var vh = el('view-home'), vc = el('view-choose'), vs = el('view-settings');
+    if (vh) vh.hidden = name !== 'home';
+    if (vc) vc.hidden = name !== 'choose';
+    if (vs) vs.hidden = name !== 'settings';
+    var sb = el('settings-btn');
+    if (sb) sb.setAttribute('aria-pressed', name === 'settings' ? 'true' : 'false');
+    window.scrollTo(0, 0);
+  }
+  window.__setScreen = setScreen; // headless proof handle
 
   // ---------- state ----------
   function demoState() {
@@ -521,11 +586,11 @@
       ? 'Count-Up · 8 rounds, highest total'
       : state.startScore + ' · double out') + ' · first to ' +
       state.legsToWin + (state.legsToWin === 1 ? ' leg' : ' legs');
-    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221d-portrait';
-    el('mode-line').textContent = practice ? 'Practice · unlimited darts' : (state.startScore === 'cricket' ? 'Cricket' : state.startScore === 'countup' ? 'Count-Up · round ' + Math.min(8, ((state.turns || {})[state.players[state.currentIdx] ? state.players[state.currentIdx].id : ''] || 0) + 1) + '/8' : state.startScore) +
+    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221i-web';
+    el('mode-line').textContent = practice ? 'Practice · ' + state.startScore + ' counts down' : (state.startScore === 'cricket' ? 'Cricket' : state.startScore === 'countup' ? 'Count-Up · round ' + Math.min(8, ((state.turns || {})[state.players[state.currentIdx] ? state.players[state.currentIdx].id : ''] || 0) + 1) + '/8' : state.startScore) +
       ' · Leg ' + state.legNumber + ' · first to ' + state.legsToWin;
     drawBoard();
-    el('scoreboard').hidden = practice;
+    el('scoreboard').hidden = false; // practice: remaining + chips visible, points count
 
     // banner: bust / leg / match
     var banner = el('banner');
@@ -541,6 +606,9 @@
       var lw = playerName(state.legWinnerId);
       if (lw === 'You' && role === 'guest' && state.legWinnerId !== myPlayerId) lw = 'Host';
       banner.textContent = lw + (lw === 'You' ? ' win' : ' wins') + ' the leg!';
+    } else if (practice && state.banner === 'CHECKOUT') {
+      banner.hidden = false;
+      banner.textContent = 'Checkout! Fresh ' + state.startScore;
     } else if (state.phase === 'playing' && state.turnDarts.length === 0 &&
                state.lastTurn && state.lastTurn.bust) {
       banner.hidden = false;
@@ -609,7 +677,7 @@
       var rc = el('rack-count'); if (rc) rc.textContent = (3 - state.turnDarts.length) + ' left'; }
 
     var seenWinNames = {};
-    el('players').innerHTML = state.players.map(function (p, i) {
+    el('players').innerHTML = (practice ? state.players.slice(0, 1) : state.players).map(function (p, i) {
       var legs = '';
       for (var k = 0; k < state.legsToWin; k += 1) {
         legs += k < state.legsWon[p.id] ? '●' : '○';
@@ -980,10 +1048,9 @@
       finishThrow();
     }, e && typeof e.clientX === 'number' ? { x: e.clientX, y: e.clientY } : null);
     function finishThrow() {
-      if (practice) { // unlimited: cycle 3-dart groups, no score/bot/stats
-        if (state.turnDarts.length >= 3) state.turnDarts = [];
-        state.turnDarts.push(dart);
-        state.lastTurn = null;
+      if (practice) { // unlimited darts, but 501 counts down (bust
+        // reverts, checkout resets fresh) — no bot/stats.
+        state = L.applyPracticeDart(state, dart.x, dart.y);
         render();
         return;
       }
@@ -1139,10 +1206,10 @@
   }
   function syncQueueBtn() {
     var b = el('coly-queue-join'); if (!b) return;
-    if (role === null) b.textContent = 'Start / Join';
+    if (role === null) b.innerHTML = 'PvP<small>Real people</small>';
     else if (colySnap && colySnap.phase === 'playing') b.textContent = 'Leave match';
     else if (colySnap && colySnap.queue === 'public') b.textContent = 'Waiting for a real person… tap to leave';
-    else b.textContent = 'Start / Join';
+    else b.innerHTML = 'PvP<small>Real people</small>';
   }
   var chatMsgs = [];
   function renderChat() {
@@ -1204,10 +1271,7 @@
     attempt();
   }
   // ---------- Colyseus server game (queue + private, real people) ----------
-  function colyName() {
-    var n = nameParam || (state.players[0] && state.players[0].name) || 'Player';
-    return String(n).trim().toLowerCase() === 'you' ? 'Player' : n;
-  }
+  function colyName() { return myNick(); }
   function applyColySnap(snap, history) {
     colySnap = snap;
     // Never downgrade 501->301 mid-leg once scores drop <=301.
@@ -1526,8 +1590,7 @@
             render();
           }
         });
-        var myName = (state.players[0] && state.players[0].name) || 'Guest';
-        if (myName.trim().toLowerCase() === 'you') myName = 'Guest'; // both-You fix
+        var myName = myNick();
         var sendJoin = function () {
           net.publish(roomTopics.join, { token: myToken, name: myName });
         };
@@ -1564,7 +1627,91 @@
     }
     attemptBroker(0);
   }
+  // ---- full-party countdown (leg 8): Together lobby 5/5 ->
+  // "Starting in 10..1" with all 5 names (host marked), then the HOST
+  // auto-starts via the existing start path. Guests never fire start
+  // (server start is host-only); at 0 they show Waiting for host.
+  // Drop below 5 / manual start / leave cancels. No double-start.
+  var cdLeft = null, cdTimer = 0, cdStartSent = false;
+  function cdStep(cd, count, started, isHost) {
+    if (started || !(count >= 5)) return { left: null, action: null };
+    if (cd === null || cd === undefined) return { left: 10, action: null };
+    if (cd > 1) return { left: cd - 1, action: null };
+    if (cd === 1) return { left: 0, action: isHost ? 'start' : 'wait-host' };
+    return { left: 0, action: null };
+  }
+  function cdPlayers() {
+    return role !== null && !roomStarted && lobby ? lobby.players : [];
+  }
+  function cdIsParty() { return !useColy || colyKind === 'private'; } // Together, not PvP queue
+  function cancelCountdown() {
+    cdLeft = null;
+    if (cdTimer) { window.clearInterval(cdTimer); cdTimer = 0; }
+    document.body.classList.remove('cd-active');
+    var n = el('lobby-countdown'); if (n) n.hidden = true;
+  }
+  function renderCountdown() {
+    var n = el('lobby-countdown'); if (!n) return;
+    if (cdLeft === null) { n.hidden = true; document.body.classList.remove('cd-active'); return; }
+    var players = cdPlayers();
+    var big = cdLeft > 0 ? 'Full party \u2014 starting in ' + cdLeft + '\u2026'
+      : (role === 'host' ? 'Starting\u2026' : 'Waiting for host\u2026');
+    n.innerHTML = '<div class="cd-big">' + esc(big) + '</div>' +
+      '<div class="cd-names">' + players.map(function (p, i) {
+        return esc(p.name) + (i === 0 ? ' (host)' : '');
+      }).join(' \u00b7 ') + '</div>';
+    n.hidden = false;
+    document.body.classList.add('cd-active'); // QR/share hide: party is full, keeps no-scroll
+  }
+  function syncCountdown() {
+    var players = cdPlayers();
+    if (role === null || roomStarted || !cdIsParty() || players.length < 5) {
+      if (cdLeft !== null) cancelCountdown();
+      if (roomStarted || role === null) cdStartSent = false;
+      return;
+    }
+    if (cdLeft === null && !cdStartSent) {
+      cdLeft = cdStep(null, players.length, false, role === 'host').left;
+      if (!cdTimer) {
+        cdTimer = window.setInterval(function () {
+          var step = cdStep(cdLeft, cdPlayers().length, roomStarted, role === 'host');
+          cdLeft = step.left;
+          if (cdLeft === null) { cancelCountdown(); render(); return; }
+          renderCountdown();
+          if (step.action === 'start' && !cdStartSent) {
+            cdStartSent = true; // exactly once
+            startRoomMatch(); // existing host-start path (cancels timer)
+          }
+          if (cdLeft === 0 && cdTimer) { window.clearInterval(cdTimer); cdTimer = 0; }
+        }, 1000);
+      }
+    }
+    renderCountdown();
+  }
+  // Headless proof handle: simulate a full lobby without a live server
+  // (live cap is still 4 until maxClients=5 merges).
+  window.__dartsCountdown = {
+    step: cdStep,
+    simulate: function (names, isHost) {
+      role = isHost ? 'host' : 'guest'; colyHost = !!isHost;
+      roomStarted = false; netReady = true;
+      roster = names.map(function (name, i) {
+        return { id: 'p' + (i + 1), name: name, type: 'human', token: null };
+      });
+      lobby = { players: roster, mode: 501, legsToWin: 1, started: false };
+      myPlayerId = isHost ? 'p1' : 'p2';
+      state.roomCode = state.roomCode || 'TEST';
+      el('room').hidden = false; setScreen('lobby');
+      cdStartSent = false; cancelCountdown();
+      render();
+      return cdLeft;
+    },
+    state: function () { return { left: cdLeft, startSent: cdStartSent, role: role, roomStarted: roomStarted }; },
+    cancel: function () { cancelCountdown(); cdStartSent = false; },
+  };
+
   function leaveRoom() {
+    cancelCountdown(); cdStartSent = false; // timer cleanup on leave
     colyLeaving = true;
     if (warmup) { warmup.cancelQueued(); warmup.stopKeepalive(); }
     if (useColy && coly) { var h = coly; coly = null; h.leave(); }
@@ -1582,6 +1729,7 @@
     myToken = null; myPlayerId = null; pendingThrow = false; prevGuestPhase = null;
     state = L.setPlayers(state, state.players); // back to local setup
     hideMatch(); // back to matchmaking
+    setScreen('home');
     state.roomCode = null;
     syncQueueBtn(); renderChat();
     setRoomStatus('Left the room. Play free vs Bot or create a new room.');
@@ -1599,6 +1747,21 @@
     var players = inRoom
       ? (roomStarted ? state.players : (lobby ? lobby.players : []))
       : [];
+    var slotsEl = el('lobby-slots');
+    if (slotsEl) {
+      var slotHtml = players.map(function (pl, pi) {
+        return '<div class="slot filled">' + esc(pl.name) +
+          (pi === 0 ? ' (host)' : '') +
+          (pl.id === myPlayerId ? ' (you)' : '') + '<small>' +
+          (roomStarted ? state.remaining[pl.id] : 'ready') + '</small></div>';
+      });
+      for (var si = players.length; si < 5; si++) {
+        slotHtml.push('<div class="slot">Open<small>spot ' + (si + 1) + ' of 5</small></div>');
+      }
+      slotsEl.innerHTML = slotHtml.join('');
+    }
+    var rt = el('room-title');
+    if (rt) rt.textContent = (colySnap && colySnap.queue === 'public') ? 'PvP' : 'Together';
     el('room-players').innerHTML = players.map(function (pl) {
       return '<div class="row-line"><span>' + esc(pl.name) +
         (pl.type === 'bot' ? ' 🤖' : '') +
@@ -1609,8 +1772,9 @@
     el('add-bot-room').hidden = true; // no bots in multiplayer rooms; practice bots only
     el('start-room').hidden = !canStart;
     el('start-room').disabled = roster.length < 2 || !netReady;
-    el('start-room').textContent = useColy ? 'Start server match' : 'Start room match';
+    el('start-room').textContent = '▶ Start';
     if (roomStatus) el('room-status').textContent = roomStatus;
+    syncCountdown();
     showRoomQr();
   }
   el('create-room').addEventListener('click', function () { createRoom(); });
@@ -1655,7 +1819,9 @@
   });
   el('leave-room').addEventListener('click', function () { leaveRoom(); });
   // add-bot-room removed from multiplayer (2026-12-19)
-  el('start-room').addEventListener('click', function () {
+  function startRoomMatch() {
+    cancelCountdown(); // manual (or auto) start cancels the timer
+    cdStartSent = true; // no countdown re-arm / double-start
     if (useColy) {
       if (coly && colyHost && roster.length >= 2) coly.start();
       else setRoomStatus('Waiting for a real person to join — no bot fill.');
@@ -1690,7 +1856,8 @@
     setRoomStatus('Match live — every phone sees the same board.');
     applyState(state); // renders + broadcasts to guests
     el('game').scrollIntoView({ behavior: 'smooth' });
-  });
+  }
+  el('start-room').addEventListener('click', function () { startRoomMatch(); });
 
   // ---------- QR: show expo-qr.png when it exists, else placeholder ----------
   var qr = el('expo-qr');
@@ -1733,12 +1900,12 @@
   el('home-btn').addEventListener('click', function () {
     if (role !== null) leaveRoom(); else hideMatch();
     window.scrollTo(0, 0);
-    var mm = el('matchmaking'); if (mm) mm.scrollIntoView();
+    setScreen('home');
   });
   el('join-btn').addEventListener('click', function () {
     if (role !== null) leaveRoom(); else hideMatch();
     el('room').hidden = false;
-    el('room').scrollIntoView();
+    setScreen('lobby');
     var jc = el('join-code'); if (jc) jc.focus();
   });
   el('assist-row').addEventListener('click', function (e) {
@@ -1822,7 +1989,7 @@
 
   // matchmaking-first buttons
   el('mm-bot').addEventListener('click', function () {
-    if (role !== null) { setRoomStatus('Leave the room first to play the bot.'); el('room').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (role !== null) { setRoomStatus('Leave the room first to play the bot.'); setScreen('lobby'); return; }
     state = L.setPlayers(state, [
       { name: (state.players[0] && state.players[0].name) || 'You', type: 'human' },
       { name: 'Bot', type: 'bot' },
@@ -1872,14 +2039,40 @@
     el('room').hidden = false;
     state = L.setStartScore(state, 'cricket');
     createRoom();
-    el('room').scrollIntoView({ behavior: 'smooth' });
+    setScreen('lobby');
   });
   el('mm-create').addEventListener('click', function () {
     el('room').hidden = false;
     createRoom();
-    el('room').scrollIntoView({ behavior: 'smooth' });
+    setScreen('lobby');
   });
-  el('home-board').addEventListener('click', function () { el('mm-practice').click(); }); // board-first: tap board = Practice
+  el('home-board').addEventListener('click', function () { setScreen('choose'); });
+  el('play-btn').addEventListener('click', function () { setScreen('choose'); });
+  document.querySelectorAll('[data-back]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setScreen(document.body.dataset.screen === 'settings' ? prevScreen : 'home');
+    });
+  });
+  el('settings-btn').addEventListener('click', function () {
+    if (document.body.dataset.screen === 'settings') setScreen(prevScreen);
+    else setScreen('settings');
+  });
+  // Settings holds the wall: players-here, phone app, chat into lobby.
+  var extra = el('settings-extra');
+  ['setup-wrap', 'get-app-wrap'].forEach(function (id) {
+    var n = el(id); if (n && extra) extra.appendChild(n);
+  });
+  var chatEl = el('chat'), roomEl = el('room');
+  if (chatEl && roomEl) roomEl.appendChild(chatEl);
+  // One Settings section open at a time (keeps the screen short).
+  document.querySelectorAll('#view-settings details').forEach(function (d) {
+    d.addEventListener('toggle', function () {
+      if (!d.open) return;
+      document.querySelectorAll('#view-settings details').forEach(function (o) {
+        if (o !== d) o.open = false;
+      });
+    });
+  });
   el('home-mode-chips').addEventListener('click', function (e) {
     var m = e.target.getAttribute && e.target.getAttribute('data-home-mode');
     if (!m) return;
@@ -1890,9 +2083,9 @@
     render();
   });
   el('mm-join').addEventListener('click', function () {
-    if (role !== null) { el('room').hidden = false; setRoomStatus('Leave the current room first to join another.'); el('room').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (role !== null) { el('room').hidden = false; setRoomStatus('Leave the current room first to join another.'); setScreen('lobby'); return; }
     el('room').hidden = false;
-    el('room').scrollIntoView({ behavior: 'smooth' });
+    setScreen('lobby');
     var jc = el('join-code'); if (jc) jc.focus();
   });
   var transportNote = el('transport-note');
@@ -1915,7 +2108,7 @@
     scope: new URLSearchParams(location.search).get('queue') || 'public',
     codeRe: /^[ABCDEFGHJKMNPQRSTUVWXYZ]{4}$/, netLib: window.DartsNet,
     blockedKey: 'darts-blocked-v1', supportUrl: 'support.html',
-    getName: function () { return (state.players[0] && state.players[0].name) || 'Player'; },
+    getName: function () { return myNick(); },
     genCode: function () { return L.genRoomCode(Math.random); },
     log: function () { console.log.apply(console, arguments); },
     onHost: function (code) { el('room').hidden = false; createRoom(code); },
@@ -1934,6 +2127,6 @@
       : roomParam[1].toUpperCase().replace(/-/g, '');
     joinRoom(useColy ? roomParam[1].toUpperCase()
       : roomParam[1].toUpperCase().replace(/-/g, ''));
-    el('room').scrollIntoView();
+    setScreen('lobby');
   }
 })();
