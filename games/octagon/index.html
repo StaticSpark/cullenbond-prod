@@ -281,7 +281,7 @@ body.xl #settings input[type=range]{height:52px}
 }
 @media(max-height:520px) and (min-width:641px){body.xl .wcard p{display:none}#profilechip{padding:2px 12px 2px 4px}#profilechip .ava{width:28px;height:28px}}
 #leavebtn{position:fixed;left:12px;top:12px;z-index:20;pointer-events:auto;font-size:15px;padding:9px 16px;margin:0;border-radius:99px;background:#101827d9;color:#fff;border:2px solid #5edecd88}#tracker{position:absolute;left:16px;right:auto;top:auto;bottom:104px;width:118px;height:118px;opacity:.92;pointer-events:none}#shieldwrap{left:50%!important;right:auto!important;top:56px!important;bottom:auto!important;transform:translateX(-50%);width:min(430px,52vw)!important;height:14px!important;border:2px solid #0b3542!important;box-shadow:0 0 12px #38bdf866}#shieldbar{background:repeating-linear-gradient(90deg,#7dd3fc 0 26px,#38bdf8 26px 28px)!important}#maplabel{top:78px!important}@media(max-width:640px){#tracker{width:88px;height:88px;bottom:96px}#leavebtn{font-size:14px;padding:8px 13px}}</style></head>
-<body><div id=menu><div id=profilechip aria-label="Your profile and local rank"><span class=ava id=chipava>F</span><span><span class=pname id=chipname>Family</span><br><span class=prank id=chiprank>Unranked · local</span></span></div><div><h1>OCTAGON</h1><div id=version style="font-weight:800;opacity:.85">v2026.12.21-backlog16-splash-nobots</div><button id=xlbtn type=button class=alt aria-pressed=false>XL</button><button id=soundbtn type=button class=alt aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇 Sound off</button><p class=tagline>🏖️ Splash = real people, no bots · Octagon solo vs bots</p>
+<body><div id=menu><div id=profilechip aria-label="Your profile and local rank"><span class=ava id=chipava>F</span><span><span class=pname id=chipname>Family</span><br><span class=prank id=chiprank>Unranked · local</span></span></div><div><h1>OCTAGON</h1><div id=version style="font-weight:800;opacity:.85">v2026.12.21-backlog16-splash-nobots-shooterfix</div><button id=xlbtn type=button class=alt aria-pressed=false>XL</button><button id=soundbtn type=button class=alt aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇 Sound off</button><p class=tagline>🏖️ Splash = real people, no bots · Octagon solo vs bots</p>
 <div id=playrow role=group aria-label="Play: Octagon solo against bots, Splash real people no bots">
 <button id=play type=button aria-label="Casual free-for-all, solo against bots"><svg class=mapthumb viewBox="0 0 118 52" aria-hidden=true><rect width=118 height=52 fill="#0b3d39"/><polygon points="38,6 80,6 96,18 96,34 80,46 38,46 22,34 22,18" fill="#147d6f" stroke="#5edecd" stroke-width="2"/><circle cx=59 cy=26 r=9 fill=none stroke="#ffd21f" stroke-width="2.5"/><rect x=30 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=78 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=54 y=8 width=10 height=7 fill="#ffd75e"/><rect x=54 y=37 width=10 height=7 fill="#ffd75e"/></svg><span>▶ Casual FFA</span></button>
 <button id=play-splash type=button aria-label="Splash map free-for-all, real people only, no bots"><svg class=mapthumb viewBox="0 0 118 52" aria-hidden=true><rect width=118 height=52 fill="#0369a1"/><path d="M0 40 Q15 34 30 40 T60 40 T90 40 T118 40 V52 H0 Z" fill="#38bdf8"/><ellipse cx=30 cy=30 rx=20 ry=9 fill="#fde68a"/><ellipse cx=88 cy=30 rx=20 ry=9 fill="#fde68a"/><ellipse cx=59 cy=22 rx=16 ry=8 fill="#fbbf24"/><rect x=26 y=12 width=7 height=16 fill="#f472b6"/><rect x=85 y=12 width=7 height=16 fill="#f472b6"/><path d="M29 12 Q59 -2 88 12" fill=none stroke="#fff" stroke-width=2 stroke-dasharray="4 3"/></svg><span>🏖️ Splash · no bots</span></button>
@@ -305,7 +305,7 @@ body.xl #settings input[type=range]{height:52px}
 <div id=qrwrap style="display:none"><img id=qrimg alt="QR code to join this family room" width=180 height=180 style="background:#fff;border-radius:12px;padding:8px"><div>Scan to join this room</div></div>
 <p id=roommsg>Family only. Blank = solo (Splash still no bots).</p></div></details>
 </div></div></div>
-<div id=hud><div id=pills><div class="pill you" id=pillYou>0</div><div class="pill timer" id=top>1:30</div><div class="pill foe" id=pillFoe>0</div></div><div id=hudversion style="position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;opacity:.8;text-shadow:0 1px 3px #000">v2026.12.21-backlog16-splash-nobots</div><button id=hudsound type=button aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇</button><button id=leavebtn type=button aria-label="Leave match, back to lobby">✕ Leave</button><canvas id=tracker width=236 height=236 aria-label="Motion tracker"></canvas><div id=maplabel>OCTAGON · FFA</div><div id=rankpill style="display:none"></div><div id=score>SHIELD 70 · HP 45<br>KO 0/10</div><div id=cross><span class="tick t"></span><span class="tick b"></span><span class="tick l"></span><span class="tick r"></span><span class="tick dot"></span></div><div id=dmgdir></div><div id=killfeed></div><div id=reloadwrap><div id=reloadbar></div></div><div id=ammoprompt></div><div id=help>1–4 swap · G grenade · F melee</div><div id=pad>🎮 no controller — press any Xbox button</div><div id=shieldwrap><div id=shieldbar></div></div><div id=hpwrap><div id=hpbar></div></div><div id=hplabel>🛡️ 70 · HP 45</div><div id=nades>💣 ●●</div><div id=slots></div><div id=hitmark>✕</div><div id=dmgnum></div></div><div id=chat><div id=chathead>🏠 <span id=roomcode>Solo</span><button id=copy type=button>Copy invite</button><button id=hidechat type=button>Hide</button><button id=toqueue type=button>🌐 Queue</button></div>
+<div id=hud><div id=pills><div class="pill you" id=pillYou>0</div><div class="pill timer" id=top>1:30</div><div class="pill foe" id=pillFoe>0</div></div><div id=hudversion style="position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;opacity:.8;text-shadow:0 1px 3px #000">v2026.12.21-backlog16-splash-nobots-shooterfix</div><button id=hudsound type=button aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇</button><button id=leavebtn type=button aria-label="Leave match, back to lobby">✕ Leave</button><canvas id=tracker width=236 height=236 aria-label="Motion tracker"></canvas><div id=maplabel>OCTAGON · FFA</div><div id=rankpill style="display:none"></div><div id=score>SHIELD 70 · HP 45<br>KO 0/10</div><div id=cross><span class="tick t"></span><span class="tick b"></span><span class="tick l"></span><span class="tick r"></span><span class="tick dot"></span></div><div id=dmgdir></div><div id=killfeed></div><div id=reloadwrap><div id=reloadbar></div></div><div id=ammoprompt></div><div id=help>1–4 swap · G grenade · F melee</div><div id=pad>🎮 no controller — press any Xbox button</div><div id=shieldwrap><div id=shieldbar></div></div><div id=hpwrap><div id=hpbar></div></div><div id=hplabel>🛡️ 70 · HP 45</div><div id=nades>💣 ●●</div><div id=slots></div><div id=hitmark>✕</div><div id=dmgnum></div></div><div id=chat><div id=chathead>🏠 <span id=roomcode>Solo</span><button id=copy type=button>Copy invite</button><button id=hidechat type=button>Hide</button><button id=toqueue type=button>🌐 Queue</button></div>
 
 <div id=msgs><div class="msg sys">Family chat. Enter to type.</div></div>
 <div id=chatrow><input id=chatin maxlength=140 placeholder="Text your family…" autocomplete=off><button id=send type=button>Send</button></div>
@@ -351,7 +351,7 @@ const gunModels={};
  const cy=(g,r,h,x,y,z,c,rx=Math.PI/2,e=0)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),M(c,.45,e));
   m.position.set(x,y,z);m.rotation.x=rx;g.add(m);return m};
  const dark=0x1f2937;
- // backlog16-splash-nobots (Dec21 QA): arms HOLDING every weapon — no floating gun,
+ // backlog16-splash-nobots-shooterfix (Dec21 QA): arms HOLDING every weapon — no floating gun,
  // no floating glove circles. Sleeve+forearm cylinders run off-frame
  // bottom corners to gloved hands wrapped on grip/forend/pump.
  const sleeve=0x14532d,gloveC=0x78350f;
@@ -551,7 +551,7 @@ function makeAvatar(color,weapon='br'){const g=new THREE.Group();
   leg.position.set(sx,.8,0);g.add(leg)}
  const torso=new THREE.Mesh(new THREE.BoxGeometry(2,2.2,1),mat(color));torso.position.y=2.7;g.add(torso);
  const head=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.2),mat(0xffe0b3));head.position.y=4.4;head.userData.head=true;g.add(head);
- // backlog16-splash-nobots: both arms reach forward and HOLD the gun (bots + real
+ // backlog16-splash-nobots-shooterfix: both arms reach forward and HOLD the gun (bots + real
  // peers alike; was arms-at-sides, gunless robot read). +z is facing:
  // bots lookAt() the player, peers rotate yaw+PI.
  const limb3=(x1,y1,z1,x2,y2,z2,r,c)=>{const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
@@ -769,7 +769,7 @@ function sfx(kind,opt={}){const ac=audio();if(!ac)return;const t=ac.currentTime;
  else if(kind==='melee')tone(900,240,.12,'triangle',.14);
  else if(kind==='shieldbreak'){tone(1500,500,.22,'sine',.13);setTimeout(()=>tone(2100,700,.18,'sine',.09),40)}
  else if(kind==='empty')tone(220,180,.05,'square',.06)}
-function tracer(from,to,color=0xffe14d){ // backlog16-splash-nobots: fat glowing bolt, 1px lines vanished
+function tracer(from,to,color=0xffe14d){ // backlog16-splash-nobots-shooterfix: fat glowing bolt, 1px lines vanished
  const d=to.clone().sub(from),len=d.length();if(!(len>0))return;
  const geo=new THREE.CylinderGeometry(.035,.035,len,6);
  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));
@@ -1196,7 +1196,7 @@ let slideT=0,slideCd=0,slideDir=null,graceUntil=0,matchOver=false,playerSpeed=0;
 let prevB=false,prevX=false,prevRT=false,prevLB=false,prevRB=false,prevBack=false,prevDpad=0;
 let bobPhase=0,swayX=0,swayY=0,prevYaw=0,prevPitch=0,landDip=0,fallSpeed=0,prevShieldState='full';
 const clampNum=(v,a,b)=>Math.max(a,Math.min(b,v));
-let mouseAds=false,padAds=false,touchAds=false,touchMove={x:0,y:0},lastFromPad=false;
+let mouseAds=false,padAds=false,touchAds=false,mouseHeld=false,touchHeld=false,touchMove={x:0,y:0},lastFromPad=false;
 let settings=cleanSettings(JSON.parse(localStorage.getItem('oct-settings')||'{}'));
 {const sens=$('sens'),fov=$('fov');
  const apply=()=>{settings=cleanSettings({sensitivity:+sens.value,fov:+fov.value});
@@ -1272,7 +1272,7 @@ function showWeaponModel(){const id=activeWeapon(lo).id;
  muzzle.position.set(...MUZZLE_AT[id])}
 function swapWeapon(slot){if(!started||matchOver)return;
  if(swapTo(lo,slot,performance.now())){sfx('draw');swapStartedAt=performance.now();showWeaponModel()}}
-// Trigger pull (semi discipline: re-pull per burst, holding does nothing).
+// Trigger pull: hold-to-fire, burst+cooldown in weapons.js gate the rate.
 function shoot(fromPad=false){if(!started||matchOver||roundResetAt)return;if(colyPlaying()){colyFireNow();return}
  lastFromPad=fromPad;const w=activeWeapon(lo);
  if(w.kind==='melee'){meleeAttack();return}
@@ -1385,7 +1385,7 @@ if('ontouchstart'in window||new URLSearchParams(location.search).get('touch')===
   if(hold){const off=e=>{e.preventDefault();fn(false)};
    el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);
    el.addEventListener('lostpointercapture',off)}};
- bind('t-fire',()=>shoot(false));
+ bind('t-fire',down=>{touchHeld=down;if(down)shoot(false)},true);
  bind('t-jump',down=>{keys.Space=down?1:0},true);
  bind('t-ads',()=>{touchAds=!touchAds});
  bind('t-swap',()=>swapWeapon((lo.active+1)%4));
@@ -1405,11 +1405,12 @@ if('ontouchstart'in window||new URLSearchParams(location.search).get('touch')===
 // Click while locked shoots; click after Esc (menu hidden, not locked)
 // re-locks instead of firing — previously there was no way back in.
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mouseup',e=>{if(e.button===2)mouseAds=false});
+addEventListener('mouseup',e=>{if(e.button===2)mouseAds=false;if(e.button===0)mouseHeld=false});
+addEventListener('blur',()=>{mouseHeld=false;touchHeld=false});
 addEventListener('mousedown',e=>{if(e.button===2&&started){mouseAds=true;return}
  if(e.button!==0||!started)return;
- if(e.target&&e.target.closest&&e.target.closest('#chat,#menu'))return;
- if(demoMode||document.pointerLockElement===ren.domElement)shoot();else{$('chatin').blur();lockPointer()}});
+ if(e.target&&e.target.closest&&e.target.closest('#chat,#menu,#leavebtn,#hudsound'))return;
+ if(demoMode||document.pointerLockElement===ren.domElement){mouseHeld=true;shoot()}else{$('chatin').blur();lockPointer()}});
 // --- Xbox / standard-mapping gamepad ---
 // Standard mapping: axes 0/1 = left stick, 2/3 = right stick (up/left
 // negative); buttons 0=A 1=B 2=X 3=Y 4=LB 5=RB 6=LT 7=RT 8=Back 10=L3
@@ -1448,7 +1449,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   if(started){mx+=lx;mz+=ly;
    yaw-=rx*3.2*settings.sensitivity*dt;pitch=Math.max(-1.45,Math.min(1.45,pitch-ry*2.6*settings.sensitivity*dt));
    const rt=(gp.buttons[7]?.value??0)>.35;
-   if(rt&&!prevRT)shoot(true);prevRT=rt; // RT edge = one burst pull (+aim assist)
+   if(rt)shoot(true);prevRT=rt; // RT hold = keep firing, burst cooldown gates rate
    if(gp.buttons[0]?.pressed)jump=true; // A
    if(gp.buttons[10]?.pressed)sprint=true; // L3 sprint
    padAds=(gp.buttons[6]?.value??0)>.35; // LT aim / scope
@@ -1468,6 +1469,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   setPadText(gp.mapping==='standard'?'🎮 Xbox · RT shoot · LT aim · LB 💣 · RB melee · Y swap · B slide'
    :'🎮 controller (non-standard mapping — buttons may differ)')}
  ads=mouseAds||padAds||touchAds;
+ if(started&&(mouseHeld||touchHeld))shoot(false); // hold-to-fire (was click-edge only: felt broken)
  mx+=touchMove.x;mz+=touchMove.y;if(Math.hypot(touchMove.x,touchMove.y)>.92)sprint=true;
  if(!started){ren.render(scene,cam);return}
  // Leg B upkeep: owed burst bullets, reload finish, shield/HP regen,
@@ -1672,7 +1674,7 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
  get shots(){return shots},get hits(){return hits},get botShots(){return botShots},
  get deaths(){return deaths},get sliding(){return slideT>0},get ads(){return ads},
  get reloading(){return reloadingNow()},get muted(){return muted},
- get version(){return 'v2026.12.21-backlog16-splash-nobots'},get settings(){return{...settings}},
+ get version(){return 'v2026.12.21-backlog16-splash-nobots-shooterfix'},get settings(){return{...settings}},
  get playSel(){return{...playSel}},get hudQuiet(){return document.body.classList.contains('hud-quiet')},
  get chat(){return{collapsed:chatHidden||chatAuto,auto:chatAuto,manual:chatHidden,unread:chatUnread}},
  chatCollapseNow:()=>{chatAuto=true;renderChatFold()},
