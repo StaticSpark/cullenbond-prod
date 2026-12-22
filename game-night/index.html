@@ -172,8 +172,8 @@
       <circle cx="64" cy="118" r="3.6" fill="#0a3a20"/>
       <path d="M78 168 L146 168 L150 182 L74 182 Z" fill="#f5c451"/>
     </svg>
-    <nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/dominoes/">⚅ Dominoes</a><a href="/darts/">🎯 Darts</a><a href="/spades/">♠ Spades</a><a href="/octagon/">⬢ Octagon</a><a href="/solitaire/">A♥ Solitaire</a></nav><h1>Game Night</h1>
-    <p class="tag" id="tagline">Make a party. Everybody votes on a game.<br>Everybody plays.</p>
+    <h1>Game Night</h1>
+    <p class="tag" id="tagline">Make a party. Host picks.<br>Everybody plays.</p>
     <div id="inviteCard" hidden style="background:rgba(245,196,81,.2);border:2px solid #f5c451;border-radius:18px;padding:14px;margin-bottom:14px;text-align:center"><div id="inviteText" style="font-size:20px;font-weight:900"></div><div style="display:flex;gap:10px;margin-top:12px"><button class="big" id="inviteJoin" style="margin-top:0;min-height:56px;font-size:22px">▶ Join</button><button class="big" id="inviteDecline" style="margin-top:0;min-height:56px;font-size:22px;background:#fff8ea">Decline</button></div></div>
     <label for="name">Your name</label>
     <input id="name" maxlength="18" autocomplete="name" placeholder="John Smith" enterkeyhint="go">
@@ -181,8 +181,8 @@
     <button class="big" id="joinLink" type="button" style="background:linear-gradient(180deg,#fff8ea,#e8dcc0);min-height:64px">Join with code</button>
     <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Rejoin party</button>
     <div class="chips"><span>⚅ Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>⬢ Octagon</span><span><span style="display:inline-block;background:#fff;color:#C7431F;border-radius:4px;padding:0 4px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span> Solitaire</span></div>
-    <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends &amp; invites</a>
-    <p class="hint">💬 Text the invite — friends tap, type a name, they're in<br><span style="font-size:13px">Free · no sign-up</span></p>
+    <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends · online / offline</a>
+    <p class="hint">Tap ＋ Invite — friends tap the link, type a name, they're in<br><span style="font-size:13px">Free · no sign-up</span></p>
   </section>
 
   <!-- JOIN BY CODE -->
@@ -218,7 +218,7 @@
     </div>
     <div class="codebar">
       <div><div class="lbl">Party code</div><div class="code" id="codeOut">ABCD</div></div>
-      <button class="share" id="copyBtn" title="Copy code" aria-label="Copy code" style="margin-left:auto">⧉</button><button class="share" id="qrBtn" style="padding:0 12px">📷 QR</button><a class="textbtn" id="textBtn" href="#">💬 Text</a>
+      <button class="share" id="copyBtn" title="Copy code" aria-label="Copy code" style="margin-left:auto">⧉</button><button class="share" id="qrBtn" style="padding:0 12px">📷 QR</button><a class="textbtn" id="textBtn" href="#" aria-label="Invite friends">＋ Invite</a>
     </div>
     <div id="liveStatus">Connecting…</div>
     <div id="qrCard" hidden>
@@ -229,7 +229,7 @@
     <div class="banner" id="pickedBanner" hidden></div>
     <h3 id="partyHead">Party · 1</h3>
     <ul id="members"></ul>
-    <div style="display:flex;align-items:center"><h3 style="margin-top:10px">💬 Party chat</h3><a class="link" id="shareBtn" href="#" style="width:auto;margin:10px 0 0 auto;font-size:16px">Share invite</a></div>
+    <div style="display:flex;align-items:center"><h3 style="margin-top:10px">💬 Party chat</h3><a class="link" id="shareBtn" href="#" style="width:auto;margin:10px 0 0 auto;font-size:16px">＋ Invite</a></div>
     <div id="chatMsgs" aria-live="polite"></div>
     <div id="chatBlocked" hidden></div>
     <div id="chatQuick"></div>
@@ -247,7 +247,7 @@
     <ul id="friendList" style="list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0"></ul>
     <div class="addrow"><input id="friendCodeIn" maxlength="14" placeholder="Add by friend code" autocapitalize="characters" style="text-transform:uppercase">
     <button class="addbtn" id="friendAdd" aria-label="Add friend">+</button></div>
-    <p class="hint" style="margin-top:10px">Friends are saved on this phone.<br>Push invites and accounts coming later — no account needed, text invite works now.</p>
+    <p class="hint" style="margin-top:10px">Friends are saved on this phone.<br>Online = in your party right now. No account needed — ＋ Invite works now.</p>
     <a class="link" id="friendsBack" href="#" style="margin-top:10px">← Back</a>
   </section>
 
@@ -263,7 +263,7 @@
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221l · domino-marble</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-plus-20261221</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -1032,6 +1032,7 @@ async function connectLive(){
       const names=[],ids={};
       room.state.players.forEach((p,id)=>{if(p.connected!==false){names.push(p.name);ids[p.name.toLowerCase()]=id;}});
       const before=liveNames.join("|");liveNames=names;liveIds=ids;
+      if(S){S.local=names.filter(n=>n!==S.me);save();} // joined party shows in panel/games
       pruneVotes(names);
       if(S.host&&names.includes(S.host)){hostSeen=true;hostGoneAt=0;}
       if(!S.host&&names.length){S.host=names[0];hostSeen=true;save();renderLobby();}
@@ -1119,7 +1120,7 @@ function resetAll(announce=true){
   try{localStorage.removeItem("gn_party");}catch(e){}
   history.replaceState(null,"",location.pathname);
   $("primary").textContent="+ Create a party";
-  $("tagline").innerHTML="Make a party. Everybody votes on a game.<br>Everybody plays.";
+  $("tagline").innerHTML="Make a party. Host picks.<br>Everybody plays.";
   $("joinLink").style.display="";
   refreshHome();show("scr-home");
   if(announce)toast("Party cleared");
@@ -1371,21 +1372,25 @@ $("inviteJoin").onclick=()=>{const me=myName($("name"));
 $("inviteDecline").onclick=()=>{$("inviteCard").hidden=true;
   history.replaceState(null,"",location.pathname);
   $("primary").textContent="+ Create a party";
-  $("tagline").innerHTML="Make a party. Everybody votes on a game.<br>Everybody plays.";
+  $("tagline").innerHTML="Make a party. Host picks.<br>Everybody plays.";
   $("joinLink").style.display="";toast("Okay — create your own party below");};
 function renderFriends(){
   const p=profile();
   $("myCode").innerHTML="Your friend code<br><b style='color:#f5c451;font-size:24px'>"+
     esc(p.friendCode||"—")+"</b>";
   const list=friends();
-  $("friendList").innerHTML=list.length?list.map(f=>
+  const onlineNow=S?members().map(m=>m.toLowerCase()):[];
+  const isOnline=f=>onlineNow.includes((f.nickname||"").toLowerCase());
+  const sorted=[...list].sort((a,b)=>(isOnline(b)?1:0)-(isOnline(a)?1:0));
+  $("friendList").innerHTML=sorted.length?sorted.map(f=>
     `<li style="display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.2);border-radius:15px;padding:10px 12px;margin-bottom:8px">`+
+    `<span style="width:12px;height:12px;border-radius:50%;flex:none;background:${isOnline(f)?"#35e065":"#8a9a8f"}"></span>`+
     `<span class="ava">${esc((f.nickname||"?")[0].toUpperCase())}</span>`+
     `<span style="font-size:19px;font-weight:800">${esc(f.nickname)}</span>`+
-    `<span style="font-size:13px;color:#b7d8bb">${esc(f.friendCode)}</span>`+
+    `<span style="font-size:13px;color:#b7d8bb">${esc(f.friendCode)} · ${isOnline(f)?"Online":"Offline"}</span>`+
     `<a class="share" data-invite="${esc(f.friendCode)}" href="#" style="margin-left:auto;text-decoration:none;line-height:50px">Invite</a>`+
     `<button class="remove" data-unfriend="${esc(f.friendCode)}" aria-label="Remove friend">✕</button></li>`).join("")
-    :`<li style="text-align:center;color:#b7d8bb;font-size:17px;padding:18px">No friends yet — add one by their code below, or tap a text invite and they're added.</li>`;
+    :`<li style="text-align:center;color:#b7d8bb;font-size:17px;padding:18px">No friends yet — add one by their code below, or tap ＋ Invite in your party.</li>`;
   document.querySelectorAll("[data-invite]").forEach(a=>a.onclick=e=>{
     e.preventDefault();
     const me=myName($("name"));if(!me){show("scr-home");return;}

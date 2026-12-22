@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -8,7 +8,7 @@
     ["Dominoes", "/dominoes/", "🁢"],
     ["Darts", "/darts/", "🎯"],
     ["Spades", "/spades/", "♠"],
-    ["Poker", "/poker/", "🃏"],
+    ["Poker · Chips", "/poker/", "🪙"],
     ["Blackjack", "/blackjack/", "21"],
     ["Pong", "/pong/", "🔴"],
     ["Solitaire", "/solitaire/", "A♥"],
@@ -19,11 +19,18 @@
   var code = (party && party.code) || "";
   var me = (party && party.me) || store("gn_name") || "";
   var host = (party && party.host) || "";
+  var savedFriends = [];
+  try { savedFriends = JSON.parse(store("gamenight.friends.v1") || "[]"); } catch (e) {}
+  if (!Array.isArray(savedFriends)) savedFriends = [];
+  var onlineNames = [];
+  [me, host].concat((party && party.local) || []).forEach(function (n) {
+    if (n && onlineNames.indexOf(n) < 0) onlineNames.push(n);
+  });
   var chat = [];
   if (code) { try { chat = JSON.parse(store("gn_chat_" + code) || "[]"); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function href(path) { return code && path !== "/game-night/" ? path + "?party=" + encodeURIComponent(code) : path; }
+  function href(path) { return path; }
   var here = location.pathname.replace(/\/?$/, "/");
 
   var css = document.createElement("style");
@@ -50,6 +57,15 @@
     "#gnVoiceBtns{display:flex;gap:8px;margin-top:9px}#gnVoiceBtns button{flex:1;border:0;border-radius:12px;padding:11px 6px;font:900 15px system-ui;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}"+
     "#gnVoiceBtns button.on{background:#ffd75e;color:#07281a}#gnCam{width:100%;border-radius:12px;margin-top:8px;display:none;background:#000}"+
     "#gnVoiceMsg{font-size:12px;opacity:.85;margin-top:6px}"+
+    "#gnPlus{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;background:#ffd75e;color:#07281a;border:0;border-radius:14px;font:900 19px system-ui;padding:13px;margin-top:10px;cursor:pointer;text-decoration:none}" +
+    "#gnPlus .plus{font-size:26px;line-height:1}" +
+    "#gnFriends{margin-bottom:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px}" +
+    "#gnFriends h3{margin:0 0 7px;font-size:15px;color:#ffd75e}" +
+    "#gnFriends .fr{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;padding:3px 0}" +
+    "#gnFriends .dot{width:11px;height:11px;border-radius:50%;flex:none}" +
+    "#gnFriends .on{background:#35e065;box-shadow:0 0 7px #35e065}#gnFriends .off{background:#8a9a8f}" +
+    "#gnFriends .st{margin-left:auto;font-size:12px;opacity:.8;font-weight:800;text-transform:uppercase;letter-spacing:.06em}" +
+    "#gnFriends .none{font-size:14px;opacity:.85}" +
     "@media(min-width:900px){#gnPanel{transform:none;width:262px}#gnTab{display:none}body{padding-right:262px;box-sizing:border-box}}";
   document.head.appendChild(css);
 
@@ -61,11 +77,12 @@
     }).join("") + "</div>";
   }
   var partyHtml = code
-    ? '<div class="party"><div><span class="code">' + esc(code) + '</span>' +
-      '<button id="gnCopy" title="Copy code" aria-label="Invite">⧉ Invite</button></div>' +
+    ? '<div class="party" id="gnPartyBox"><div><span class="code">' + esc(code) + '</span>' +
+      '<button id="gnCopy" title="Copy code" aria-label="Copy code">⧉</button></div>' +
+      '<button id="gnPlus"><span class="plus">＋</span> Invite friends</button>' +
       '<div class="who">' + (me ? "You: <b>" + esc(me) + "</b><br>" : "") +
       (host ? "Host: <b>" + esc(host) + "</b>" : "Host picks the game") + "</div></div>"
-    : '<div class="party"><div class="who">No party yet.<br><a href="/game-night/" style="color:#ffd75e;font-weight:900">Request to join a room →</a></div></div>';
+    : '<div class="party" id="gnPartyBox"><div class="who">No party yet.</div><a id="gnPlus" href="/game-night/"><span class="plus">＋</span> Invite friends</a><div class="who" style="margin-top:8px"><a href="/game-night/" style="color:#ffd75e;font-weight:900">Request to join a room →</a></div></div>';
 
   var ANIMALS = ["🦊","🐼","🦉","🐸","🐵","🦁","🐯","🐰"];
   function animal(name){var h=0;for(var i=0;i<String(name).length;i++)h=(h*31+String(name).charCodeAt(i))>>>0;return ANIMALS[h%ANIMALS.length];}
@@ -77,12 +94,25 @@
       return '<div class="gnFace" id="gnFace'+i+'"><span class="animal">'+animal(u[0])+'<span class="mouth"></span></span><div class="nm">'+esc(u[0])+(u[1]==="host"?" 👑":"")+'</div></div>';
     }).join("") + '</div><div id="gnVoiceBtns"><button id="gnMic">🎤 Mic</button><button id="gnCamBtn">📷 Camera</button></div>' +
     '<video id="gnCam" autoplay muted playsinline></video><div id="gnVoiceMsg">Tap Mic — your animal mouth moves with your voice.</div></div>';
+  function friendRow(name, on) {
+    return '<div class="fr"><span class="dot ' + (on ? "on" : "off") + '"></span>' +
+      esc(name) + '<span class="st">' + (on ? "Online" : "Offline") + "</span></div>";
+  }
+  var offlineFriends = savedFriends.filter(function (f) {
+    return f && f.nickname && onlineNames.indexOf(f.nickname) < 0;
+  });
+  var friendsHtml = '<div id="gnFriends"><h3>👥 Friends</h3>' +
+    onlineNames.map(function (n) { return friendRow(n, true); }).join("") +
+    offlineFriends.map(function (f) { return friendRow(f.nickname, false); }).join("") +
+    (!onlineNames.length && !offlineFriends.length
+      ? '<div class="none">No friends yet — tap ＋ Invite friends.</div>' : "") +
+    "</div>";
   var panel = document.createElement("aside");
   panel.id = "gnPanel"; panel.setAttribute("aria-label", "Game Night menu and party");
   panel.innerHTML =
     '<button id="gnClose" aria-label="Close menu">✕</button>' +
     "<h2>♢ Game Night</h2><div class=\"sub\">Party stays with you, every game.</div>" +
-    partyHtml + voiceHtml +
+    partyHtml + friendsHtml + voiceHtml +
     "<nav>" + GAMES.map(function (g) {
       var cur = here === g[1] ? ' class="cur"' : "";
       return '<a' + cur + ' href="' + href(g[1]) + '"><span class="ic">' + g[2] + "</span>" + g[0] + "</a>";
@@ -97,10 +127,57 @@
   panel.querySelector("#gnClose").onclick = function () { panel.classList.remove("open"); };
   var copy = panel.querySelector("#gnCopy");
   if (copy) copy.onclick = function () {
-    function done() { copy.textContent = "✓ Copied"; setTimeout(function () { copy.textContent = "⧉ Invite"; }, 1200); }
-    if (navigator.share) { navigator.share({title:"Game Night",text:"Join my Game Night party: "+code}).then(done,done); } else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+    function done() { copy.textContent = "✓"; setTimeout(function () { copy.textContent = "⧉"; }, 1200); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
     else done();
   };
+  var plus = panel.querySelector("#gnPlus");
+  if (plus && code) plus.onclick = function () {
+    var link = "https://cullenbond.com/game-night/?code=" + code;
+    var text = "Join my Game Night party 🎉 " + link + " (party code " + code + ")";
+    function done() { plus.innerHTML = "✓ Invite ready"; setTimeout(function () { plus.innerHTML = '<span class="plus">＋</span> Invite friends'; }, 1400); }
+    if (navigator.share) navigator.share({ title: "Game Night", text: text, url: link }).then(done, done);
+    else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else location.href = "sms:?&body=" + encodeURIComponent(text);
+  };
+  function refreshPanel() {
+    var p2 = null; try { p2 = JSON.parse(store("gn_party") || "null"); } catch (e) {}
+    var c2 = (p2 && p2.code) || "", me2 = (p2 && p2.me) || store("gn_name") || "", host2 = (p2 && p2.host) || "";
+    tab.textContent = c2 ? "☰ Party " + c2 : "☰ Game Night";
+    var box = panel.querySelector("#gnPartyBox");
+    if (box) {
+      box.innerHTML = c2
+        ? '<div><span class="code">' + esc(c2) + '</span><button id="gnCopy" title="Copy code" aria-label="Copy code">⧉</button></div>' +
+          '<button id="gnPlus"><span class="plus">＋</span> Invite friends</button>' +
+          '<div class="who">' + (me2 ? "You: <b>" + esc(me2) + "</b><br>" : "") +
+          (host2 ? "Host: <b>" + esc(host2) + "</b>" : "Host picks the game") + "</div>"
+        : '<div class="who">No party yet.</div><a id="gnPlus" href="/game-night/"><span class="plus">＋</span> Invite friends</a>';
+      var cp = box.querySelector("#gnCopy");
+      if (cp) cp.onclick = function () { cp.textContent = "✓"; setTimeout(function(){cp.textContent="⧉";},1200);
+        if (navigator.clipboard) navigator.clipboard.writeText(c2).catch(function(){}); };
+      var pl = box.querySelector("#gnPlus");
+      if (pl && c2) pl.onclick = function () {
+        var link = "https://cullenbond.com/game-night/?code=" + c2;
+        var text = "Join my Game Night party 🎉 " + link + " (party code " + c2 + ")";
+        if (navigator.share) navigator.share({title:"Game Night",text:text,url:link}).catch(function(){});
+        else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function(){pl.innerHTML="✓ Invite copied";});
+        else location.href = "sms:?&body=" + encodeURIComponent(text);
+      };
+    }
+    var fr = panel.querySelector("#gnFriends");
+    if (fr) {
+      var on = []; [me2, host2].concat((p2 && p2.local) || []).forEach(function(n){ if(n && on.indexOf(n)<0) on.push(n); });
+      var sf = []; try { sf = JSON.parse(store("gamenight.friends.v1") || "[]"); } catch(e) {}
+      var off = (Array.isArray(sf)?sf:[]).filter(function(f){ return f && f.nickname && on.indexOf(f.nickname)<0; });
+      fr.innerHTML = "<h3>👥 Friends</h3>" + on.map(function(n){return friendRow(n,true);}).join("") +
+        off.map(function(f){return friendRow(f.nickname,false);}).join("") +
+        (!on.length && !off.length ? '<div class="none">No friends yet — tap ＋ Invite friends.</div>' : "");
+    }
+  }
+  tab.addEventListener("click", refreshPanel);
+  window.addEventListener("storage", refreshPanel);
+  setInterval(refreshPanel, 2000);
+  refreshPanel();
   if (/[?&]mode=panel\b/.test(location.search)) panel.classList.add("open");
   var stream = null, audioCtx = null, raf = 0;
   var micBtn = panel.querySelector("#gnMic"), camBtn = panel.querySelector("#gnCamBtn");

@@ -89,7 +89,7 @@ td:last-child{text-align:right}
 <nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/">⚅ Dominoes</a></nav>
 
 <section id="home">
-<h1>POKER</h1><p class="sub">Five-card draw · your party · bots fill seats</p>
+<h1>POKER</h1><p class="sub" style="font-size:1.3rem;font-weight:900;color:#F2B33D;margin:0">🪙 Chips</p><p class="sub">Five-card draw · your party · bots fill seats</p>
 <p class="free">🪙 Free chips · no real money</p>
 <div class="fan" aria-hidden="true">
 <div class="card"><span class="r">A<br>♠</span><span class="s">♠</span></div>
@@ -99,7 +99,7 @@ td:last-child{text-align:right}
 <div class="card"><span class="r">10<br>♠</span><span class="s">♠</span></div>
 </div>
 <div class="chiprack" aria-label="Chip denominations: 1, 25, 100 black, 500">
-<span class="pchip c1"><i>$1</i></span><span class="pchip c25"><i>$25</i></span><span class="pchip c100"><i>$100</i></span><span class="pchip c500"><i>$500</i></span>
+<span class="pchip c1"><i>1</i></span><span class="pchip c25"><i>25</i></span><span class="pchip c100"><i>100</i></span><span class="pchip c500"><i>500</i></span>
 </div>
 <label for="nameInput">Your name</label>
 <input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
@@ -108,7 +108,7 @@ td:last-child{text-align:right}
 <label for="codeInput">Party code</label>
 <div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="flex:1">
 <button class="ghost" id="joinBtn" style="flex:0 0 38%">Join</button></div>
-<p class="note">Same 4-letter code as Game Night. Free stack 1,000: $500 purple, $100 black, $25 green, $1 white. Ante $25.</p>
+<p class="note">Same 4-letter code as Game Night. Free stack 1,000 Chips: 500 purple, 100 black, 25 green, 1 white. Ante 25 Chips.</p>
 <p class="err" id="homeErr"></p>
 </section>
 
@@ -122,14 +122,14 @@ td:last-child{text-align:right}
 <div class="row"><input id="chatInput" maxlength="120" placeholder="Say something…" style="flex:1">
 <button class="ghost" id="chatSend" style="flex:0 0 28%">Send</button></div>
 <div class="row"><button class="big" id="startBtn" disabled>▶ Start game</button>
-<button class="ghost" id="inviteBtn">Text invite</button>
+<button class="ghost" id="inviteBtn">＋ Invite</button>
 <button class="ghost" id="leaveBtn">Leave</button></div>
 <p class="err" id="lobbyErr"></p>
 </section>
 
 <section id="game" hidden>
-<div id="potBar"><div class="pill">Pot<br>$<b id="pot">0</b></div>
-<div class="pill">Bet<br>$<b id="curBet">0</b></div>
+<div id="potBar"><div class="pill">Pot · Chips<br><b id="pot">0</b></div>
+<div class="pill">Bet · Chips<br><b id="curBet">0</b></div>
 <button id="homeBtn">Leave</button></div>
 <div id="msg">Dealing…</div>
 <div id="seats"></div>
@@ -138,7 +138,7 @@ td:last-child{text-align:right}
 <div id="actions"></div>
 <div id="ticker"></div>
 </section>
-<p class="ver">Poker v20261221c · five-card draw · free chips · no real money</p>
+<p class="ver">Poker v20261221d · Chips · five-card draw · free Chips · no real money · gn-plus-20261221</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -277,7 +277,7 @@ function render(){
       ${bets[p]?`<br>bet ${bets[p]}`:""}${folded[p]?"<br>folded":""}${backs}</div>`;
   }).join("");
   if(mySeat>=0){
-    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">$${chips[mySeat]} free chips</span>${bets[mySeat]?" · bet $"+bets[mySeat]:""}${folded[mySeat]?" · folded":""}<div class="stackline">${chipStackHTML(chips[mySeat])}</div>`;
+    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">🪙 ${chips[mySeat]} Chips</span>${bets[mySeat]?" · bet "+bets[mySeat]+" Chips":""}${folded[mySeat]?" · folded":""}<div class="stackline">${chipStackHTML(chips[mySeat])}</div>`;
     const handEl=$("hand");handEl.innerHTML="";
     hands[mySeat].forEach((c,i)=>{const el=cardEl(c);
       if(phase==="draw"&&turn===mySeat&&!busy){el.classList.add("tappable");
@@ -295,9 +295,9 @@ function renderActions(){
   if(phase==="bet1"||phase==="bet2"){
     const toCall=currentBet-bets[mySeat];
     mk("Fold","ghost",()=>humanAct("fold"));
-    mk(toCall>0?("Call $"+toCall):"Check","big",()=>humanAct("call"));
-    if(currentBet<MAXBET&&chips[mySeat]>toCall)mk("Raise $25","ghost",()=>humanAct("raise25"));
-    if(currentBet+75<MAXBET&&chips[mySeat]>toCall+75)mk("Raise $100","ghost",()=>humanAct("raise100"));
+    mk(toCall>0?("Call "+toCall+" Chips"):"Check","big",()=>humanAct("call"));
+    if(currentBet<MAXBET&&chips[mySeat]>toCall)mk("Raise 25 Chips","ghost",()=>humanAct("raise25"));
+    if(currentBet+75<MAXBET&&chips[mySeat]>toCall+75)mk("Raise 100 Chips","ghost",()=>humanAct("raise100"));
   }else if(phase==="draw"){
     mk(picks.size?("Draw "+picks.size+" card"+(picks.size>1?"s":"")):"Stand pat","big",
       ()=>humanDraw([...picks].sort((x,y)=>x-y)));
@@ -315,7 +315,7 @@ function renderLobby(){
   $("startBtn").disabled=!leader||!room;
   $("startBtn").textContent=leader?"▶ Start game":("Waiting for "+(hostName||"the leader")+"…");
   $("lobbyNote").textContent=humans.length+" real "+(humans.length===1?"person":"people")+
-    " here — bots fill empty seats 🤖. Ante $25 free chips.";
+    " here — bots fill empty seats 🤖. Ante 25 Chips.";
 }
 
 /* ---- game flow ---- */
