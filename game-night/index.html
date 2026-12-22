@@ -232,7 +232,7 @@
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221f</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221g</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -802,7 +802,7 @@ return {toQR:toQR,qrMatrix:qrMatrix,qrBmpDataUri:qrBmpDataUri};
 </script>
 <script>
 "use strict";
-/* Game Night v20261221f — people choose by default: every new party
+/* Game Night v20261221g — people choose by default: every new party
    starts in vote mode (mode='vote'); host-pick is secondary, host-only.
    Live lobby sync via the existing Colyseus server.
    Party room = private 'darts' room type, code 'GN-'+partyCode (no server
@@ -931,6 +931,7 @@ async function connectLive(){
       const before=liveNames.join("|");liveNames=names;liveIds=ids;
       pruneVotes(names);
       if(S.host&&names.includes(S.host))hostSeen=true;
+      if(names.length&&S.host===S.me&&names[0]!==S.me&&!window._explicitHost){S.host=names[0];save();renderLobby();}
       if(hostSeen&&S.host&&S.host!==S.me&&!names.includes(S.host)&&names[0]===S.me&&!window._hostGrace){
         window._hostGrace=setTimeout(()=>{window._hostGrace=null;
           if(S&&S.host&&S.host!==S.me&&liveNames.length&&!liveNames.includes(S.host)&&liveNames[0]===S.me){
@@ -957,7 +958,7 @@ async function connectLive(){
       const t=String(m&&m.text||"");
       if(t.startsWith("GN_HOST:")){
         const next=t.slice(8);
-        if(next&&S.host!==next){S.host=next;save();renderLobby();
+        if(next&&S.host!==next){S.host=next;window._explicitHost=(next===S.me);save();renderLobby();
           toast(next===S.me?"You're host now 👑":next+" is host now 👑");}
         return;
       }
@@ -1027,7 +1028,7 @@ function leaveParty(){
   if(!confirm("Leave "+(S.host?poss(S.host)+" party":"this party")+"?"))return;
   if(S.me===S.host){
     const next=members().find(m=>m!==S.me);
-    if(next&&room)try{room.send("chat",{text:"GN_HOST:"+next});}catch(e){}
+    if(next&&room)gnSend('GN_HOST:'+next,true);setTimeout(()=>gnSend('GN_HOST:'+next,true),1200);
   }
   resetAll(false);toast("You left the party 🚪");
 }
@@ -1057,7 +1058,7 @@ function renderLobby(){
   document.querySelectorAll("[data-makehost]").forEach(b=>b.onclick=()=>{
     const next=b.dataset.makehost;
     S.host=next;save();
-    if(room)try{room.send("chat",{text:"GN_HOST:"+next});}catch(e){}
+    if(room)gnSend('GN_HOST:'+next,true);setTimeout(()=>gnSend('GN_HOST:'+next,true),1200);
     renderLobby();toast(next+" is host now 👑");});
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
     const gone=b.dataset.remove;
