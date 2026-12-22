@@ -155,6 +155,53 @@
 #chatIn:focus{outline:3px solid #f5c451;box-shadow:0 0 0 4px rgba(245,196,81,.35)}
 #chatMsgs{min-height:96px;max-height:190px}
 #toGames:disabled{opacity:.65}
+
+/*gn-bigtext-20261222: 200% text scrolls+wraps, never clips/overlaps*/
+html,body{height:auto}
+body{overflow-x:hidden;overflow-y:auto}
+main{height:auto;min-height:100dvh;padding-bottom:270px!important}
+.screen{flex:1 0 auto;min-width:0}
+h1{padding-inline:12px;overflow-wrap:break-word}
+h1,.tag,.hint,label,.banner,.cmsg{overflow-wrap:break-word}
+img,svg{max-width:100%}
+input{min-width:0}
+.big,.textbtn{height:auto;line-height:1.15;padding-block:14px;white-space:normal;overflow-wrap:break-word}
+.link{height:auto;line-height:1.2;white-space:normal;overflow-wrap:break-word;text-align:center}
+.chips span{overflow-wrap:break-word;text-align:center}
+.roomhead{flex-wrap:wrap}
+.roomhead h2,.roomhead .sub{overflow-wrap:break-word}
+.codebar{flex-wrap:wrap}
+.codebar .code{white-space:normal;letter-spacing:.14em;overflow-wrap:anywhere}
+#copyBtn,#qrBtn{white-space:normal;flex:1 1 auto}
+#textBtn{flex:1 1 auto;white-space:normal}
+.share{height:auto;padding-block:10px;white-space:normal;overflow-wrap:break-word}
+#members li{flex-wrap:wrap}
+#members li .nm,#members li span{overflow-wrap:anywhere;min-width:0}
+#members li button{flex-wrap:wrap;white-space:normal}
+.addrow{flex-wrap:wrap}
+.addrow input{flex:1 1 150px}
+.addbtn{flex:0 1 auto;min-width:58px;white-space:normal;overflow-wrap:break-word}
+#chatQuick{flex-wrap:wrap;overflow-x:visible}
+#chatQuick button{flex:0 1 auto;white-space:normal;overflow-wrap:break-word;height:auto;padding-block:8px}
+#chatMsgs{flex:none;max-height:none}
+#modeRow{flex-wrap:wrap}
+#modeRow button{white-space:normal!important;flex:1 1 140px;margin-left:0!important}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.tile{min-height:0;height:auto;min-width:0}
+.tile .nm,.tile .ds,.tile .pl{overflow-wrap:anywhere}
+.tile.wide .ico,.tile.wide .nm,.tile.wide .ds{display:block;margin:2px 0}
+#qrCard{max-width:100%}
+.topicons a{white-space:normal;text-align:center;overflow-wrap:break-word}
+#inviteCard>div:last-child{flex-wrap:wrap}
+#inviteCard .big{flex:1 1 130px;width:auto}
+#scr-lobby div:has(>#shareBtn){flex-wrap:wrap}
+#friendList{overflow-y:visible!important;flex:none!important}
+#friendList li{flex-wrap:wrap}
+footer{white-space:normal;overflow-wrap:break-word;line-height:1.35}
+#toast{bottom:150px;overflow-wrap:break-word}
+html.gn-big .tiles{grid-template-columns:1fr}
+html.gn-big .tile{text-align:center}
+html.gn-big main{padding-bottom:320px!important}
 </style>
 </head>
 <body>
@@ -263,7 +310,7 @@
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222 · gn-bigtext-20261222</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -1465,7 +1512,7 @@ try{const _saved=loadSaved();
     if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
     enterLobby();}}catch(e){}
 </script>
-<script src="/gn-menu.js?v=20261222a" defer></script><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261222b" defer></script><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
 </body>
 </html>

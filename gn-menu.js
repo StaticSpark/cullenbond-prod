@@ -68,8 +68,20 @@
     "#gnFriends .on{background:#35e065;box-shadow:0 0 7px #35e065}#gnFriends .off{background:#8a9a8f}" +
     "#gnFriends .st{margin-left:auto;font-size:12px;opacity:.8;font-weight:800;text-transform:uppercase;letter-spacing:.06em}" +
     "#gnFriends .none{font-size:14px;opacity:.85}" +
-    "@media(min-width:900px){#gnPanel{transform:none;width:262px}#gnTab{display:none}body{padding-right:262px;box-sizing:border-box}}";
+    "@media(min-width:900px){#gnPanel{transform:none;width:262px}#gnTab{display:none}body{padding-right:262px;box-sizing:border-box}}" +
+    "/*gn-bigtext-20261222*/#gnPanel{width:min(340px,94vw);overflow-x:hidden}#gnPanel h2,#gnPanel .sub,#gnPanel .who,#gnFriends .fr,#gnChat .m{overflow-wrap:break-word}#gnPanel .code{overflow-wrap:anywhere}#gnPanel nav{grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))}#gnPanel nav a{min-width:0;overflow-wrap:anywhere;height:auto}#gnPanel nav .ic{width:auto;flex:none}#gnPanel.min{max-width:min(250px,80vw);max-height:34dvh;overflow-y:auto;bottom:58px}#gnVoiceBtns{flex-wrap:wrap}#gnVoiceBtns button{flex:1 1 96px;white-space:normal;overflow-wrap:break-word;height:auto}#gnActions{flex-wrap:wrap}#gnActions>*{flex:1 1 100px;min-width:0;white-space:normal;overflow-wrap:break-word;height:auto}#gnChatPin{flex-wrap:wrap}#gnChatIn{flex:1 1 130px!important;min-width:0}#gnChatSend{flex:0 1 auto;white-space:normal}#gnFaces{flex-wrap:wrap}.gnFace{max-width:44%}#gnFriends .fr{flex-wrap:wrap}#gnFriends .st{margin-left:0}#gnCallPill button{overflow:hidden}";
   document.head.appendChild(css);
+  /*gn-bigtext-20261222: detect iPhone big text / page zoom, tag <html>*/
+  function gnBigText(){try{var sp=document.createElement("span");
+    sp.style.cssText="position:absolute;visibility:hidden;font:-apple-system-body";
+    sp.textContent="x";document.body.appendChild(sp);
+    var fs=parseFloat(getComputedStyle(sp).fontSize)||16;sp.remove();
+    return fs>20||(window.visualViewport&&visualViewport.scale>1.25)||window.innerWidth<320;
+  }catch(e){return false;}}
+  function gnMarkBig(){document.documentElement.classList.toggle("gn-big",gnBigText());}
+  gnMarkBig();window.addEventListener("resize",gnMarkBig);
+  if(window.visualViewport)visualViewport.addEventListener("resize",gnMarkBig);
+
 
   var chatHtml = '<div id="gnChat"><h3>💬 Party chat</h3><div class="m">No messages yet — <a href="/game-night/" style="color:#ffd75e;font-weight:900">open Game Night to chat</a>.</div></div>';
   if (chat && chat.length) {
