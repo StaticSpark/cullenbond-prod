@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b3d2e"><title>Poker — five card, free chips</title>
-<meta name="description" content="Five-card poker with your Game Night party. Free chips only, no real money, no sign-up. Bots fill empty seats.">
+<meta name="theme-color" content="#0b3d2e"><title>Poker — Texas Hold'em &amp; five card, free chips</title>
+<meta name="description" content="Texas Hold'em and five-card poker with your Game Night party. Free chips only, no real money, no sign-up. No bots in party games — practice only.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23C7431F'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23ffffff'/%3E%3Ctext x='50' y='66' font-size='40' text-anchor='middle' fill='%23111111' font-weight='900'%3E5%3C/text%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -64,6 +64,14 @@ input::placeholder{color:#9fc7ae}
 #hand .card.tappable{cursor:pointer}
 #actions{display:flex;gap:8px;margin-top:6px}
 #actions button{flex:1;font-size:1.05rem}
+.modeRow{display:flex;gap:8px;margin-top:8px}
+.modeRow button{flex:1;background:rgba(255,255,255,.14);color:#FAF6EF;font-size:1.02rem}
+.modeRow button.on{background:#F2B33D;color:#12100E;box-shadow:0 4px 0 #b57f14}
+#board{display:flex;justify-content:center;gap:6px;min-height:78px;margin-top:4px}
+#board .card{width:52px;height:74px}
+#board .card .s{font-size:1.5rem}
+#board .slot{width:52px;height:74px;border:2px dashed rgba(255,255,255,.35);border-radius:9px}
+#boardLabel{text-align:center;color:#cfe8d8;font-weight:800;font-size:.9rem;margin-top:2px}
 #ticker{text-align:center;color:#cfe8d8;font-size:.9rem;min-height:20px;margin-top:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:16px;width:100%;max-width:410px;text-align:center;max-height:92dvh;overflow:auto}
@@ -89,8 +97,11 @@ td:last-child{text-align:right}
 <nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/">⚅ Dominoes</a></nav>
 
 <section id="home">
-<h1>POKER</h1><p class="sub" style="font-size:1.3rem;font-weight:900;color:#F2B33D;margin:0">🪙 Chips</p><p class="sub">Five-card draw · your party · bots fill seats</p>
+<h1>POKER</h1><p class="sub" style="font-size:1.3rem;font-weight:900;color:#F2B33D;margin:0">🪙 Chips</p><p class="sub" id="modeSub">Texas Hold'em · your party · no bots</p>
 <p class="free">🪙 Free chips · no real money</p>
+<div class="modeRow" role="group" aria-label="Poker game">
+<button id="modeHoldem" class="on">♠ Texas Hold'em</button>
+<button id="modeDraw">🃏 Five-card draw</button></div>
 <div class="fan" aria-hidden="true">
 <div class="card"><span class="r">A<br>♠</span><span class="s">♠</span></div>
 <div class="card red"><span class="r">K<br>♥</span><span class="s">♥</span></div>
@@ -104,11 +115,11 @@ td:last-child{text-align:right}
 <label for="nameInput">Your name</label>
 <input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
 <div class="row"><button class="big" id="createBtn">+ Create party</button>
-<button class="ghost" id="soloBtn">▶ Play vs bots</button></div>
+<button class="ghost" id="soloBtn">🤖 Practice vs bots</button></div>
 <label for="codeInput">Party code</label>
 <div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="flex:1">
 <button class="ghost" id="joinBtn" style="flex:0 0 38%">Join</button></div>
-<p class="note">Same 4-letter code as Game Night. Free stack 1,000 Chips: 500 purple, 100 black, 25 green, 1 white. Ante 25 Chips.</p>
+<p class="note" id="homeNote">Same 4-letter code as Game Night. Free stack 1,000 Chips. Hold'em blinds 25/50. Party games are real people only — no bots. Bots are practice only.</p>
 <p class="err" id="homeErr"></p>
 </section>
 
@@ -132,13 +143,14 @@ td:last-child{text-align:right}
 <div class="pill">Bet · Chips<br><b id="curBet">0</b></div>
 <button id="homeBtn">Leave</button></div>
 <div id="msg">Dealing…</div>
+<div id="board" hidden></div><div id="boardLabel" hidden></div>
 <div id="seats"></div>
 <div id="myInfo"></div>
 <div id="hand"></div>
 <div id="actions"></div>
 <div id="ticker"></div>
 </section>
-<p class="ver">Poker v20261221d · Chips · five-card draw · free Chips · no real money · gn-plus-20261221</p>
+<p class="ver">Poker v20261221e · Chips · Texas Hold'em + five-card draw · no bots, practice only · free Chips · no real money · holdem-20261221</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -165,7 +177,7 @@ function chipBreakdown(amount){let left=Math.max(0,Math.floor(amount));const out
   for(const d of CHIP_DENOMS){const n=Math.floor(left/d);if(n>0){out.push([d,n]);left-=n*d;}}
   return out.length?out:[[1,0]];}
 function chipStackHTML(amount){return chipBreakdown(amount).map(([d,n])=>
-  `<span class="pchip c${d}"><i>$${d}</i></span><b>×${n}</b>`).join("");}
+  `<span class="pchip c${d}"><i>${d}</i></span><b>×${n}</b>`).join("");}
 
 function normCode(raw){let s=String(raw||"").trim();
   try{const u=new URL(s);s=u.searchParams.get("party")||u.searchParams.get("code")||u.searchParams.get("join")||s;}catch(e){}
@@ -177,7 +189,12 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 
 let myName="",partyCode="",hostName="";
 let room=null,myId="",roster=[],seats=null,mySeat=-1,solo=false;
-let phase="home"; // home|lobby|bet1|draw|bet2|over
+let phase="home"; // home|lobby|bet1|draw|bet2|preflop|flop|turn|river|over
+let gameMode=(qs.get("mode")==="draw"||qs.get("mode")==="holdem")?qs.get("mode")
+  :(()=>{try{return localStorage.getItem("pk_mode")==="draw"?"draw":"holdem";}catch(e){return "holdem";}})();
+let N=4,board=[];
+const isBetPhase=()=>["bet1","bet2","preflop","flop","turn","river"].includes(phase);
+const modeName=()=>gameMode==="holdem"?"Texas Hold'em":"Five-card draw";
 let deckCards=[],deckPtr=0,hands=[],chips=[1000,1000,1000,1000],bets=[],folded=[],acted=[];
 let pot=0,currentBet=0,turn=-1,dealer=3,busy=false,replaying=false,pendingEcho=null,echoTimer=null;
 let picks=new Set(),lastResult="";
@@ -219,7 +236,24 @@ function evaluate(hand){
   if(cat===0)label=RANKS[tie[0]]+" high";
   return{cat,score,label};
 }
-function botStrength(p){const e=evaluate(hands[p]);
+function evaluate7(cards){let best=null;
+  for(let a=0;a<cards.length;a++)for(let b=a+1;b<cards.length;b++){
+    const five=cards.filter((c,i)=>i!==a&&i!==b);
+    if(five.length!==5)continue;
+    const e=evaluate(five);if(!best||e.score>best.score)best=e;}
+  return best||evaluate(cards.slice(0,5));}
+function botStrength(p){
+  if(gameMode==="holdem"){
+    if(board.length>=3){const e=evaluate7(hands[p].concat(board));
+      return e.cat*10+(e.cat===0?Math.max(...hands[p].map(c=>c.r))/2:5);}
+    const[a,b]=hands[p];
+    if(a.r===b.r)return 28+a.r;                 // pocket pair
+    let sc=Math.max(a.r,b.r)*1.6+Math.min(a.r,b.r)*0.7;
+    if(a.s===b.s)sc+=4;                          // suited
+    if(Math.abs(a.r-b.r)===1)sc+=2;              // connected
+    return sc;                                   // ~4..26
+  }
+  const e=evaluate(hands[p]);
   return e.cat*10+(e.cat===0?Math.max(...hands[p].map(c=>c.r))/2:5);}
 function botDiscards(p){
   const hand=hands[p],counts={};hand.forEach(c=>counts[c.r]=(counts[c.r]||0)+1);
@@ -252,23 +286,20 @@ function botAction(p){
 }
 
 /* ---- seats / leader ---- */
-function seatIsBot(p){if(!seats)return true;const s=seats[p];
-  if(s.bot)return true;if(solo)return p!==0;
-  const r=roster.find(x=>x.id===s.id);return !r||!r.connected;}
+function seatIsBot(p){return !!(seats&&seats[p]&&seats[p].bot);} // practice only — party seats are real people
 function iAmLeader(){if(solo)return true;
   const humans=roster.filter(r=>r.connected);
   if(hostName&&humans.some(r=>r.name===hostName))return myName===hostName;
   return humans.length&&humans[0].id===myId;}
-function buildSeats(){const humans=roster.filter(r=>r.connected).slice(0,4);
-  const out=humans.map(r=>({id:r.id,name:r.name,bot:false}));
-  while(out.length<4)out.push({id:"BOT",name:BOT_NAMES[out.length],bot:true});return out;}
+function buildSeats(){return roster.filter(r=>r.connected).slice(0,4)
+  .map(r=>({id:r.id,name:r.name,bot:false}));} // no bots in party games
 
 /* ---- render ---- */
 function render(){
   if(!seats)return;
   $("pot").textContent=pot+bets.reduce((a,b)=>a+b,0);
   $("curBet").textContent=currentBet;
-  const order=[0,1,2,3].filter(p=>p!==mySeat);
+  const order=seats.map((_,p)=>p).filter(p=>p!==mySeat);
   $("seats").innerHTML=order.map(p=>{
     const s=seats[p];
     const backs=folded[p]?"":`<div class="mini">${hands[p].map(()=>'<div class="back"></div>').join("")}</div>`;
@@ -276,8 +307,17 @@ function render(){
       ${esc(s.name)}${s.bot?" 🤖":""}<br><span class="chips">🪙 ${chips[p]}</span>
       ${bets[p]?`<br>bet ${bets[p]}`:""}${folded[p]?"<br>folded":""}${backs}</div>`;
   }).join("");
+  const bd=$("board"),bl=$("boardLabel");
+  if(gameMode==="holdem"){bd.hidden=false;bl.hidden=false;
+    bd.innerHTML=board.map(c=>{const el=cardEl(c);return el.outerHTML;}).join("")+
+      Array.from({length:5-board.length},()=>'<div class="slot"></div>').join("");
+    bl.textContent=phase==="preflop"?"Pre-flop · blinds 25/50 — flop next":phase==="flop"?"Flop":phase==="turn"?"Turn":
+      phase==="river"?"River":phase==="over"?"Showdown":"Board";
+  }else{bd.hidden=true;bl.hidden=true;}
   if(mySeat>=0){
-    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">🪙 ${chips[mySeat]} Chips</span>${bets[mySeat]?" · bet "+bets[mySeat]+" Chips":""}${folded[mySeat]?" · folded":""}<div class="stackline">${chipStackHTML(chips[mySeat])}</div>`;
+    const best=(gameMode==="holdem"&&board.length>=3&&!folded[mySeat])
+      ?" · "+evaluate7(hands[mySeat].concat(board)).label:"";
+    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">🪙 ${chips[mySeat]} Chips</span>${bets[mySeat]?" · bet "+bets[mySeat]+" Chips":""}${folded[mySeat]?" · folded":""}${best}<div class="stackline">${chipStackHTML(chips[mySeat])}</div>`;
     const handEl=$("hand");handEl.innerHTML="";
     hands[mySeat].forEach((c,i)=>{const el=cardEl(c);
       if(phase==="draw"&&turn===mySeat&&!busy){el.classList.add("tappable");
@@ -292,7 +332,7 @@ function renderActions(){
   if(mySeat<0||turn!==mySeat||busy||phase==="over")return;
   const mk=(label,cls,fn)=>{const b=document.createElement("button");
     b.className=cls;b.textContent=label;b.onclick=fn;a.appendChild(b);};
-  if(phase==="bet1"||phase==="bet2"){
+  if(isBetPhase()){
     const toCall=currentBet-bets[mySeat];
     mk("Fold","ghost",()=>humanAct("fold"));
     mk(toCall>0?("Call "+toCall+" Chips"):"Check","big",()=>humanAct("call"));
@@ -308,41 +348,72 @@ function renderLobby(){
   const humans=roster.filter(r=>r.connected),rows=[];
   for(let i=0;i<4;i++){const r=humans[i];
     rows.push(r?`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>🪙 1,000 free</span></div>`
-               :`<div>${BOT_NAMES[i]} 🤖<span>bot fills this seat</span></div>`);}
+               :`<div style="opacity:.65">Empty seat<span>waiting for a real person</span></div>`);}
   if(humans.length>4)rows.push(`<div>+${humans.length-4} watching<span>seated next hand</span></div>`);
   $("roster").innerHTML=rows.join("");
-  const leader=iAmLeader();
-  $("startBtn").disabled=!leader||!room;
-  $("startBtn").textContent=leader?"▶ Start game":("Waiting for "+(hostName||"the leader")+"…");
+  const leader=iAmLeader(),enough=humans.length>=2;
+  $("startBtn").disabled=!leader||!room||!enough;
+  $("startBtn").textContent=!enough?"Waiting for 1 more person…"
+    :leader?("▶ Start "+modeName()):("Waiting for "+(hostName||"the leader")+"…");
   $("lobbyNote").textContent=humans.length+" real "+(humans.length===1?"person":"people")+
-    " here — bots fill empty seats 🤖. Ante 25 Chips.";
+    " here · "+modeName()+" · no bots in party games. "+
+    (gameMode==="holdem"?"Blinds 25/50 Chips.":"Ante 25 Chips.")+
+    (enough?"":" Invite a friend with ＋ Invite, or Practice vs bots from home.");
 }
 
 /* ---- game flow ---- */
 function shuffled(seed){const rnd=mulberry32(seed>>>0),d=[];
   for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r});
   for(let i=d.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
-function startHand(seed,newDealer,newSeats,newChips){
-  seats=newSeats;chips=newChips.slice();dealer=newDealer;
+function startHand(seed,newDealer,newSeats,newChips,mode){
+  if(mode==="holdem"||mode==="draw")gameMode=mode;
+  seats=newSeats;N=seats.length;chips=newChips.slice();dealer=((newDealer%N)+N)%N;
   mySeat=solo?0:seats.findIndex(s=>s.id===myId&&!s.bot);
-  deckCards=shuffled(seed);deckPtr=0;hands=[[],[],[],[]];
-  for(let k=0;k<5;k++)for(let p=0;p<4;p++)hands[p].push(deckCards[deckPtr++]);
+  deckCards=shuffled(seed);deckPtr=0;board=[];
+  hands=seats.map(()=>[]);
+  const hole=gameMode==="holdem"?2:5;
+  for(let k=0;k<hole;k++)for(let p=0;p<N;p++)hands[p].push(deckCards[deckPtr++]);
   hands.forEach(h=>h.sort((a,b)=>b.r-a.r||a.s-b.s));
-  pot=0;bets=[0,0,0,0];folded=[false,false,false,false];acted=[false,false,false,false];
-  for(let p=0;p<4;p++){const a=Math.min(ANTE,chips[p]);chips[p]-=a;pot+=a;}
-  currentBet=0;phase="bet1";turn=(dealer+1)%4;busy=false;picks=new Set();
-  $("overlay").hidden=true;show("game");render();
-  msg(seats[dealer].name+" deals · ante $"+ANTE+" · "+seats[turn].name+" first");
+  pot=0;bets=seats.map(()=>0);folded=seats.map(()=>false);acted=seats.map(()=>false);
+  drawn=seats.map(()=>false);busy=false;picks=new Set();
+  if(gameMode==="holdem"){
+    const sb=N===2?dealer:(dealer+1)%N,bb=(sb+1)%N;
+    const post=(p,amt)=>{const a=Math.min(amt,chips[p]);chips[p]-=a;bets[p]+=a;};
+    post(sb,25);post(bb,50);currentBet=50;phase="preflop";turn=(bb+1)%N;
+    $("overlay").hidden=true;show("game");render();
+    msg("Texas Hold'em · "+seats[dealer].name+" deals · blinds 25/50 · "+seats[turn].name+" first");
+  }else{
+    for(let p=0;p<N;p++){const a=Math.min(ANTE,chips[p]);chips[p]-=a;pot+=a;}
+    currentBet=0;phase="bet1";turn=(dealer+1)%N;
+    $("overlay").hidden=true;show("game");render();
+    msg(seats[dealer].name+" deals · ante "+ANTE+" Chips · "+seats[turn].name+" first");
+  }
   schedule();
 }
 function activeCount(){return folded.filter(f=>!f).length;}
+function needsAct(p){return !folded[p]&&chips[p]>0&&(!acted[p]||bets[p]<currentBet);}
 function nextToAct(from){
-  for(let k=1;k<=4;k++){const p=(from+k)%4;
-    if(!folded[p]&&(!acted[p]||bets[p]<currentBet))return p;}
+  for(let k=1;k<=N;k++){const p=(from+k)%N;if(needsAct(p))return p;}
   return -1;
 }
+function canActCount(){return seats.filter((_,p)=>!folded[p]&&chips[p]>0).length;}
+function advanceStreet(){
+  // holdem: deal next street, or run the board out if everyone is all-in
+  const order=["preflop","flop","turn","river"];
+  let i=order.indexOf(phase);
+  while(i<3){
+    i++;phase=order[i];
+    const deal=phase==="flop"?3:1;
+    for(let k=0;k<deal;k++)board.push(deckCards[deckPtr++]);
+    if(canActCount()>=2){turn=nextActive(dealer);
+      msg((phase==="flop"?"Flop":phase==="turn"?"Turn":"River")+" — "+seats[turn].name+" first");
+      render();schedule();return;}
+    // else: all-in runout, keep dealing
+  }
+  finishHand();
+}
 function applyAct(p,action){
-  if(!(phase==="bet1"||phase==="bet2")||turn!==p||folded[p])return false;
+  if(!isBetPhase()||turn!==p||folded[p])return false;
   if(action==="fold"){folded[p]=true;acted[p]=true;}
   else if(action==="call"){
     const pay=Math.min(currentBet-bets[p],chips[p]);chips[p]-=pay;bets[p]+=pay;acted[p]=true;
@@ -355,16 +426,17 @@ function applyAct(p,action){
   if(activeCount()===1){collectBets();finishHand();return true;}
   const nxt=nextToAct(p);
   if(nxt===-1){collectBets();
+    if(gameMode==="holdem"){advanceStreet();return true;}
     if(phase==="bet1"){phase="draw";turn=nextActive(dealer);
       msg("Draw — tap cards to swap, then Draw");}
     else{finishHand();return true;}
   }else{turn=nxt;
-    msg(seats[p].name+" "+(action==="fold"?"folded":action.startsWith("raise")?"raised to $"+currentBet:"called")+
+    msg(seats[p].name+" "+(action==="fold"?"folded":action.startsWith("raise")?"raised to "+currentBet+" Chips":action==="call"&&currentBet===0?"checked":"called")+
         " — "+seats[turn].name+"'s turn");}
   render();schedule();return true;
 }
-function nextActive(from){for(let k=1;k<=4;k++){const p=(from+k)%4;if(!folded[p])return p;}return -1;}
-function collectBets(){pot+=bets.reduce((a,b)=>a+b,0);bets=[0,0,0,0];currentBet=0;acted=[false,false,false,false];}
+function nextActive(from){for(let k=1;k<=N;k++){const p=(from+k)%N;if(!folded[p]&&chips[p]>0)return p;}return -1;}
+function collectBets(){pot+=bets.reduce((a,b)=>a+b,0);bets=[0,0,0,0];currentBet=0;acted=seats.map(()=>false);}
 function applyDraw(p,indices){
   if(phase!=="draw"||turn!==p||folded[p])return false;
   const idx=[...new Set(indices)].filter(i=>i>=0&&i<5).sort((a,b)=>b-a);
@@ -383,20 +455,18 @@ function applyDraw(p,indices){
 }
 let drawn=[false,false,false,false];
 function drawnCount(){return drawn.filter(Boolean).length;}
-const _startHand=startHand;
-startHand=function(seed,d,s,c){drawn=[false,false,false,false];_startHand(seed,d,s,c);};
 function finishHand(){
   phase="over";turn=-1;
-  const alive=[0,1,2,3].filter(p=>!folded[p]);
+  const alive=seats.map((_,p)=>p).filter(p=>!folded[p]);
   let winners,rows;
   if(alive.length===1){winners=alive;
     rows=alive.map(p=>`<tr><td>${esc(seats[p].name)}${seats[p].bot?" 🤖":""}</td><td>everyone else folded</td><td>🪙 ${chips[p]+pot}</td></tr>`);
   }else{
-    const evals=alive.map(p=>[p,evaluate(hands[p])]);
+    const evals=alive.map(p=>[p,gameMode==="holdem"?evaluate7(hands[p].concat(board)):evaluate(hands[p])]);
     const best=Math.max(...evals.map(e=>e[1].score));
     winners=evals.filter(e=>e[1].score===best).map(e=>e[0]);
     rows=evals.sort((a,b)=>b[1].score-a[1].score).map(([p,e])=>
-      `<tr><td>${winners.includes(p)?"🏆 ":""}${esc(seats[p].name)}${seats[p].bot?" 🤖":""}<br>${hands[p].map(c=>RANKS[c.r]+SUITS[c.s]).join(" ")}</td><td>${e.label}</td><td>🪙 ${chips[p]+(winners.includes(p)?Math.floor(pot/winners.length):0)}</td></tr>`);
+      `<tr><td>${winners.includes(p)?"🏆 ":""}${esc(seats[p].name)}${seats[p].bot?" 🤖":""}<br>${hands[p].map(c=>RANKS[c.r]+SUITS[c.s]).join(" ")}${gameMode==="holdem"?"<br>board "+board.map(c=>RANKS[c.r]+SUITS[c.s]).join(" "):""}</td><td>${e.label}</td><td>🪙 ${chips[p]+(winners.includes(p)?Math.floor(pot/winners.length):0)}</td></tr>`);
   }
   const share=Math.floor(pot/winners.length);
   winners.forEach(p=>chips[p]+=share);
@@ -440,13 +510,15 @@ function leaderStart(reset){
   const newSeats=solo?[{id:"ME",name:myName,bot:false},
     {id:"BOT",name:BOT_NAMES[1],bot:true},{id:"BOT",name:BOT_NAMES[2],bot:true},
     {id:"BOT",name:BOT_NAMES[3],bot:true}]:buildSeats();
-  let newChips=reset?[START_CHIPS,START_CHIPS,START_CHIPS,START_CHIPS]:chips.slice();
+  if(!solo&&newSeats.length<2){$("lobbyErr").textContent="Party games need 2+ real people — no bots. Invite a friend, or Practice vs bots.";return;}
+  let newChips=(reset||chips.length!==newSeats.length)
+    ?newSeats.map(()=>START_CHIPS):chips.slice();
   if(solo&&reset){try{const saved=+localStorage.getItem("pk_chips");
     if(saved>=ANTE)newChips[0]=saved;}catch(e){}}
   newChips=newChips.map(c=>c<ANTE?START_CHIPS:c); // free rebuy, always
-  const nd=(dealer+1)%4;
-  startHand(seed,nd,newSeats,newChips);
-  if(!solo)sendControl("PK_START:"+seed+":"+nd+":"+newChips.join(",")+":"+
+  const nd=(dealer+1)%newSeats.length;
+  startHand(seed,nd,newSeats,newChips,gameMode);
+  if(!solo)sendControl("PK_START:"+seed+":"+nd+":"+gameMode+":"+newChips.join(",")+":"+
     newSeats.map(s=>s.id).join(",")+":"+newSeats.map(s=>s.name).join("|"));
 }
 function advanceReplayBots(){let guard=0;
@@ -459,10 +531,13 @@ function handleControl(text,fromId){
     return;}
   const parts=String(text).split(":");
   if(parts[0]==="PK_START"&&parts.length>=6){
-    const seed=+parts[1],nd=+parts[2],newChips=parts[3].split(",").map(Number);
-    const ids=parts[4].split(","),names=parts.slice(5).join(":").split("|");
-    if(ids.length!==4||names.length!==4||newChips.length!==4)return;
-    startHand(seed,nd,ids.map((id,i)=>({id,name:cleanName(names[i])||BOT_NAMES[i],bot:id==="BOT"})),newChips);
+    const seed=+parts[1],nd=+parts[2];
+    let mode="draw",ci=3; // old format had no mode (five-card, bots filled)
+    if(parts[3]==="holdem"||parts[3]==="draw"){mode=parts[3];ci=4;}
+    const newChips=parts[ci].split(",").map(Number);
+    const ids=parts[ci+1].split(","),names=parts.slice(ci+2).join(":").split("|");
+    if(ids.length<2||ids.length>4||names.length!==ids.length||newChips.length!==ids.length)return;
+    startHand(seed,nd,ids.map((id,i)=>({id,name:cleanName(names[i])||("Player "+(i+1)),bot:id==="BOT"})),newChips,mode);
   }else if(parts[0]==="PK_ACT"){const p=+parts[1];
     if(seats&&seats[p]&&seats[p].id===fromId)applyAct(p,parts[2]);
   }else if(parts[0]==="PK_DRAW"){const p=+parts[1];
@@ -478,7 +553,7 @@ function addChat(name,text){
   $("ticker").textContent="💬 "+name+": "+text;
 }
 async function joinParty(code){
-  partyCode=code;solo=false;show("lobby");renderLobby();
+  partyCode=code;solo=false;roster=[{id:"PENDING",name:myName,connected:true}];show("lobby");renderLobby();
   $("lobbyNote").textContent="Connecting to party "+code+"…";
   if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
   try{const client=new window.Colyseus.Client(SERVER);
@@ -521,6 +596,18 @@ function readName(){myName=cleanName($("nameInput").value);
 try{const p=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"{}");
   $("nameInput").value=cleanName(p.nickname||localStorage.getItem("gn_name")||"");
 }catch(e){$("nameInput").value="";}
+function setMode(m){gameMode=m;
+  try{localStorage.setItem("pk_mode",m);}catch(e){}
+  $("modeHoldem").classList.toggle("on",m==="holdem");
+  $("modeDraw").classList.toggle("on",m==="draw");
+  $("modeSub").textContent=m==="holdem"?"Texas Hold'em · your party · no bots":"Five-card draw · your party · no bots";
+  $("homeNote").textContent="Free stack 1,000 Chips. "+
+    (m==="holdem"?"Blinds 25/50, best 5 of 7.":"Ante 25, swap cards once.")+
+    " Party = real people, no bots.";
+  if(phase==="lobby")renderLobby();}
+$("modeHoldem").onclick=()=>setMode("holdem");
+$("modeDraw").onclick=()=>setMode("draw");
+setMode(gameMode);
 $("createBtn").onclick=()=>{if(!readName())return;hostName=myName;joinParty(newCode());};
 $("joinBtn").onclick=()=>{if(!readName())return;
   const code=normCode($("codeInput").value);
@@ -539,7 +626,7 @@ function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
   try{room.send("chat",{text:t});}catch(e){}}
 $("inviteBtn").onclick=async()=>{
   const link=location.origin+location.pathname+"?code="+partyCode;
-  const text="Join my Poker party 🃏 free chips, no real money "+link+" (party code "+partyCode+")";
+  const text="Join my "+modeName()+" party 🃏 free chips, no real money, no bots "+link+" (party code "+partyCode+")";
   try{if(navigator.share){await navigator.share({title:"Poker",text,url:link});return;}}catch(e){if(e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
   catch(e){prompt("Copy your invite link:",text);}};

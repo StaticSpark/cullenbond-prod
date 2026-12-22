@@ -11,7 +11,7 @@ html,body{margin:0;padding:0;height:100%}
 body{font-family:system-ui,-apple-system,sans-serif;color:#fff;overflow:hidden;
  background:radial-gradient(120% 90% at 50% 0%,#14663c 0%,#0b3d24 55%,#07281a 100%)}
 main{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;
- align-items:center;padding:14px 16px calc(12px + env(safe-area-inset-bottom));text-align:center}
+ align-items:center;padding:14px 16px calc(158px + env(safe-area-inset-bottom));text-align:center}
 h1{margin:2px 0 0;font-size:44px;letter-spacing:6px;color:#ffd75e;line-height:1;
  text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .sub{margin:4px 0 0;font-size:16px;font-weight:700;opacity:.92}
@@ -59,6 +59,9 @@ h1{margin:2px 0 0;font-size:44px;letter-spacing:6px;color:#ffd75e;line-height:1;
 #play:active{transform:scale(.98)}
 #bj{display:block;width:100%;margin-top:9px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;
  font-size:18px;font-weight:900;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 0}
+.subRow{display:flex;gap:9px;width:100%}
+.subRow a{flex:1}
+#play{padding:14px 0;font-size:24px}
 .ver{margin-top:8px;font-size:11px;opacity:.55}
 @media(max-height:700px){h1{font-size:34px}#columns{height:130px}#total{font-size:40px}
  #rack .pchip{width:64px;height:64px}#rack .pchip i{width:42px;height:42px}}
@@ -66,7 +69,7 @@ h1{margin:2px 0 0;font-size:44px;letter-spacing:6px;color:#ffd75e;line-height:1;
 <body>
 <main>
  <h1>CHIPS</h1>
- <p class="sub">The chips app · 🃏 Poker inside</p>
+ <p class="sub">The chips app · ♠ Texas Hold'em &amp; Poker inside</p>
  <div class="free">Free chips · no real money</div>
  <div id="partyLine"></div>
 
@@ -88,9 +91,10 @@ h1{margin:2px 0 0;font-size:44px;letter-spacing:6px;color:#ffd75e;line-height:1;
   <button id="clearBtn" disabled>Clear</button>
  </div>
 
- <a id="play" href="/poker/">▶ Play Poker</a>
- <a id="bj" href="/blackjack/">Blackjack</a>
- <div class="ver">Chips v20261221b · ♢ Game Night · Cullen Bond</div>
+ <a id="play" href="/poker/?mode=holdem">▶ Play Texas Hold'em</a>
+ <div class="subRow"><a id="bj" href="/poker/?mode=draw">🃏 Five-card Poker</a>
+ <a id="bj2" href="/blackjack/" style="display:block;margin-top:9px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:18px;font-weight:900;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 0">Blackjack</a></div>
+ <div class="ver">Chips v20261221c · Hold'em · no bots, practice only · ♢ Game Night · Cullen Bond</div>
 </main>
 <script>
 (function(){
@@ -109,8 +113,10 @@ if(invite&&invite!==code){code=invite;party.code=code;
  try{localStorage.setItem("gn_party",JSON.stringify(party));}catch(e){}}
 if(location.search)history.replaceState(null,"",location.pathname);
 function gameHref(path){return code?path+"?code="+encodeURIComponent(code):path;}
-document.getElementById("play").href=gameHref("/poker/");
-document.getElementById("bj").href=gameHref("/blackjack/");
+function modeHref(mode){return "/poker/?mode="+mode+(code?"&code="+encodeURIComponent(code):"");}
+document.getElementById("play").href=modeHref("holdem");
+document.getElementById("bj").href=modeHref("draw");
+document.getElementById("bj2").href=gameHref("/blackjack/");
 if(code)document.getElementById("partyLine").textContent="Party "+code+" — Play joins it, no code to type";
 
 var $=function(id){return document.getElementById(id);};
