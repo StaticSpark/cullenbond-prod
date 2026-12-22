@@ -644,6 +644,57 @@
     body.lobby #start-party{min-height:52px}
   }
 </style>
+<style id="design-review-20261221">
+button.start-btn{font-size:clamp(26px,8vw,34px)!important;min-height:72px!important;letter-spacing:0!important;white-space:nowrap;padding:10px 8px!important}
+#play{display:flex;flex-direction:column}
+#friends-wrap{margin-top:18px}
+#home-more summary,#friends-wrap summary,#home-options summary{padding:14px 0!important;font-size:17px}
+.dom-hero{display:flex;gap:14px;justify-content:center;padding:6px 0 16px}
+.dom-tile{width:64px;height:128px;background:#f5efdd;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;place-items:center;padding:14px 10px;box-sizing:border-box;transform:rotate(-6deg);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.dom-tile.alt{transform:rotate(7deg);grid-template-columns:1fr}
+.dom-tile i{width:14px;height:14px;border-radius:50%;background:#173d28;display:block}
+#presence:empty,#public-queue:empty{display:none!important}
+#friends-panel:empty{display:none!important}
+</style>
+<style id="noscroll-footer-20261221">
+/* No-scroll one screen + sticky header/footer (2026-12-21).
+   Page never scrolls; expanded Friends/Options scroll INSIDE #play.
+   No floating gear/install bar over the footer. */
+html,body{height:100dvh;overflow:hidden;overscroll-behavior:none}
+body{min-height:0}
+main{height:100dvh;display:flex;flex-direction:column;padding:8px 12px 0;overflow:hidden}
+main>h1{position:sticky;top:0;z-index:20;flex:none;margin:2px 0 0;padding:6px 0 0}
+main>.note{flex:none;margin:0 0 8px!important}
+#phone-splash{flex:1 1 auto;min-height:0;overflow-y:auto}
+#play{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-bottom:8px;scrollbar-width:none}
+#play::-webkit-scrollbar{display:none}
+#play:not(:has(details[open])):not(:has(#join-panel:not([hidden]))){justify-content:space-evenly}
+#game{flex:1 1 auto;min-height:0;margin-bottom:8px}
+body.lobby main{height:100dvh;min-height:0}
+body.lobby #game{flex:1 1 auto;min-height:0;overflow-y:auto}
+body.playing main{padding-bottom:0}
+#install-bar{display:none!important}
+#share-feedback:empty,#join-error:empty,#net-status:empty,#colyseus-panel:empty{display:none}
+#dom-footer{position:sticky;bottom:0;z-index:30;flex:none;display:flex;gap:8px;
+  margin:0 -12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(11,36,24,.97);border-top:2px solid var(--card-edge)}
+#dom-footer button{flex:1 1 0;min-width:0;min-height:52px;padding:8px 4px;border-radius:14px;
+  background:transparent;color:var(--muted);border:2px solid var(--card-edge);
+  font-size:16px;font-weight:900;white-space:nowrap}
+#dom-footer button[aria-current="page"]{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+body.playing #dom-footer,body.lobby #dom-footer{display:none!important}
+@media (max-height:780px){
+  .dom-tile{width:52px;height:104px}
+  .dom-hero{padding:2px 0 10px}
+  button.start-btn{min-height:64px!important}
+  #friends-wrap{margin-top:8px}
+}
+@media (max-height:680px){
+  .dom-tile{width:42px;height:84px}
+  button.start-btn{min-height:56px!important;font-size:clamp(22px,7vw,28px)!important}
+  #home-more summary,#friends-wrap summary,#home-options summary{padding:8px 0!important}
+}
+</style>
 </head>
 <body>
 <main>
@@ -718,7 +769,7 @@
     <p class="note" id="privacy-line">Credits only — no real money.</p>
     <p class="note">Zero tolerance for abusive names. Block / Report below; reports reviewed within 24 hours.</p>
     <p class="note"><a href="support.html">Support — report a player</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy policy</a></p>
-    <p class="note">Build swarm-2026-12-21b · web</p>
+    <p class="note">Build swarm-2026-12-21c · noscroll-footer · web</p>
     </details>
   </section>
 
@@ -772,6 +823,12 @@
   </section>
 
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
+<nav id="dom-footer" aria-label="Dominoes menu">
+    <button type="button" data-nav="play" aria-current="page">Play</button>
+    <button type="button" data-nav="join">Join</button>
+    <button type="button" data-nav="friends">Friends</button>
+    <button type="button" data-nav="options">Options</button>
+  </nav>
 </main>
 <script src="themes.js"></script>
 <script src="logic.js"></script>
@@ -788,5 +845,6 @@
 <script src="friends.js"></script>
 <script src="themes-init.js"></script>
 <script src="install.js"></script>
+<script src="footer-nav.js"></script>
 </body>
 </html>
