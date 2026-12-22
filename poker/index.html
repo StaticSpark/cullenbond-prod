@@ -71,6 +71,20 @@ input::placeholder{color:#9fc7ae}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.98rem}td{padding:5px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 td:last-child{text-align:right}
 .panel .big{width:100%}
+
+.chiprack{display:flex;justify-content:center;gap:12px;margin:10px 0 2px}
+.pchip{width:60px;height:60px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.25);border:6px dashed rgba(255,255,255,.9)}
+.pchip i{font-style:normal;font-weight:900;font-size:1rem;background:#fff;color:#111;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.pchip.c1{background:#f4f1e8;border-color:#2b6cb0}.pchip.c1 i{color:#2b6cb0}
+.pchip.c25{background:#1d7a3a}.pchip.c25 i{color:#14532d}
+.pchip.c100{background:#111;border-color:#F2B33D}.pchip.c100 i{background:#1c1c1c;color:#F2B33D;box-shadow:inset 0 0 0 2px #F2B33D}
+.pchip.c500{background:#5b2a86;border-color:#F2B33D}.pchip.c500 i{color:#5b2a86;font-size:.92rem}
+.stackline{display:flex;justify-content:center;gap:6px;align-items:center;margin-top:5px;min-height:34px;flex-wrap:wrap}
+.stackline .pchip{width:34px;height:34px;border-width:4px}
+.stackline .pchip i{width:22px;height:22px;font-size:.58rem}
+.stackline b{font-size:.82rem;color:#cfe8d8}
+.chipbtn{border-radius:50%!important;width:66px;height:66px;flex:none!important;padding:0}
+#actions .chipbtn{flex:none}
 </style></head><body><main>
 <nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/">⚅ Dominoes</a></nav>
 
@@ -84,6 +98,9 @@ td:last-child{text-align:right}
 <div class="card red"><span class="r">J<br>♦</span><span class="s">♦</span></div>
 <div class="card"><span class="r">10<br>♠</span><span class="s">♠</span></div>
 </div>
+<div class="chiprack" aria-label="Chip denominations: 1, 25, 100 black, 500">
+<span class="pchip c1"><i>$1</i></span><span class="pchip c25"><i>$25</i></span><span class="pchip c100"><i>$100</i></span><span class="pchip c500"><i>$500</i></span>
+</div>
 <label for="nameInput">Your name</label>
 <input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
 <div class="row"><button class="big" id="createBtn">+ Create party</button>
@@ -91,7 +108,7 @@ td:last-child{text-align:right}
 <label for="codeInput">Party code</label>
 <div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="flex:1">
 <button class="ghost" id="joinBtn" style="flex:0 0 38%">Join</button></div>
-<p class="note">Same 4-letter code as Game Night. Everyone starts with 1,000 free chips. Ante 10.</p>
+<p class="note">Same 4-letter code as Game Night. Free stack 1,000: $500 purple, $100 black, $25 green, $1 white. Ante $25.</p>
 <p class="err" id="homeErr"></p>
 </section>
 
@@ -111,8 +128,8 @@ td:last-child{text-align:right}
 </section>
 
 <section id="game" hidden>
-<div id="potBar"><div class="pill">Pot<br><b id="pot">0</b> 🪙</div>
-<div class="pill">Bet<br><b id="curBet">0</b></div>
+<div id="potBar"><div class="pill">Pot<br>$<b id="pot">0</b></div>
+<div class="pill">Bet<br>$<b id="curBet">0</b></div>
 <button id="homeBtn">Leave</button></div>
 <div id="msg">Dealing…</div>
 <div id="seats"></div>
@@ -121,7 +138,7 @@ td:last-child{text-align:right}
 <div id="actions"></div>
 <div id="ticker"></div>
 </section>
-<p class="ver">Poker v20261221a · five-card draw · free chips · no real money</p>
+<p class="ver">Poker v20261221b · five-card draw · free chips · no real money</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -139,10 +156,17 @@ const SERVER=(()=>{const q=new URLSearchParams(location.search).get("server")||"
     :"wss://colyseus-server-production-41edf067.up.railway.app";})();
 const SUITS=["♠","♥","♣","♦"],RANKS=["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
 const BOT_NAMES=["Bot North","Bot East","Bot South","Bot West"];
-const ANTE=10,BET=20,MAXBET=60,START_CHIPS=1000;
+const ANTE=25,BET=25,MAXBET=500,START_CHIPS=1000;
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const cleanName=s=>String(s||"").replace(/[:|<>]/g," ").replace(/\s+/g," ").trim().slice(0,18);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CHIP_DENOMS=[500,100,25,1];
+function chipBreakdown(amount){let left=Math.max(0,Math.floor(amount));const out=[];
+  for(const d of CHIP_DENOMS){const n=Math.floor(left/d);if(n>0){out.push([d,n]);left-=n*d;}}
+  return out.length?out:[[1,0]];}
+function chipStackHTML(amount){return chipBreakdown(amount).map(([d,n])=>
+  `<span class="pchip c${d}"><i>$${d}</i></span><b>×${n}</b>`).join("");}
+
 function normCode(raw){let s=String(raw||"").trim();
   try{const u=new URL(s);s=u.searchParams.get("party")||u.searchParams.get("code")||u.searchParams.get("join")||s;}catch(e){}
   s=s.toUpperCase().replace(/[^A-Z]/g,"");return s.length>=4?s.slice(0,4):"";}
@@ -215,12 +239,15 @@ function botDiscards(p){
 function botAction(p){
   const s=botStrength(p),toCall=currentBet-bets[p];
   if(toCall>0){
-    if(s>=25&&currentBet<MAXBET)return"raise";
-    if(s>=12)return"call";
+    if(s>=35&&currentBet<MAXBET)return"raise100";
+    if(s>=25&&currentBet<MAXBET)return"raise25";
+    if(s>=20)return"call";
+    if(s>=12&&toCall<=100)return"call";
     if(s>=9&&toCall<=BET)return"call";
     return"fold";
   }
-  if(s>=20)return"raise";
+  if(s>=30)return"raise100";
+  if(s>=20)return"raise25";
   return"call"; // check
 }
 
@@ -250,7 +277,7 @@ function render(){
       ${bets[p]?`<br>bet ${bets[p]}`:""}${folded[p]?"<br>folded":""}${backs}</div>`;
   }).join("");
   if(mySeat>=0){
-    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">🪙 ${chips[mySeat]} free chips</span>${bets[mySeat]?" · bet "+bets[mySeat]:""}${folded[mySeat]?" · folded":""}`;
+    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">$${chips[mySeat]} free chips</span>${bets[mySeat]?" · bet $"+bets[mySeat]:""}${folded[mySeat]?" · folded":""}<div class="stackline">${chipStackHTML(chips[mySeat])}</div>`;
     const handEl=$("hand");handEl.innerHTML="";
     hands[mySeat].forEach((c,i)=>{const el=cardEl(c);
       if(phase==="draw"&&turn===mySeat&&!busy){el.classList.add("tappable");
@@ -268,8 +295,9 @@ function renderActions(){
   if(phase==="bet1"||phase==="bet2"){
     const toCall=currentBet-bets[mySeat];
     mk("Fold","ghost",()=>humanAct("fold"));
-    mk(toCall>0?("Call "+toCall):"Check","big",()=>humanAct("call"));
-    if(currentBet<MAXBET&&chips[mySeat]>toCall)mk("Raise +"+BET,"ghost",()=>humanAct("raise"));
+    mk(toCall>0?("Call $"+toCall):"Check","big",()=>humanAct("call"));
+    if(currentBet<MAXBET&&chips[mySeat]>toCall)mk("Raise $25","ghost",()=>humanAct("raise25"));
+    if(currentBet+75<MAXBET&&chips[mySeat]>toCall+75)mk("Raise $100","ghost",()=>humanAct("raise100"));
   }else if(phase==="draw"){
     mk(picks.size?("Draw "+picks.size+" card"+(picks.size>1?"s":"")):"Stand pat","big",
       ()=>humanDraw([...picks].sort((x,y)=>x-y)));
@@ -287,7 +315,7 @@ function renderLobby(){
   $("startBtn").disabled=!leader||!room;
   $("startBtn").textContent=leader?"▶ Start game":("Waiting for "+(hostName||"the leader")+"…");
   $("lobbyNote").textContent=humans.length+" real "+(humans.length===1?"person":"people")+
-    " here — bots fill empty seats 🤖. Ante 10 free chips.";
+    " here — bots fill empty seats 🤖. Ante $25 free chips.";
 }
 
 /* ---- game flow ---- */
@@ -304,7 +332,7 @@ function startHand(seed,newDealer,newSeats,newChips){
   for(let p=0;p<4;p++){const a=Math.min(ANTE,chips[p]);chips[p]-=a;pot+=a;}
   currentBet=0;phase="bet1";turn=(dealer+1)%4;busy=false;picks=new Set();
   $("overlay").hidden=true;show("game");render();
-  msg(seats[dealer].name+" deals · ante "+ANTE+" · "+seats[turn].name+" first");
+  msg(seats[dealer].name+" deals · ante $"+ANTE+" · "+seats[turn].name+" first");
   schedule();
 }
 function activeCount(){return folded.filter(f=>!f).length;}
@@ -318,9 +346,10 @@ function applyAct(p,action){
   if(action==="fold"){folded[p]=true;acted[p]=true;}
   else if(action==="call"){
     const pay=Math.min(currentBet-bets[p],chips[p]);chips[p]-=pay;bets[p]+=pay;acted[p]=true;
-  }else if(action==="raise"){
+  }else if(action==="raise"||action==="raise25"||action==="raise100"){
     if(currentBet>=MAXBET)return false;
-    currentBet=Math.min(MAXBET,currentBet+BET);
+    const raiseAmt=action==="raise100"?100:BET;
+    currentBet=Math.min(MAXBET,currentBet+raiseAmt);
     const pay=Math.min(currentBet-bets[p],chips[p]);chips[p]-=pay;bets[p]+=pay;acted[p]=true;
   }else return false;
   if(activeCount()===1){collectBets();finishHand();return true;}
@@ -330,7 +359,7 @@ function applyAct(p,action){
       msg("Draw — tap cards to swap, then Draw");}
     else{finishHand();return true;}
   }else{turn=nxt;
-    msg(seats[p].name+" "+(action==="fold"?"folded":action==="raise"?"raised to "+currentBet:"called")+
+    msg(seats[p].name+" "+(action==="fold"?"folded":action.startsWith("raise")?"raised to $"+currentBet:"called")+
         " — "+seats[turn].name+"'s turn");}
   render();schedule();return true;
 }

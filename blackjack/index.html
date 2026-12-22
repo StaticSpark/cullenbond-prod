@@ -69,6 +69,20 @@ input::placeholder{color:#9fc7ae}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.98rem}td{padding:5px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 td:last-child{text-align:right}
 .panel .big{width:100%}
+
+.chiprack{display:flex;justify-content:center;gap:12px;margin:10px 0 2px}
+.pchip{width:60px;height:60px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.25);border:6px dashed rgba(255,255,255,.9)}
+.pchip i{font-style:normal;font-weight:900;font-size:1rem;background:#fff;color:#111;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.pchip.c1{background:#f4f1e8;border-color:#2b6cb0}.pchip.c1 i{color:#2b6cb0}
+.pchip.c25{background:#1d7a3a}.pchip.c25 i{color:#14532d}
+.pchip.c100{background:#111;border-color:#F2B33D}.pchip.c100 i{background:#1c1c1c;color:#F2B33D;box-shadow:inset 0 0 0 2px #F2B33D}
+.pchip.c500{background:#5b2a86;border-color:#F2B33D}.pchip.c500 i{color:#5b2a86;font-size:.92rem}
+.stackline{display:flex;justify-content:center;gap:6px;align-items:center;margin-top:5px;min-height:34px;flex-wrap:wrap}
+.stackline .pchip{width:34px;height:34px;border-width:4px}
+.stackline .pchip i{width:22px;height:22px;font-size:.58rem}
+.stackline b{font-size:.82rem;color:#cfe8d8}
+.chipbtn{border-radius:50%!important;width:66px;height:66px;flex:none!important;padding:0}
+#actions .chipbtn{flex:none}
 </style></head><body><main>
 <nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/">⚅ Dominoes</a></nav>
 
@@ -79,6 +93,9 @@ td:last-child{text-align:right}
 <div class="card"><span class="r">A<br>♠</span><span class="s">♠</span></div>
 <div class="card red"><span class="r">K<br>♥</span><span class="s">♥</span></div>
 </div>
+<div class="chiprack" aria-label="Chip denominations: 1, 25, 100 black, 500">
+<span class="pchip c1"><i>$1</i></span><span class="pchip c25"><i>$25</i></span><span class="pchip c100"><i>$100</i></span><span class="pchip c500"><i>$500</i></span>
+</div>
 <label for="nameInput">Your name</label>
 <input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
 <div class="row"><button class="big" id="createBtn">+ Create party</button>
@@ -86,7 +103,7 @@ td:last-child{text-align:right}
 <label for="codeInput">Party code</label>
 <div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="flex:1">
 <button class="ghost" id="joinBtn" style="flex:0 0 38%">Join</button></div>
-<p class="note">Same 4-letter code as Game Night. 1,000 free chips. Blackjack pays 3 to 2.</p>
+<p class="note">Free stack 1,000: $500 purple, $100 black, $25 green, $1 white. Tap a chip to bet. Blackjack pays 3 to 2.</p>
 <p class="err" id="homeErr"></p>
 </section>
 
@@ -107,7 +124,7 @@ td:last-child{text-align:right}
 
 <section id="game" hidden>
 <div id="topBar"><div class="pill">Dealer shows<br><b id="dealerShows">–</b></div>
-<div class="pill">Your bet<br><b id="myBet">0</b> 🪙</div>
+<div class="pill">Your bet<br>$<b id="myBet">0</b></div>
 <button id="homeBtn">Leave</button></div>
 <div id="msg">Place your bet…</div>
 <div id="dealer">🎩 Dealer</div>
@@ -118,7 +135,7 @@ td:last-child{text-align:right}
 <div id="actions"></div>
 <div id="ticker"></div>
 </section>
-<p class="ver">Blackjack v20261221a · 21 · free chips · no real money</p>
+<p class="ver">Blackjack v20261221b · 21 · free chips · no real money</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -136,10 +153,17 @@ const SERVER=(()=>{const q=new URLSearchParams(location.search).get("server")||"
     :"wss://colyseus-server-production-41edf067.up.railway.app";})();
 const SUITS=["♠","♥","♣","♦"],RANKS=["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
 const BOT_NAMES=["Bot North","Bot East","Bot South","Bot West"];
-const START_CHIPS=1000,BET_OPTIONS=[10,25,50,100];
+const START_CHIPS=1000,BET_OPTIONS=[1,25,100,500];
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const cleanName=s=>String(s||"").replace(/[:|<>]/g," ").replace(/\s+/g," ").trim().slice(0,18);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CHIP_DENOMS=[500,100,25,1];
+function chipBreakdown(amount){let left=Math.max(0,Math.floor(amount));const out=[];
+  for(const d of CHIP_DENOMS){const n=Math.floor(left/d);if(n>0){out.push([d,n]);left-=n*d;}}
+  return out.length?out:[[1,0]];}
+function chipStackHTML(amount){return chipBreakdown(amount).map(([d,n])=>
+  `<span class="pchip c${d}"><i>$${d}</i></span><b>×${n}</b>`).join("");}
+
 function normCode(raw){let s=String(raw||"").trim();
   try{const u=new URL(s);s=u.searchParams.get("party")||u.searchParams.get("code")||u.searchParams.get("join")||s;}catch(e){}
   s=s.toUpperCase().replace(/[^A-Z]/g,"");return s.length>=4?s.slice(0,4):"";}
@@ -197,8 +221,9 @@ function render(){
       </div>`;}).join("");
   if(mySeat>=0){
     const v=hands[mySeat].length?handValue(hands[mySeat]):null;
-    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">🪙 ${chips[mySeat]} free chips</span>`+
+    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">$${chips[mySeat]} free chips</span>`+
       (v?` · hand <b>${v.total>21?"Bust 💥":v.blackjack?"Blackjack! 🎉":v.total+(v.soft?" soft":"")}</b>`:"");
+    $("myInfo").innerHTML+=`<div class="stackline">${chipStackHTML(chips[mySeat])}</div>`;
     const handEl=$("hand");handEl.innerHTML="";
     hands[mySeat].forEach(c=>handEl.appendChild(cardEl(c)));
   }else{$("myInfo").textContent="Watching — seated next hand";$("hand").innerHTML="";}
@@ -210,8 +235,11 @@ function renderActions(){
   const mk=(label,cls,fn)=>{const b=document.createElement("button");
     b.className=cls;b.textContent=label;b.onclick=fn;a.appendChild(b);};
   if(phase==="betting"){
-    for(const amt of BET_OPTIONS)if(chips[mySeat]>=amt)
-      mk("🪙 "+amt,amt===25?"big":"ghost",()=>humanBet(amt));
+    for(const amt of BET_OPTIONS)if(chips[mySeat]>=amt){
+      const b=document.createElement("button");
+      b.className="pchip chipbtn c"+amt;b.innerHTML="<i>$"+amt+"</i>";
+      b.setAttribute("aria-label","Bet $"+amt+" free chips");
+      b.onclick=()=>humanBet(amt);a.appendChild(b);}
   }else if(phase==="playing"){
     mk("Hit","big",()=>humanAct("hit"));
     mk("Stand","ghost",()=>humanAct("stand"));
@@ -252,7 +280,7 @@ function applyBet(p,amt){
   if(phase!=="betting"||turn!==p||bets[p]>0)return false;
   amt=Math.max(1,Math.min(amt,chips[p]));chips[p]-=amt;bets[p]=amt;
   if(p===3){dealCards();}
-  else{turn=p+1;msg(seats[p].name+" bet "+amt+" 🪙 — "+seats[turn].name+" to bet");}
+  else{turn=p+1;msg(seats[p].name+" bet $"+amt+" — "+seats[turn].name+" to bet");}
   render();schedule();return true;
 }
 function dealCards(){
@@ -359,8 +387,8 @@ function leaderStart(reset){
     {id:"BOT",name:BOT_NAMES[3],bot:true}]:buildSeats();
   let newChips=reset?[START_CHIPS,START_CHIPS,START_CHIPS,START_CHIPS]:chips.slice();
   if(solo&&reset){try{const saved=+localStorage.getItem("bj_chips");
-    if(saved>=10)newChips[0]=saved;}catch(e){}}
-  newChips=newChips.map(c=>c<10?START_CHIPS:c); // free rebuy, always
+    if(saved>=1)newChips[0]=saved;}catch(e){}}
+  newChips=newChips.map(c=>c<1?START_CHIPS:c); // free rebuy, always
   startHand(seed,newSeats,newChips);
   if(!solo)sendControl("BJ_START:"+seed+":"+newChips.join(",")+":"+
     newSeats.map(s=>s.id).join(",")+":"+newSeats.map(s=>s.name).join("|"));
