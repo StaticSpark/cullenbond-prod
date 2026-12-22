@@ -198,6 +198,7 @@ input{min-width:0}
 #friendList{overflow-y:visible!important;flex:none!important}
 #friendList li{flex-wrap:wrap}
 footer{white-space:normal;overflow-wrap:break-word;line-height:1.35}
+/*gn-character-20261222*/.charPickWrap{margin:12px 0 4px;text-align:left}.charPickLbl{font-weight:900;font-size:17px;margin-bottom:7px}.charPick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(62px,100%),1fr));gap:7px}.charPick button{border:2px solid rgba(245,196,81,.45);background:rgba(255,248,234,.1);color:#fff8ea;border-radius:12px;padding:8px 2px;cursor:pointer;font:800 12px system-ui;min-height:58px}.charPick button .ce{display:block;font-size:30px;line-height:1.15}.charPick button.sel{border-color:#f5c451;background:rgba(245,196,81,.28);box-shadow:0 0 0 2px #f5c451 inset}#members .ava{font-size:24px;background:rgba(255,248,234,.14)}
 #toast{bottom:150px;overflow-wrap:break-word}
 html.gn-big .tiles{grid-template-columns:1fr}
 html.gn-big .tile{text-align:center}
@@ -224,6 +225,7 @@ html.gn-big main{padding-bottom:320px!important}
     <div id="inviteCard" hidden style="background:rgba(245,196,81,.2);border:2px solid #f5c451;border-radius:18px;padding:14px;margin-bottom:14px;text-align:center"><div id="inviteText" style="font-size:20px;font-weight:900"></div><div style="display:flex;gap:10px;margin-top:12px"><button class="big" id="inviteJoin" style="margin-top:0;min-height:56px;font-size:22px">▶ Join</button><button class="big" id="inviteDecline" style="margin-top:0;min-height:56px;font-size:22px;background:#fff8ea">Decline</button></div></div>
     <label for="name">Your name</label>
     <input id="name" maxlength="18" autocomplete="name" placeholder="John Smith" enterkeyhint="go">
+    <div class="charPickWrap"><div class="charPickLbl">🎭 Pick your character</div><div class="charPick" role="menu" aria-label="Pick your character"><button type="button" role="menuitemradio" aria-checked="false" data-char="🦊" aria-label="Fox"><span class="ce">🦊</span>Fox</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐼" aria-label="Panda"><span class="ce">🐼</span>Panda</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🦉" aria-label="Owl"><span class="ce">🦉</span>Owl</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐸" aria-label="Frog"><span class="ce">🐸</span>Frog</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐵" aria-label="Monkey"><span class="ce">🐵</span>Monkey</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🦁" aria-label="Lion"><span class="ce">🦁</span>Lion</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐯" aria-label="Tiger"><span class="ce">🐯</span>Tiger</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐰" aria-label="Bunny"><span class="ce">🐰</span>Bunny</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐻" aria-label="Bear"><span class="ce">🐻</span>Bear</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐱" aria-label="Cat"><span class="ce">🐱</span>Cat</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐶" aria-label="Dog"><span class="ce">🐶</span>Dog</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐧" aria-label="Penguin"><span class="ce">🐧</span>Penguin</button></div></div>
     <button class="big" id="primary">+ Create a party</button>
     <button class="big" id="joinLink" type="button" style="background:linear-gradient(180deg,#fff8ea,#e8dcc0);min-height:64px">Join with code</button>
     <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Rejoin party</button>
@@ -238,6 +240,7 @@ html.gn-big main{padding-bottom:320px!important}
     <p class="tag">Type the 4-letter code your host<br>is showing you, or paste the invite link.</p>
     <label for="joinName">Your name</label>
     <input id="joinName" maxlength="18" placeholder="John Smith" enterkeyhint="next">
+    <div class="charPickWrap"><div class="charPickLbl">🎭 Pick your character</div><div class="charPick" role="menu" aria-label="Pick your character"><button type="button" role="menuitemradio" aria-checked="false" data-char="🦊" aria-label="Fox"><span class="ce">🦊</span>Fox</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐼" aria-label="Panda"><span class="ce">🐼</span>Panda</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🦉" aria-label="Owl"><span class="ce">🦉</span>Owl</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐸" aria-label="Frog"><span class="ce">🐸</span>Frog</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐵" aria-label="Monkey"><span class="ce">🐵</span>Monkey</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🦁" aria-label="Lion"><span class="ce">🦁</span>Lion</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐯" aria-label="Tiger"><span class="ce">🐯</span>Tiger</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐰" aria-label="Bunny"><span class="ce">🐰</span>Bunny</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐻" aria-label="Bear"><span class="ce">🐻</span>Bear</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐱" aria-label="Cat"><span class="ce">🐱</span>Cat</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐶" aria-label="Dog"><span class="ce">🐶</span>Dog</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐧" aria-label="Penguin"><span class="ce">🐧</span>Penguin</button></div></div>
     <div style="height:16px"></div>
     <label for="joinCode">Party code</label>
     <input id="joinCode" maxlength="300" placeholder="ABCD or paste invite link" autocapitalize="characters"
@@ -944,6 +947,27 @@ const gnSent={};function gnSend(t,force){if(!room)return;const now=Date.now();
   try{room.send('chat',{text:t});}catch(e){}}
 let votes={}; // name -> gameId
 let friendCodes={}; // name -> friend code (GN_FRIEND / invite param)
+/*gn-character-20261222*/const CHARACTERS=[["🦊", "Fox"], ["🐼", "Panda"], ["🦉", "Owl"], ["🐸", "Frog"], ["🐵", "Monkey"], ["🦁", "Lion"], ["🐯", "Tiger"], ["🐰", "Bunny"], ["🐻", "Bear"], ["🐱", "Cat"], ["🐶", "Dog"], ["🐧", "Penguin"]];
+let charByName={};try{charByName=JSON.parse(localStorage.getItem("gn_chars")||"{}")||{};}catch(e){}
+const charOk=e=>CHARACTERS.some(c=>c[0]===e);
+const hashAnimal=n=>{let h=0;const t=String(n);for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return CHARACTERS[h%8][0];};
+const myAnimal=()=>{const a=localStorage.getItem("gn_animal");return charOk(a)?a:hashAnimal((S&&S.me)||localStorage.getItem("gn_name")||"you");};
+const animalFor=n=>(S&&n===S.me)?myAnimal():(charOk(charByName[n])?charByName[n]:hashAnimal(n));
+function saveChar(name,e){if(!name||!charOk(e))return;charByName[name]=e;
+  try{localStorage.setItem("gn_chars",JSON.stringify(charByName));}catch(x){}}
+function syncCharPick(){const cur=myAnimal();
+  document.querySelectorAll(".charPick [data-char]").forEach(b=>{
+    const sel=b.dataset.char===cur;b.classList.toggle("sel",sel);
+    b.setAttribute("aria-checked",String(sel));});}
+function pickCharacter(e){if(!charOk(e))return;
+  try{localStorage.setItem("gn_animal",e);}catch(x){}
+  if(S&&S.me)saveChar(S.me,e);
+  syncCharPick();if(S)renderLobby();
+  try{window.dispatchEvent(new CustomEvent("gn-character",{detail:e}));}catch(x){}
+  if(room&&S)gnSend("GN_CHAR:"+S.me+":"+e,true);}
+document.querySelectorAll(".charPick [data-char]").forEach(b=>b.onclick=()=>pickCharacter(b.dataset.char));
+window.addEventListener("gn-character",()=>{syncCharPick();if(S)renderLobby();});
+syncCharPick();
 /* ---- lobby chat (v21g) ---- */
 let chatMsgs=[]; // {id,name,text,ts} GN_CHAT only, deduped by server id
 let chatSeen={}, reportedIds={}, reportCounts={}, chatSel="";
@@ -1102,6 +1126,7 @@ async function connectLive(){
         if(S.me===S.host){if(S.game)announcePick();gnSend('GN_HOST:'+S.host,true);gnSend('GN_MODE:'+(S.mode||'host'),true);}
         const fc=profile().friendCode;
         if(fc)gnSend("GN_FRIEND:"+S.me+":"+fc);
+        gnSend("GN_CHAR:"+S.me+":"+myAnimal());
         renderLobby();
         if($("scr-games").classList.contains("on"))renderTiles();
       }
@@ -1116,6 +1141,8 @@ async function connectLive(){
           toast(next===S.me?"You're host now 👑":next+" is host now 👑");}
         return;
       }
+      if(t.startsWith("GN_CHAR:")){const parts=t.slice(8).split(":");
+        if(parts.length===2&&parts[0]&&charOk(parts[1])){saveChar(parts[0],parts[1]);renderLobby();}return;}
       if(t.startsWith("GN_FRIEND:")){const parts=t.slice(10).split(":");
         if(parts.length===2&&parts[0]&&parts[1]){friendCodes[parts[0]]=parts[1];renderLobby();}return;}
       if(t.startsWith("GN_VOTE:")){const parts=t.slice(8).split(":");
@@ -1226,7 +1253,7 @@ function renderLobby(){
     (friendCodes[m]&&f.friendCode===friendCodes[m]));
   $("members").innerHTML=mem.map(m=>{
     const host=m===S.host, other=m!==S.me;
-    return `<li><span class="ava">${esc(m[0].toUpperCase())}</span>`+
+    return `<li><span class="ava" title="${esc(m)} character">${animalFor(m)}</span>`+
       (other?`<button data-addfriend="${esc(m)}" title="Add ${esc(m)} as a friend" style="background:none;border:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:6px 2px">${esc(m)}</button>`
             :`<span>${esc(m)}</span>`)+
       (host?`<span class="crown">👑</span><span class="hosttag">HOST</span>`:"")+
@@ -1512,7 +1539,7 @@ try{const _saved=loadSaved();
     if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
     enterLobby();}}catch(e){}
 </script>
-<script src="/gn-menu.js?v=20261222b" defer></script><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261222c" defer></script><!-- gn-character-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
 </body>
 </html>

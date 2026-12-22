@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -59,6 +59,13 @@
     "#gnVoiceBtns{display:flex;gap:8px;margin-top:9px}#gnVoiceBtns button{flex:1;border:0;border-radius:12px;padding:11px 6px;font:900 15px system-ui;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}"+
     "#gnVoiceBtns button.on{background:#ffd75e;color:#07281a}#gnCallPill{position:fixed;top:12px;right:12px;z-index:99999;display:flex;flex-direction:column;gap:4px;background:rgba(20,24,22,.88);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px;box-shadow:0 6px 22px rgba(0,0,0,.45);backdrop-filter:blur(8px)}#gnCallPill button{width:48px;height:48px;border:0;border-radius:50%;cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;background:transparent;color:#fff;padding:0}#gnCallBtn{background:#22c55e!important;box-shadow:0 3px 12px rgba(34,197,94,.55)}#gnCallBtn.incall{background:#e5484d!important;box-shadow:0 3px 12px rgba(229,72,77,.55)}#gnCallBtn .ph{display:inline-block;transition:transform .25s}#gnCallBtn.incall .ph{transform:rotate(135deg)}#gnPillMic.off{opacity:.38}#gnPillMic.live{background:#ffd75e;color:#07281a}#gnPillExpand{font-size:19px;font-weight:900}#gnMic:disabled{opacity:.45;cursor:default}#gnCam{width:100%;border-radius:12px;margin-top:8px;display:none;background:#000}"+
     "#gnVoiceMsg{font-size:12px;opacity:.85;margin-top:6px}"+
+    "/*gn-character-20261222*/#gnCharBtn{width:100%;border:0;border-radius:12px;padding:11px 6px;margin-top:9px;font:900 15px system-ui;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;white-space:normal;overflow-wrap:break-word;height:auto}"+
+    "#gnCharGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(62px,100%),1fr));gap:7px;margin-top:8px}"+
+    "#gnCharGrid[hidden]{display:none}"+
+    "#gnCharGrid button{border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;border-radius:12px;padding:8px 2px;cursor:pointer;font:800 12px system-ui;min-height:58px}"+
+    "#gnCharGrid button .ce{display:block;font-size:30px;line-height:1.15}"+
+    "#gnCharGrid button.sel{border-color:#ffd75e;background:rgba(255,215,94,.22);box-shadow:0 0 0 2px #ffd75e inset}"+
+    "#gnPanel.min #gnCharBtn,#gnPanel.min #gnCharGrid{display:none!important}"+
     "#gnPlus{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;background:#ffd75e;color:#07281a;border:0;border-radius:14px;font:900 19px system-ui;padding:13px;margin-top:10px;cursor:pointer;text-decoration:none}" +
     "#gnPlus .plus{font-size:26px;line-height:1}" +
     "#gnFriends{margin-bottom:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px}" +
@@ -97,15 +104,30 @@
       (host ? "Host: <b>" + esc(host) + "</b>" : "Host picks the game") + "</div></div>"
     : '<div class="party" id="gnPartyBox"><div class="who">No party yet.</div><div class="who" style="margin-top:8px"><a href="/game-night/" style="color:#ffd75e;font-weight:900">Request to join a room →</a></div></div>';
 
-  var ANIMALS = ["🦊","🐼","🦉","🐸","🐵","🦁","🐯","🐰"];
+  var CHARACTERS = [["🦊", "Fox"], ["🐼", "Panda"], ["🦉", "Owl"], ["🐸", "Frog"], ["🐵", "Monkey"], ["🦁", "Lion"], ["🐯", "Tiger"], ["🐰", "Bunny"], ["🐻", "Bear"], ["🐱", "Cat"], ["🐶", "Dog"], ["🐧", "Penguin"]];
+  var ANIMALS = CHARACTERS.slice(0,8).map(function(c){return c[0];});
   function animal(name){var h=0;for(var i=0;i<String(name).length;i++)h=(h*31+String(name).charCodeAt(i))>>>0;return ANIMALS[h%ANIMALS.length];}
+  function charName(e){for(var i=0;i<CHARACTERS.length;i++)if(CHARACTERS[i][0]===e)return CHARACTERS[i][1];return "";}
+  function myNameNow(){var p=null;try{p=JSON.parse(store("gn_party")||"null");}catch(e){}return (p&&p.me)||store("gn_name")||"";}
+  function myAnimal(){var a=store("gn_animal");return charName(a)?a:animal(myNameNow()||"you");}
+  function animalFor(name){if(name&&name===myNameNow())return myAnimal();
+    try{var m=JSON.parse(store("gn_chars")||"{}");if(m&&charName(m[name]))return m[name];}catch(e){}
+    return animal(name);}
+  function saveMyAnimal(e){try{localStorage.setItem("gn_animal",e);
+    var m={};try{m=JSON.parse(store("gn_chars")||"{}")||{};}catch(x){}
+    var n=myNameNow();if(n)m[n]=e;localStorage.setItem("gn_chars",JSON.stringify(m));}catch(x){}}
   var users = [];
   if (me) users.push([me, "you"]);
   if (host && host !== me) users.push([host, "host"]);
   var noName = !users.length;
   var voiceHtml = '<div id="gnVoice"><div id="gnFaces">' + (noName ? '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/game-night/" style="color:#ffd75e;font-weight:900">pick your name in Game Night</a> and your animal shows here.</div>' : users.map(function(u,i){
-      return '<div class="gnFace" id="gnFace'+i+'"><span class="animal">'+animal(u[0])+'<span class="mouth"></span></span><div class="nm">'+esc(u[0])+(u[1]==="host"?" 👑":"")+'</div></div>';
-    }).join("")) + '</div><div id="gnVoiceBtns"><button id="gnMic" disabled>🔇 Muted</button><button id="gnCamBtn">📷 Camera</button></div>' +
+      return '<div class="gnFace" id="gnFace'+i+'" data-vname="'+esc(u[0])+'"><span class="animal">'+animalFor(u[0])+'<span class="mouth"></span></span><div class="nm">'+esc(u[0])+(u[1]==="host"?" 👑":"")+'</div></div>';
+    }).join("")) + '</div>' +
+    '<button id="gnCharBtn" aria-haspopup="true" aria-expanded="false">🎭 Character: <span id="gnCharCur">' + myAnimal() + " " + charName(myAnimal()) + '</span> ▾</button>' +
+    '<div id="gnCharGrid" role="menu" aria-label="Pick your character" hidden>' +
+    CHARACTERS.map(function(c){var sel=c[0]===myAnimal();
+      return '<button role="menuitemradio" aria-checked="'+sel+'" data-char="'+c[0]+'" class="'+(sel?'sel':'')+'" aria-label="'+c[1]+'"><span class="ce">'+c[0]+'</span>'+c[1]+'</button>';}).join("") +
+    '</div><div id="gnVoiceBtns"><button id="gnMic" disabled>🔇 Muted</button><button id="gnCamBtn">📷 Camera</button></div>' +
     '<video id="gnCam" autoplay muted playsinline></video><div id="gnVoiceMsg">Tap the green 📞 phone (top right) to join the call. You start muted — tap the mic to talk.</div></div>';
   function friendRow(name, on) {
     return '<div class="fr"><span class="dot ' + (on ? "on" : "off") + '"></span>' +
@@ -331,7 +353,7 @@
   function renderFaces(list) {
     if (!facesEl) return;
     facesEl.innerHTML = list.map(function (u) {
-      return '<div class="gnFace" data-vname="' + esc(u.name) + '"><span class="animal">' + animal(u.name) +
+      return '<div class="gnFace" data-vname="' + esc(u.name) + '"><span class="animal">' + (u.animal || animalFor(u.name)) +
         '<span class="mouth"></span></span><div class="nm">' + esc(u.name) +
         (u.me ? " (you)" : "") + (u.muted ? " 🔇" : "") + "</div></div>";
     }).join("");
@@ -423,9 +445,9 @@
   }
   function refreshVoiceFaces() {
     var mine = vMe().me;
-    var list = [{ name: mine, me: true, muted: vMuted }];
+    var list = [{ name: mine, me: true, muted: vMuted, animal: myAnimal() }];
     Object.keys(vPeers).forEach(function (k) {
-      list.push({ name: vPeers[k].name, muted: vPeers[k].muted !== false });
+      list.push({ name: vPeers[k].name, muted: vPeers[k].muted !== false, animal: vPeers[k].animal });
     });
     renderFaces(list); vStatus();
   }
@@ -466,6 +488,9 @@
   }
   function onSignal(from, name, kind, data) {
     if (kind === "m") { if (vPeers[from]) { vPeers[from].muted = data === "1"; refreshVoiceFaces(); } return; }
+    if (kind === "c") { if (vPeers[from] && charName(data)) { vPeers[from].animal = data;
+      try{var cm={};try{cm=JSON.parse(store("gn_chars")||"{}")||{};}catch(x){}cm[name]=data;localStorage.setItem("gn_chars",JSON.stringify(cm));}catch(x){}
+      refreshVoiceFaces(); } return; }
     unpackSdp(data).then(function (sdp) {
       var peer = (vPeers[from] && vPeers[from].pc) ? vPeers[from] : makePeer(from, name);
       if (kind === "o") {
@@ -474,11 +499,11 @@
           .then(function (a) { return peer.pc.setLocalDescription(a); })
           .then(function () { return waitIce(peer.pc); })
           .then(function () { return packSdp(peer.pc.localDescription.sdp); })
-          .then(function (d) { vSignal(from, "a", d); vSignal(from, "m", vMuted ? "1" : "0"); refreshVoiceFaces(); })
+          .then(function (d) { vSignal(from, "a", d); vSignal(from, "m", vMuted ? "1" : "0"); vSignal(from, "c", myAnimal()); refreshVoiceFaces(); })
           .catch(function () {});
       } else if (kind === "a") {
         peer.pc.setRemoteDescription({ type: "answer", sdp: sdp })
-          .then(function () { vSignal(from, "m", vMuted ? "1" : "0"); refreshVoiceFaces(); })
+          .then(function () { vSignal(from, "m", vMuted ? "1" : "0"); vSignal(from, "c", myAnimal()); refreshVoiceFaces(); })
           .catch(function () {});
       }
     }).catch(function () {});
@@ -594,6 +619,36 @@
     if (!stream) return;
     stream.getTracks().forEach(function (tr) { if (tr.kind === kind) tr.stop(); });
   }
+  /*gn-character-20261222 picker wiring*/
+  var charBtn = panel.querySelector("#gnCharBtn"), charGrid = panel.querySelector("#gnCharGrid");
+  function syncCharUI(){
+    var cur = panel.querySelector("#gnCharCur");
+    if (cur) cur.textContent = myAnimal() + " " + charName(myAnimal());
+    if (charGrid) charGrid.querySelectorAll("[data-char]").forEach(function(b){
+      var sel = b.getAttribute("data-char") === myAnimal();
+      b.classList.toggle("sel", sel); b.setAttribute("aria-checked", String(sel)); });
+    var mine = myNameNow(), face = mine ? faceOf(mine) : null;
+    if (face) { var a = face.querySelector(".animal");
+      if (a) a.innerHTML = myAnimal() + '<span class="mouth"></span>'; }
+    if (typeof vJoined !== "undefined" && vJoined) refreshVoiceFaces();
+  }
+  if (charBtn && charGrid) {
+    charBtn.onclick = function(){
+      var open = charGrid.hidden; charGrid.hidden = !open;
+      charBtn.setAttribute("aria-expanded", String(open)); };
+    charGrid.querySelectorAll("[data-char]").forEach(function(b){
+      b.onclick = function(){
+        var e = b.getAttribute("data-char"); if (!charName(e)) return;
+        saveMyAnimal(e); syncCharUI();
+        charGrid.hidden = true; charBtn.setAttribute("aria-expanded", "false");
+        try { window.dispatchEvent(new CustomEvent("gn-character", {detail:e})); } catch(x){}
+        if (typeof vJoined !== "undefined" && vJoined)
+          Object.keys(vPeers).forEach(function(sid){ vSignal(sid, "c", e); });
+      }; });
+  }
+  window.addEventListener("gn-character", syncCharUI);
+  window.addEventListener("storage", function(ev){ if (ev.key === "gn_animal" || ev.key === "gn_chars") syncCharUI(); });
+  syncCharUI();
   camBtn.onclick = function(){
     var vid = panel.querySelector("#gnCam");
     if (camBtn.classList.contains("on")) {
