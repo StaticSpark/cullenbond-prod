@@ -708,6 +708,7 @@
     });
   }
   function partyConnect() {
+    if (party.name) saveProfileName(party.name); /* real party name, not Guest-XXXX */
     notice = 'Joining party ' + party.party + '\u2026'; draw();
     try { var bn = document.createElement('div'); bn.id = 'gn-party-banner';
       bn.textContent = '\uD83C\uDF89 Party ' + party.party + ' carried from Game Night \u2014 joining your party room\u2026 no code to type.';

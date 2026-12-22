@@ -1050,7 +1050,7 @@ async function connectLive(){
       if(before!==names.join("|")){
         const fresh=names.filter(n=>!before.split("|").includes(n)&&n!==S.me);
         if(fresh.length&&before)toast(fresh.join(", ")+" joined the party 🎉");
-        if(S.me===S.host){if(S.game)announcePick();gnSend('GN_HOST:'+S.host);gnSend('GN_MODE:'+(S.mode||'host'));}
+        if(S.me===S.host){if(S.game)announcePick();gnSend('GN_HOST:'+S.host,true);gnSend('GN_MODE:'+(S.mode||'host'),true);}
         const fc=profile().friendCode;
         if(fc)gnSend("GN_FRIEND:"+S.me+":"+fc);
         renderLobby();
@@ -1312,7 +1312,7 @@ function submitJoin(fromAuto){
   const me=myName($("joinName"));if(!me)return;
   $("joinErr").hidden=true;busy($("joinBtn"),"Joining…");
   disconnectLive();removed={};
-  S={code,host:"",me,local:[],game:"",mode:"vote"};
+  S={code,host:"",me,local:[],game:"",mode:"host"}; /* host-picks default; host GN_MODE overrides */
   enterLobby();
 }
 $("joinBtn").onclick=()=>submitJoin(false);
