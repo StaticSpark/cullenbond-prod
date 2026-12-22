@@ -5,13 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game Night</title>
 <meta name="description" content="Game Night — make a party, pick a game, everybody plays.">
-<meta name="theme-color" content="#10182e">
+<meta name="theme-color" content="#0a4527">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:radial-gradient(120% 90% at 50% 0%,#22335f 0%,#141f3d 45%,#0c1327 100%);color:#fff8ea;
+    /* green felt card table: vignette + SVG noise + crosshatch weave + rich green, CSS-only */
+    background:radial-gradient(115% 80% at 50% 42%,transparent 52%,rgba(0,0,0,.55) 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,rgba(0,0,0,.03) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 0%,#1d7a46 0%,#116137 42%,#0a4527 74%,#052b17 100%);
+    background-size:auto,160px 160px,auto,auto,auto;background-color:#0a4527;color:#fff8ea;
     overflow:hidden}
+  /* faint gold trim line around the table */
+  body::before{content:"";position:fixed;inset:8px;border:1.5px solid rgba(245,196,81,.4);
+    border-radius:20px;pointer-events:none;z-index:4}
   main{height:100dvh;max-width:480px;margin:0 auto;padding:14px 18px 64px;display:flex;flex-direction:column}
   .screen{display:none;flex:1;min-height:0;flex-direction:column}
   .screen.on{display:flex}
@@ -19,49 +24,49 @@
   .logo{width:132px;height:145px;margin:2px auto 0;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
   .logo.small{width:62px;height:68px;margin:0}
   h1{font-size:46px;line-height:1.02;margin:10px 0 4px;text-align:center;letter-spacing:.5px}
-  .tag{text-align:center;font-size:19px;color:#cfd9f5;margin:0 0 16px}
+  .tag{text-align:center;font-size:19px;color:#dcf0dc;margin:0 0 16px}
   label{font-size:15px;font-weight:700;color:#f5c451;letter-spacing:.08em;text-transform:uppercase;display:block;margin:0 2px 6px}
-  input{width:100%;font-size:24px;font-weight:700;padding:15px 16px;border-radius:16px;border:2px solid #3b4c7d;
-    background:#0d1730;color:#fff8ea;outline:none}
+  input{width:100%;font-size:24px;font-weight:700;padding:15px 16px;border-radius:16px;border:2px solid rgba(245,196,81,.45);
+    background:rgba(3,32,18,.72);color:#fff8ea;outline:none}
   input:focus{border-color:#f5c451}
-  input::placeholder{color:#7e8db3;font-weight:600}
+  input::placeholder{color:#93bc9c;font-weight:600}
   .big{width:100%;min-height:68px;margin-top:16px;border:0;border-radius:20px;cursor:pointer;
     background:linear-gradient(180deg,#ffd873,#f5b93e);color:#231a02;font-size:26px;font-weight:900;
     box-shadow:0 8px 0 #a8730f,0 14px 26px rgba(0,0,0,.4)}
   .big:active{transform:translateY(4px);box-shadow:0 4px 0 #a8730f}
   .big:disabled{opacity:.45}
-  .link{display:block;text-align:center;margin-top:20px;font-size:19px;font-weight:700;color:#9fc0ff;
+  .link{display:block;text-align:center;margin-top:20px;font-size:19px;font-weight:700;color:#ffd873;
     text-decoration:underline;text-underline-offset:4px;cursor:pointer;background:none;border:0;width:100%}
-  .hint{text-align:center;color:#93a4cc;font-size:15px;margin-top:auto;padding-top:10px}
+  .hint{text-align:center;color:#b7d8bb;font-size:15px;margin-top:auto;padding-top:10px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:26px}
-  .chips span{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
-    border-radius:999px;padding:9px 15px;font-size:16px;font-weight:700;color:#dbe4fb}
+  .chips span{background:rgba(0,0,0,.28);border:1px solid rgba(245,196,81,.4);
+    border-radius:999px;padding:9px 15px;font-size:16px;font-weight:700;color:#eaffea}
   /* lobby */
   .roomhead{display:flex;align-items:center;gap:12px}
   .roomhead h2{font-size:33px;line-height:1.05;margin:0}
-  .roomhead .sub{color:#cfd9f5;font-size:17px;margin-top:3px}
-  .codebar{display:flex;align-items:center;gap:10px;margin:14px 0 4px;background:#0d1730;border:2px dashed #3b4c7d;
+  .roomhead .sub{color:#dcf0dc;font-size:17px;margin-top:3px}
+  .codebar{display:flex;align-items:center;gap:10px;margin:14px 0 4px;background:rgba(3,32,18,.72);border:2px dashed rgba(245,196,81,.55);
     border-radius:16px;padding:10px 12px}
   .codebar .code{font-size:30px;font-weight:900;letter-spacing:.22em;color:#f5c451}
-  .codebar .lbl{font-size:13px;font-weight:700;color:#93a4cc;text-transform:uppercase;letter-spacing:.08em}
+  .codebar .lbl{font-size:13px;font-weight:700;color:#b7d8bb;text-transform:uppercase;letter-spacing:.08em}
   .share{margin-left:auto;min-height:50px;padding:0 18px;border:0;border-radius:14px;cursor:pointer;
-    background:#2e5cff;color:#fff;font-size:18px;font-weight:800}
+    background:#fff8ea;color:#0a4527;font-size:18px;font-weight:800}
   h3{font-size:16px;letter-spacing:.09em;text-transform:uppercase;color:#f5c451;margin:16px 2px 8px}
   #members{list-style:none;margin:0;padding:0;overflow-y:auto;min-height:0}
-  #members li{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.07);
-    border:1px solid rgba(255,255,255,.12);border-radius:15px;padding:11px 12px;margin-bottom:8px;font-size:21px;font-weight:700}
+  #members li{display:flex;align-items:center;gap:11px;background:rgba(0,0,0,.3);
+    border:1px solid rgba(255,255,255,.2);border-radius:15px;padding:11px 12px;margin-bottom:8px;font-size:21px;font-weight:700}
   .ava{width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:grid;place-items:center;
     background:#f5c451;color:#231a02;font-size:19px;font-weight:900}
   .crown{font-size:19px}
-  .hosttag{font-size:13px;font-weight:800;color:#10182e;background:#f5c451;border-radius:999px;padding:3px 9px}
-  .you{font-size:14px;color:#9fc0ff;font-weight:700}
+  .hosttag{font-size:13px;font-weight:800;color:#0a4527;background:#f5c451;border-radius:999px;padding:3px 9px}
+  .you{font-size:14px;color:#ffd873;font-weight:700}
   .remove{margin-left:auto;width:46px;height:46px;flex:0 0 46px;border-radius:13px;border:1px solid rgba(255,120,120,.5);
     background:rgba(255,80,80,.14);color:#ff9d9d;font-size:21px;font-weight:900;cursor:pointer}
   .addrow{display:flex;gap:9px;margin-top:2px}
   .addrow input{font-size:19px;padding:12px 14px;border-radius:14px}
-  .addbtn{flex:0 0 58px;border:0;border-radius:14px;background:#22335f;color:#f5c451;font-size:30px;font-weight:900;cursor:pointer}
+  .addbtn{flex:0 0 58px;border:1px solid rgba(245,196,81,.5);border-radius:14px;background:rgba(3,32,18,.72);color:#f5c451;font-size:30px;font-weight:900;cursor:pointer}
   /* near-me QR (host, same room) */
-  #qrCard{margin:10px auto 0;text-align:center;background:#fff8ea;color:#10182e;border-radius:20px;
+  #qrCard{margin:10px auto 0;text-align:center;background:#fff;color:#0a2e1a;border-radius:20px;
     padding:10px 14px 8px;width:fit-content;box-shadow:0 10px 24px rgba(0,0,0,.35)}
   #qrCard .qrTitle{font-size:20px;font-weight:900;line-height:1.15}
   #qrImg{width:196px;height:196px;display:block;margin:6px auto 2px;image-rendering:pixelated;background:#fff}
@@ -78,26 +83,26 @@
   #members .remove{width:42px;height:42px;flex-basis:42px}
   #scr-lobby .addrow input{padding:10px 14px}
   #scr-lobby .big{min-height:62px;margin-top:11px}
-  .banner{background:rgba(46,92,255,.2);border:1px solid #2e5cff;border-radius:15px;padding:12px 14px;
+  .banner{background:rgba(245,196,81,.18);border:1px solid rgba(245,196,81,.7);border-radius:15px;padding:12px 14px;
     font-size:19px;font-weight:700;margin-top:12px}
   /* games */
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-  .tile{border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff8ea;border-radius:19px;
+  .tile{border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.3);color:#fff8ea;border-radius:19px;
     padding:14px 10px 12px;cursor:pointer;text-align:center;min-height:104px}
   .tile .ico{font-size:37px;line-height:1.1;display:block}
   .tile .nm{font-size:22px;font-weight:900;display:block;margin-top:3px}
-  .tile .ds{font-size:14px;color:#b9c6e8;display:block;margin-top:2px}
+  .tile .ds{font-size:14px;color:#c8e6cb;display:block;margin-top:2px}
   .tile.sel{border-color:#f5c451;background:rgba(245,196,81,.16);box-shadow:0 0 0 2px #f5c451 inset}
   .tile.wide{grid-column:1/-1;min-height:78px}
   .tile.wide .ico{display:inline;font-size:30px;vertical-align:-4px;margin-right:8px}
   .tile.wide .nm{display:inline}
   .tile.wide .ds{display:inline;margin-left:8px}
-  footer{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(9,14,29,.94);
-    border-top:1px solid rgba(255,255,255,.14);padding:10px 14px calc(10px + env(safe-area-inset-bottom));
-    text-align:center;font-size:14px;color:#aebadd}
+  footer{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(3,26,14,.96);
+    border-top:1px solid rgba(245,196,81,.4);padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    text-align:center;font-size:14px;color:#bcd8c0}
   footer b{color:#f5c451}
   #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%) translateY(20px);z-index:9;
-    background:#fff8ea;color:#10182e;font-size:17px;font-weight:800;border-radius:999px;padding:11px 20px;
+    background:#fff8ea;color:#0a4527;font-size:17px;font-weight:800;border-radius:999px;padding:11px 20px;
     opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
   #toast.on{opacity:1;transform:translateX(-50%)}
   @media (max-height:700px){.logo{width:104px;height:114px}h1{font-size:39px}.tile{min-height:92px}}
@@ -108,14 +113,14 @@
   <!-- HOME: one button -->
   <section class="screen on" id="scr-home">
     <svg class="logo" viewBox="0 0 200 220" role="img" aria-label="Game Night horse and shield logo">
-      <path d="M100 6 L174 30 V104 C174 160 142 196 100 214 C58 196 26 160 26 104 V30 Z" fill="#16244a" stroke="#f5c451" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M100 6 L174 30 V104 C174 160 142 196 100 214 C58 196 26 160 26 104 V30 Z" fill="#0a3a20" stroke="#f5c451" stroke-width="7" stroke-linejoin="round"/>
       <path d="M100 22 L158 41 V103 C158 148 134 178 100 194 C66 178 42 148 42 103 V41 Z" fill="none" stroke="#f5c451" stroke-width="2.5" opacity=".55"/>
       <!-- horse head, original knight-style silhouette -->
       <path d="M126 34 L112 54 C96 58 82 68 72 84 L54 116 C51 122 55 129 62 129 L76 129 C84 129 90 124 93 117 L96 110 C92 128 88 146 84 168 L140 168 C136 146 137 124 133 102 C130 84 128 58 126 34 Z" fill="#fff3d6"/>
       <path d="M126 34 C132 62 134 84 137 104 C139 126 138 148 140 168 L122 168 C124 140 122 112 116 88 C112 70 114 50 126 34 Z" fill="#f5b93e"/>
       <path d="M112 54 L104 38 L122 46 Z" fill="#fff3d6"/>
-      <circle cx="90" cy="88" r="5" fill="#16244a"/>
-      <circle cx="64" cy="118" r="3.6" fill="#16244a"/>
+      <circle cx="90" cy="88" r="5" fill="#0a3a20"/>
+      <circle cx="64" cy="118" r="3.6" fill="#0a3a20"/>
       <path d="M78 168 L146 168 L150 182 L74 182 Z" fill="#f5c451"/>
     </svg>
     <h1>Game Night</h1>
@@ -147,10 +152,10 @@
   <section class="screen" id="scr-lobby">
     <div class="roomhead">
       <svg class="logo small" viewBox="0 0 200 220" aria-hidden="true">
-        <path d="M100 6 L174 30 V104 C174 160 142 196 100 214 C58 196 26 160 26 104 V30 Z" fill="#16244a" stroke="#f5c451" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M100 6 L174 30 V104 C174 160 142 196 100 214 C58 196 26 160 26 104 V30 Z" fill="#0a3a20" stroke="#f5c451" stroke-width="7" stroke-linejoin="round"/>
         <path d="M126 34 L112 54 C96 58 82 68 72 84 L54 116 C51 122 55 129 62 129 L76 129 C84 129 90 124 93 117 L96 110 C92 128 88 146 84 168 L140 168 C136 146 137 124 133 102 C130 84 128 58 126 34 Z" fill="#fff3d6"/>
         <path d="M126 34 C132 62 134 84 137 104 C139 126 138 148 140 168 L122 168 C124 140 122 112 116 88 C112 70 114 50 126 34 Z" fill="#f5b93e"/>
-        <circle cx="90" cy="88" r="5" fill="#16244a"/><circle cx="64" cy="118" r="3.6" fill="#16244a"/>
+        <circle cx="90" cy="88" r="5" fill="#0a3a20"/><circle cx="64" cy="118" r="3.6" fill="#0a3a20"/>
         <path d="M78 168 L146 168 L150 182 L74 182 Z" fill="#f5c451"/>
       </svg>
       <div>
@@ -191,7 +196,7 @@
   </section>
 </main>
 
-<footer><b>♞ Game Night</b> · v20261221b · demo lobby — names stay on this phone for now</footer>
+<footer><b>♞ Game Night</b> · v20261221c · demo lobby — names stay on this phone for now</footer>
 <div id="toast" role="status"></div>
 
 <script>
