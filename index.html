@@ -39,11 +39,7 @@
 .cb-ico{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;border-radius:22px;background:#fff;font-size:56px;line-height:1;box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .cb-ico svg{width:88px;height:88px;display:block}
 .cb-horse{width:104px;height:104px;border-radius:22px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
-.cb-domino{display:inline-grid;grid-template-rows:1fr 4px 1fr;width:66px;height:104px;background:#fff;border:3px solid #14231a;border-radius:14px;padding:9px 10px;box-sizing:border-box;box-shadow:0 6px 16px rgba(0,0,0,.28)}
-.cb-domino i{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:center}
-.cb-domino u{width:12px;height:12px;border-radius:50%;background:#14231a;justify-self:center;text-decoration:none}
-.cb-domino .split{background:#14231a;border-radius:2px}
-.cb-domino .two{grid-template-columns:1fr 1fr}
+.cb-domino-marble{display:block;margin:0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
 .cb-foot{text-align:center;padding:34px 18px;color:#445}
 </style>
 <div class="cb">
@@ -56,7 +52,7 @@
 </header>
 <section class="cb-sec" id="games"><h2>Games</h2><p class="cb-sub">Free to play in your browser. Pick one in the lobby, or jump straight in.</p>
 <div class="cb-grid">
-<a class="cb-card" style="background:#1d7a3a" href="/dominoes/"><span class="cb-domino" aria-hidden="true"><i><u></u><u></u><u></u><u></u><u></u><u></u></i><span class="split"></span><i class="two"><u></u><u></u></i></span><b>Dominoes</b>All Fives with friends, your own private hand on your phone.</a>
+<a class="cb-card" style="background:#1d7a3a" href="/dominoes/"><svg class="cb-domino-marble" width="104" height="104" viewBox="0 0 200 200" aria-hidden="true" role="img"><defs><radialGradient id="dm-g" cx="35%" cy="28%" r="85%"><stop offset="0%" stop-color="#4cc978"/><stop offset="45%" stop-color="#1d7a3a"/><stop offset="100%" stop-color="#0a2e1a"/></radialGradient><linearGradient id="dm-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffdf4"/><stop offset="55%" stop-color="#fff3d6"/><stop offset="100%" stop-color="#ecd9a8"/></linearGradient><clipPath id="dm-c"><circle cx="100" cy="100" r="90"/></clipPath></defs><ellipse cx="100" cy="188" rx="62" ry="9" fill="rgba(0,0,0,.35)"/><circle cx="100" cy="100" r="90" fill="url(#dm-g)" stroke="#f2c14e" stroke-width="7"/><g clip-path="url(#dm-c)" fill="none" stroke-linecap="round"><path d="M8 128 C48 104 62 142 104 122 C140 105 158 128 196 108" stroke="rgba(255,255,255,.20)" stroke-width="7"/><path d="M14 62 C52 84 84 44 128 62 C158 74 176 56 198 66" stroke="rgba(242,193,78,.28)" stroke-width="5"/><path d="M30 176 C66 150 118 178 172 148" stroke="rgba(255,255,255,.14)" stroke-width="6"/></g><ellipse cx="58" cy="44" rx="36" ry="18" fill="rgba(255,255,255,.34)" transform="rotate(-28 58 44)"/><g transform="rotate(-7 100 100)"><rect x="63" y="27" width="74" height="146" rx="16" fill="url(#dm-t)" stroke="#14231a" stroke-width="5"/><rect x="70" y="34" width="60" height="132" rx="11" fill="none" stroke="rgba(20,35,26,.18)" stroke-width="2"/><circle cx="82" cy="45" r="9.5" fill="#14231a"/><circle cx="82" cy="65" r="9.5" fill="#14231a"/><circle cx="82" cy="85" r="9.5" fill="#14231a"/><circle cx="118" cy="45" r="9.5" fill="#14231a"/><circle cx="118" cy="65" r="9.5" fill="#14231a"/><circle cx="118" cy="85" r="9.5" fill="#14231a"/><line x1="70" y1="100" x2="130" y2="100" stroke="#14231a" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="4.5" fill="#f2c14e" stroke="#14231a" stroke-width="2"/><circle cx="82" cy="124" r="10.5" fill="#14231a"/><circle cx="118" cy="152" r="10.5" fill="#14231a"/></g><circle cx="44" cy="34" r="5" fill="rgba(255,255,255,.8)"/></svg><b>Dominoes</b>All Fives with friends, your own private hand on your phone.</a>
 <a class="cb-card" style="background:#7a3a1d" href="/darts/"><span class="cb-ico"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#14231a"/><circle cx="50" cy="50" r="36" fill="#fff"/><circle cx="50" cy="50" r="27" fill="#d92323"/><circle cx="50" cy="50" r="18" fill="#fff"/><circle cx="50" cy="50" r="9" fill="#d92323"/><path d="M62 38 L88 12 L84 30 L70 34 L66 48 Z" fill="#2e9be6" stroke="#14231a" stroke-width="3"/></svg></span><b>Darts</b>301, 501 &amp; Cricket online. Free credits only — no cash value.</a>
 <a class="cb-card" style="background:#2e5e8a" href="/spades/"><span class="cb-ico"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 C62 26 88 40 88 60 a20 20 0 0 1-34 14 c2 8 6 14 12 20 H34 c6-6 10-12 12-20 A20 20 0 0 1 12 60 C12 40 38 26 50 6Z" fill="#14231a"/></svg></span><b>Spades</b>2v2 spades with bidding, Nil, and bags.</a>
 <a class="cb-card" style="background:#5e2e8a" href="/solitaire/"><span class="cb-ico"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="48" height="68" rx="7" fill="#2e5e8a" stroke="#14231a" stroke-width="3" transform="rotate(-10 36 52)"/><rect x="40" y="14" width="48" height="68" rx="7" fill="#fff" stroke="#14231a" stroke-width="3" transform="rotate(8 64 48)"/><text x="52" y="42" font-size="26" font-weight="900" fill="#d92323" transform="rotate(8 64 48)">A♥</text></svg></span><b>Solitaire</b>Klondike, tap to play, undo and hints.</a>
@@ -79,6 +75,6 @@
 <a class="cb-card" style="background:#444" href="https://www.etcatm.com/"><b>EtcAtm</b>Ethereum Classic ATM guide: fees and safety.</a>
 </div></section>
 <footer class="cb-foot">Cullen Bond · Game Night · Slow Drive · AI models for business</footer></div>
-<!-- cb-icons-20261221-big-solid -->
+<!-- cb-icons-20261221-big-solid domino-marble-20261221 -->
 </body>
 </html>
