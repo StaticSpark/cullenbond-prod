@@ -25,6 +25,13 @@
       var jp = document.getElementById('join-panel'); if (jp) jp.hidden = true;
       if (play) play.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (nav === 'join') {
+      // 21h: server-play join box first (obvious Join someone's game).
+      var cxCode = document.getElementById('cx-code');
+      if (cxCode) {
+        show(document.getElementById('colyseus-panel'));
+        setTimeout(function () { cxCode.focus({ preventScroll: true }); }, 350);
+        return;
+      }
       var more = document.getElementById('home-more');
       if (more) more.open = true;
       var panel = document.getElementById('join-panel');

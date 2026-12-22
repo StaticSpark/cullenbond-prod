@@ -32,12 +32,31 @@
     'border-radius:14px;padding:10px 16px;margin:5px 5px 5px 0;font-weight:700}' +
     '#colyseus-panel .cx-big{width:100%;min-height:72px;font-size:1.5rem;background:#22c55e;color:#04150a}' +
     '#colyseus-panel input{font-size:1.2rem;min-height:56px;border-radius:12px;padding:6px 12px;width:min(62vw,300px)}' +
-    '#colyseus-panel .cx-tile{font-size:1.4rem;min-width:72px;background:#f8fafc;color:#111}' +
+    '#colyseus-panel .cx-tile{font-size:1.4rem;min-width:72px;background:transparent;color:#111;padding:4px}' +
+    '#colyseus-panel .cx-domino{display:inline-flex;align-items:stretch;background:linear-gradient(180deg,#fffdf4,#f3ecd7);border:2px solid #8a8468;border-radius:10px;overflow:hidden;vertical-align:middle;box-shadow:0 2px 5px rgba(0,0,0,.35)}' +
+    '#colyseus-panel .cx-half{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:34px;height:34px;padding:4px;box-sizing:border-box}' +
+    '#colyseus-panel .cx-divider{width:3px;background:#333;flex:none}' +
+    '#colyseus-panel .cx-dot{width:7px;height:7px;border-radius:50%;background:#111;place-self:center}' +
+    '#colyseus-panel .cx-num{grid-column:1/4;grid-row:1/4;display:flex;align-items:center;justify-content:center;font-weight:900}' +
+    '#colyseus-panel .cx-board .cx-domino{margin:2px}' +
+    '#colyseus-panel .cx-board .cx-half{width:26px;height:26px;padding:3px}' +
+    '#colyseus-panel .cx-board .cx-dot{width:5px;height:5px}' +
     '#colyseus-panel .cx-tile.legal{outline:4px solid #f2c14e}' +
     '#colyseus-panel .cx-tile.sel{background:#f2c14e}' +
     '#colyseus-panel .cx-board{font-size:min(1.25rem,24px);line-height:1.5;word-break:break-word}' +
     '#colyseus-panel .cx-status{font-size:min(1.15rem,22px);line-height:1.4;white-space:pre-line}' +
     '#colyseus-panel .note{font-size:min(1rem,18px)}' +
+    '#colyseus-panel .cx-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}' +
+    '#colyseus-panel .cx-chip{border:2px solid rgba(245,196,81,.45);border-radius:999px;padding:5px 11px;font-weight:800;font-size:.95rem;background:rgba(0,0,0,.25)}' +
+    '#colyseus-panel .cx-chip.turn{border-color:#f2c14e;background:#f2c14e;color:#241a02;box-shadow:0 0 0 3px rgba(242,193,78,.45)}' +
+    '#colyseus-panel .cx-chip.me{outline:2px dashed rgba(255,248,234,.7);outline-offset:2px}' +
+    '#colyseus-panel .cx-turn{font-size:1.3rem;font-weight:900;text-align:center;margin:6px 0;color:#ffd76a}' +
+    '#colyseus-panel .cx-hint{font-size:1.05rem;font-weight:800;text-align:center;color:#ffe27a;margin:6px 0}' +
+    '#colyseus-panel .cx-board .cx-last-tile{outline:3px solid #f2c14e;outline-offset:1px}' +
+    '#colyseus-panel .cx-joinbox{border:2px solid #f2c14e;border-radius:14px;padding:10px;margin:10px 0;background:rgba(0,0,0,.22)}' +
+    '#colyseus-panel .cx-joinbox h3{margin:0 0 8px;font-size:1.15rem}' +
+    'body.cx-in-room .dom-hero,body.cx-in-room #join-open,body.cx-in-room #play-online,body.cx-in-room #create-party{display:none!important}' +
+    '#colyseus-panel .cx-round{white-space:pre-line;font-weight:800;background:rgba(242,193,78,.16);border:2px solid #f2c14e;border-radius:14px;padding:10px;margin:8px 0}' +
     '@media (max-height:520px){#colyseus-panel{max-height:82vh;overflow-y:auto}' +
     '#colyseus-panel .cx-big{min-height:54px;font-size:1.25rem}' +
     '#colyseus-panel button{min-height:46px}}';
@@ -68,14 +87,14 @@
 
   // MQTT queue/presence mounts are skipped under this flag; hide
   // their empty styled shells so no blank gold box sits on home.
-  ['public-queue', 'presence', 'play-online', 'create-party', 'home-cards', 'home-more'].forEach(function (id) {
+  ['public-queue', 'presence', 'play-online', 'create-party', 'join-open', 'home-cards', 'home-more'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
   var client = null, selected = null, notice = '';
   window.__cxInviteLink = function () {
     return client && client.code && client.welcome && client.welcome.queue === 'private'
-      ? T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) : null;
+      ? (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName())) : null;
   };
   window.__cxRoomInfo = function () {
     return client ? { code: client.code || null,
@@ -88,18 +107,65 @@
     onChange: function () { draw(); } });
   window.__warmup = warmup; // proof/debug handle
   warmup.start();
+  function guestFallback() {
+    // 21h: one stable Guest-XXXX per device, never 'Player'/'You'.
+    try {
+      var g = localStorage.getItem('dominoes-guest-name-v1');
+      if (!g) {
+        g = T.cleanName('', 'dominoes-' + Math.random() + '-' + Date.now());
+        localStorage.setItem('dominoes-guest-name-v1', g);
+      }
+      return g;
+    } catch (e) { return T.cleanName('', 'dominoes-guest'); }
+  }
+  function profileName() {
+    try {
+      var raw = localStorage.getItem('gamenight.profile.v1');
+      if (!raw) return '';
+      var p = JSON.parse(raw);
+      return String((p && (p.name || p.nickname || p.displayName)) || '').trim().slice(0, 24);
+    } catch (e) { return ''; }
+  }
+  function saveProfileName(name) {
+    try {
+      var p = {};
+      try { p = JSON.parse(localStorage.getItem('gamenight.profile.v1') || '{}') || {}; } catch (e) {}
+      p.name = name;
+      localStorage.setItem('gamenight.profile.v1', JSON.stringify(p));
+      localStorage.setItem('dominoes-name-v1', name);
+    } catch (e) {}
+  }
+  function urlParam(key) {
+    try { return new URLSearchParams(location.search).get(key) || ''; }
+    catch (e) { return ''; }
+  }
   function myName() {
-    var ids = ['play-name', 'join-name', 'splash-name'];
+    // 21h Game Night handoff: ?name=Nick prefills + persists.
+    var fromUrl = urlParam('name').trim().slice(0, 24);
+    if (fromUrl && !/^(player|you|guest)$/i.test(fromUrl)) {
+      saveProfileName(fromUrl);
+      return fromUrl;
+    }
+    var ids = ['cx-name', 'play-name', 'join-name', 'splash-name'];
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
-      if (el && el.value && el.value.trim()) return el.value.trim();
+      if (el && el.value && el.value.trim() &&
+          !/^(player|you|guest)$/i.test(el.value.trim())) return el.value.trim();
     }
-    var own = document.getElementById('cx-name');
-    if (own && own.value.trim()) return own.value.trim();
-    // Invite-link arrival / reload auto-joins before anyone can type:
-    // restore the last name used on this device instead of 'Player'.
-    try { return localStorage.getItem('dominoes-name-v1') || 'Player'; }
-    catch (e) { return 'Player'; }
+    var prof = profileName();
+    if (prof && !/^(player|you|guest)$/i.test(prof)) return prof;
+    try {
+      var saved = localStorage.getItem('dominoes-name-v1');
+      if (saved && !/^(player|you|guest)$/i.test(saved)) return saved;
+    } catch (e) {}
+    return guestFallback();
+  }
+  function namesFor(players) {
+    var G = window.DominoGame;
+    if (G && G.displayNames) return G.displayNames(players, client && client.sessionId);
+    var out = {};
+    (players || []).forEach(function (p) { out[p.id] = p.name || 'Guest'; });
+    return out;
   }
   function legalMoves() {
     var G = window.DominoGame;
@@ -157,7 +223,7 @@
         ' message(s) hidden — friends-only chat is on (change it in Friends below).</p>' : '') +
       (!canSend ? '<p class="note" id="cx-chat-held">Friends-only chat: sending opens when a saved friend is in the room, or turn it off in Friends below.</p>' : '') +
       '<div id="cx-chat-list">' + msgs.slice(-6).map(function (m) {
-        return '<p style="margin:4px 0"><b>' + esc(m.from === client.sessionId ? 'You' : m.name) + '</b>: ' + esc(m.text) + '</p>';
+        return '<p style="margin:4px 0"><b>' + esc(m.from === client.sessionId ? myName() + ' (you)' : (namesFor(client.pub ? client.pub.players : client.roster)[m.from] || m.name)) + '</b>: ' + esc(m.text) + '</p>';
       }).join('') + '</div><div style="display:flex;gap:8px">' +
       '<input id="cx-chat-input" maxlength="200" placeholder="Message the room" aria-label="Chat message" value="' + esc(chatDraft) + '"' + (canSend ? '' : ' disabled') + ' style="flex:1;min-width:0;min-height:52px;border-radius:12px;padding:6px 12px">' +
       '<button type="button" id="cx-chat-send"' + (canSend ? '' : ' disabled') + ' style="min-height:52px;border-radius:12px;padding:8px 18px;font-weight:700">Send</button></div>' : '');
@@ -173,48 +239,44 @@
   }
   window.__cxRenderChat = renderChat;
   function tileTxt(t) { return '[' + t[0] + '|' + t[1] + ']'; }
-  var savedCode = ''; var moreOpen = false;
+  // 21h real tiles: two halves, clear center divider, correct pips.
+  var PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function halfHtml(n) {
+    n = Math.max(0, Math.min(12, Math.floor(Number(n) || 0)));
+    if (n > 6) return '<span class="cx-half" data-pips="' + n + '"><span class="cx-num">' + n + '</span></span>';
+    var cells = '';
+    for (var i = 0; i < 9; i++) {
+      cells += (PIPS[n] || []).indexOf(i) !== -1
+        ? '<span class="cx-dot"></span>' : '<span class="cx-blank"></span>';
+    }
+    return '<span class="cx-half" data-pips="' + n + '">' + cells + '</span>';
+  }
+  function tileHtml(t, cls) {
+    return '<span class="cx-domino' + (cls ? ' ' + cls : '') + '" role="img" aria-label="Tile ' +
+      t[0] + '-' + t[1] + '">' + halfHtml(t[0]) +
+      '<span class="cx-divider" aria-hidden="true"></span>' + halfHtml(t[1]) + '</span>';
+  }
+  var savedCode = urlParam('party') || urlParam('join') || ''; var moreOpen = false;
+  var invitePending = null; // {code, from} Roblox-style accept banner
   function draw() {
     var codeEl = document.getElementById('cx-code');
     if (codeEl) savedCode = codeEl.value;
-    var moreEl = document.getElementById('cx-more');
-    if (moreEl) moreOpen = moreEl.open;
     var focusId = document.activeElement && document.activeElement.id;
     var pub = client && client.pub;
     var inRoom = !!(client && client.room);
+    document.body.classList.toggle('cx-in-room', inRoom);
     var moves = legalMoves();
     var legalIdx = {};
     moves.forEach(function (m) { legalIdx[m.tileIndex] = m.ends; });
-    var myTurn = pub && client && pub.turn === client.sessionId;
+    var myTurn = !!(pub && client && pub.turn === client.sessionId &&
+      (pub.phase === 'playing' || pub.phase === 'opening'));
+    var roster = (client && client.roster && client.roster.length)
+      ? client.roster : (pub ? pub.players : []);
+    var names = namesFor(pub ? pub.players : roster);
     var lines = [];
     if (!inRoom) { var wt = T.warmupStatusText(warmup.snapshot());
       if (wt) lines.push(wt); }
-    else if (!pub) lines.push(client.code && client.welcome && client.welcome.queue === 'private'
-      ? 'Private room ' + client.code + ' — share the code. Waiting for real people…'
-      : 'In queue — waiting for a real person… No bots added.');
-    if (pub) {
-      lines.push((pub.phase || '') + ' · round ' + (pub.roundNumber || 1) +
-        ' · first to ' + pub.matchTarget + ' · boneyard ' + pub.boneyardCount);
-      lines.push(pub.players.map(function (p) {
-        return (p.id === client.sessionId ? 'You ' : '') + p.name + ' ' +
-          (pub.scores[p.id] || 0) + ' pts · ' + (pub.counts[p.id] || 0) + ' tiles' +
-          (pub.turn === p.id ? ' · turn' : '');
-      }).join('\n'));
-      if (pub.phase === 'matchOver' || pub.phase === 'roundOver') {
-        var banner = window.DominoGame && window.DominoGame.roundBanner
-          ? window.DominoGame.roundBanner(pub, client.sessionId) : '';
-        if (banner) lines.push(banner);
-        lines.push(pub.phase === 'matchOver'
-          ? 'Match over — host can rematch.' : 'Round over — host taps Next round.');
-      }
-      else lines.push(myTurn ? 'Your turn — tap a gold tile.' : 'Waiting for their move…');
-    }
-    if (notice) lines.push(notice);
-    var board = pub ? (pub.board || []).map(tileTxt).join(' ') : '';
-    var arms = pub && ((pub.branch || []).length || (pub.branchDown || []).length)
-      ? 'Up: ' + (pub.branch || []).map(tileTxt).join(' ') +
-        '  Down: ' + (pub.branchDown || []).map(tileTxt).join(' ') : '';
-    var endBtns = '';
     var preview = [];
     try {
       var G2 = window.DominoGame;
@@ -229,62 +291,176 @@
       preview.forEach(function (m) { if (m.tileIndex === tileIndex) m.ends.forEach(function (x) { if (x.end === end) pts = x.points; }); });
       return pts;
     }
+    function bestPts(tileIndex) {
+      var best = 0;
+      preview.forEach(function (m) { if (m.tileIndex === tileIndex) m.ends.forEach(function (x) { if (x.points > best) best = x.points; }); });
+      return best;
+    }
+    // Lobby roster: host AND guests see every joiner + count, live.
+    var rosterHtml = '';
+    if (inRoom && !pub) {
+      var isPrivate = client.welcome && client.welcome.queue === 'private';
+      rosterHtml = '<div id="cx-roster">' +
+        (isPrivate && client.code
+          ? '<p id="cx-code-display" style="font-family:ui-monospace,Menlo,monospace;font-size:2.2rem;font-weight:900;letter-spacing:.18em;text-align:center;margin:6px 0;color:#ffd76a">' +
+            esc(client.code) + '</p>'
+          : '') +
+        '<p class="cx-turn">' +
+        (isPrivate ? 'Room ' + esc(client.code || '') + ' \u00b7 ' : 'Public queue \u00b7 ') +
+        roster.length + '/4 in the room</p><div class="cx-chips">' +
+        roster.map(function (p) {
+          var isLeader = !!client.hostId && p.id === client.hostId;
+          return '<span class="cx-chip' + (p.id === client.sessionId ? ' me' : '') + '">' +
+            esc(names[p.id] || p.name || 'Guest') +
+            (isLeader ? ' \u00b7 leader' : '') + '</span>' +
+            (client.isHost && p.id !== client.sessionId
+              ? '<button type="button" data-cx-makehost="' + esc(p.id) + '">Make host</button>' +
+                '<button type="button" data-cx-kick="' + esc(p.id) + '">Remove</button>'
+              : '');
+        }).join('') + '</div><p class="note">' +
+        (client.isHost
+          ? (roster.length < 2 ? 'Waiting for someone to join \u2014 share the code or link below.'
+             : 'Everyone above is in. Tap Start game when ready.')
+          : 'Waiting for leader\u2026 ' +
+            esc(names[client.hostId] || (roster[0] && names[roster[0].id]) || 'the host') + ' starts the game.') +
+        '</p></div>';
+    }
+    // Scoreboard: ranked names + scores, turn chip lit gold.
+    var scoreHtml = '', turnHtml = '', hintHtml = '', roundHtml = '';
+    if (pub) {
+      var ranked = pub.players.slice().sort(function (a, b) {
+        return (pub.scores[b.id] || 0) - (pub.scores[a.id] || 0);
+      });
+      scoreHtml = '<div id="cx-scoreboard"><p class="note" style="text-align:left;margin:4px 0">\u{1F3C6} Scoreboard \u00b7 first to ' +
+        pub.matchTarget + ' \u00b7 round ' + (pub.roundNumber || 1) + '</p><div class="cx-chips">' +
+        ranked.map(function (p, i) {
+          var isTurn = pub.turn === p.id &&
+            (pub.phase === 'playing' || pub.phase === 'opening');
+          return '<span class="cx-chip' + (isTurn ? ' turn' : '') +
+            (p.id === client.sessionId ? ' me' : '') + '">' +
+            (i + 1) + '. ' + esc(names[p.id] || p.name) + ' \u00b7 ' +
+            (pub.scores[p.id] || 0) + ' pts \u00b7 ' + (pub.counts[p.id] || 0) + ' tiles' +
+            (isTurn ? ' \u25b6 turn' : '') + '</span>';
+        }).join('') + '</div></div>';
+      if (pub.phase === 'roundOver' || pub.phase === 'matchOver') {
+        var banner = window.DominoGame && window.DominoGame.roundBanner
+          ? window.DominoGame.roundBanner(pub, client.sessionId) : '';
+        roundHtml = '<div class="cx-round" id="cx-round">' + esc(banner) + '\n' +
+          (client.isHost
+            ? (pub.phase === 'matchOver' ? 'You are the leader \u2014 tap Rematch.' : 'You are the leader \u2014 tap Next round.')
+            : 'Waiting for leader\u2026 ' +
+              esc(names[client.hostId] || names[(roster[0] || pub.players[0] || {}).id] || 'the host') +
+              (pub.phase === 'matchOver' ? ' taps Rematch.' : ' taps Next round.')) +
+          '</div>';
+      } else {
+        turnHtml = '<p class="cx-turn" id="cx-turn">' +
+          (myTurn ? '\u25b6 Your turn, ' + esc(myName())
+                  : '\u25b6 ' + esc(names[pub.turn] || 'Waiting') + "'s turn") +
+          '</p>';
+        var G3 = window.DominoGame;
+        var last = G3 && G3.lastPlayLine ? G3.lastPlayLine(pub, client.sessionId) : '';
+        if (last) lines.push(last);
+        if (myTurn && G3 && G3.hintLine) {
+          hintHtml = '<p class="cx-hint" id="cx-hint">' +
+            esc(G3.hintLine(preview, myName())) + '</p>';
+        } else if (!myTurn) {
+          hintHtml = '<p class="cx-hint" id="cx-hint">Waiting for ' +
+            esc(names[pub.turn] || 'them') + ' to play\u2026</p>';
+        }
+      }
+      lines.push((pub.phase || '') + ' \u00b7 boneyard ' + pub.boneyardCount);
+    }
+    if (notice) lines.push(notice);
+    var lastTile = pub && pub.lastPlay ? pub.lastPlay.tile : null;
+    function boardTiles(tiles) {
+      return (tiles || []).map(function (t) {
+        var isLast = lastTile && t[0] === lastTile[0] && t[1] === lastTile[1];
+        return tileHtml(t, isLast ? 'cx-last-tile' : '');
+      }).join(' ');
+    }
+    var board = pub ? boardTiles(pub.board) : '';
+    var arms = pub && ((pub.branch || []).length || (pub.branchDown || []).length)
+      ? 'Up: ' + boardTiles(pub.branch) + '  Down: ' + boardTiles(pub.branchDown) : '';
+    var endBtns = '';
     if (selected != null && legalIdx[selected]) {
-      var labels = { left: '← Left', right: 'Right →', center: '↑ Up', down: '↓ Down' };
+      var labels = { left: '\u2190 Left', right: 'Right \u2192', center: '\u2191 Up', down: '\u2193 Down' };
       endBtns = legalIdx[selected].map(function (e) {
         var pts = previewPts(selected, e);
         return '<button type="button" data-cx-end="' + e + '" data-cx-preview="' + (pts == null ? '' : pts) + '">' +
           (e === 'center' && pub && pub.phase === 'opening' ? 'Play it' : labels[e] || e) +
-          (pts ? ' +' + pts : '') + '</button>';
+          (pts ? ' \u00b7 you\'d score +' + pts : '') + '</button>';
       }).join('');
     }
     mount.innerHTML =
-      (inRoom ? '<p class="note">Server game · real people</p>' : '') + ephemeralNote +
+      '<p class="note" id="cx-marker-top" style="text-align:right;margin:0">21h</p>' +
+      (!inRoom && invitePending
+        ? '<div id="cx-invite-banner" role="alertdialog" aria-label="Game invite" style="border:3px solid #f2c14e;border-radius:16px;padding:14px;margin:10px 0;background:rgba(242,193,78,.18);text-align:center">' +
+          '<p style="font-size:1.4rem;font-weight:900;margin:4px 0">Join ' + esc(invitePending.from) + '\'s game?</p>' +
+          '<p class="note">Room ' + esc(invitePending.code) + ' \u00b7 you play as ' + esc(myName()) + '</p>' +
+          '<button type="button" class="cx-big" id="cx-invite-accept">Accept \u00b7 join game</button>' +
+          '<button type="button" id="cx-invite-decline" style="width:100%;margin-top:8px">Decline</button></div>'
+        : '') +
+      (inRoom ? '<p class="note">Server game \u00b7 real people</p>' : '') + ephemeralNote +
       (!inRoom
-        ? '<input id="cx-name" maxlength="24" placeholder="Your name" aria-label="Your name" value="' + esc(myName() === 'Player' ? '' : myName()) + '">' +
-          '<button type="button" class="cx-big" id="cx-queue">Start / Join</button>' +
-          '<button type="button" class="cx-big" id="cx-create" style="background:#f2c14e;margin-top:10px">+ Create party</button>' +
-          '<details id="cx-more"' + (moreOpen || savedCode ? ' open' : '') + '><summary>Join with a code</summary>' +
-          '<div><input id="cx-code" maxlength="9" placeholder="XXXX-XXXX" aria-label="Private room code" autocapitalize="characters" value="' + esc(savedCode) + '">' +
-          '<button type="button" class="small" id="cx-join">Join</button></div></details>' +
+        ? '<label class="note" style="display:block;text-align:left" for="cx-name">Your nickname (shown to everyone)</label>' +
+          '<input id="cx-name" maxlength="24" placeholder="John Smith" aria-label="Your nickname" value="' +
+            esc(/^Guest-/.test(myName()) ? '' : myName()) + '">' +
+          '<button type="button" class="cx-big" id="cx-create">+ Create party</button>' +
+          '<div class="cx-joinbox"><h3>Join someone\'s game</h3>' +
+          '<input id="cx-code" maxlength="80" placeholder="CODE or paste invite link" aria-label="Room code or invite link" autocapitalize="characters" value="' + esc(savedCode) + '">' +
+          '<button type="button" class="cx-big" id="cx-join" style="background:#f2c14e;margin-top:8px">Join with code</button></div>' +
+          '<button type="button" class="cx-big" id="cx-queue" style="background:#f2c14e">\u25b6 Play \u00b7 public game</button>' +
+          '<p class="note"><a href="../game-night/" style="color:#ffd76a">\u2190 Game Night</a></p>' +
           (warmup.snapshot().state === 'unreachable'
             ? '<button type="button" id="cx-warm-retry">Retry waking server</button>' : '') +
           (warmup.snapshot().queued
             ? '<button type="button" id="cx-warm-cancel">Cancel queued join</button>' : '')
         : '') +
+      rosterHtml + scoreHtml + turnHtml + hintHtml + roundHtml +
       '<p class="cx-status" role="status">' + esc(lines.join('\n')) + '</p>' +
       (inRoom && !pub && client.code && client.welcome && client.welcome.queue === 'private'
-        ? (function(){ var link=T.buildInviteLink(location.origin+location.pathname, client.code, serverUrl);
+        ? (function(){ var link=(T.buildInviteLink(location.origin+location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName()));
             return '<p class="note" style="overflow-wrap:anywhere;word-break:break-all">Invite link:<br><b id="cx-link">'+esc(link)+'</b></p>'+
             (window.QR?'<img id="cx-qr" alt="Scan to join this server room" src="'+window.QR.qrBmpDataUri(link)+'" style="display:block;margin:10px auto;width:280px;height:280px;max-width:86vw;background:#fff;padding:8px;image-rendering:pixelated">':'')+
+            '<button type="button" id="cx-copy-code">Copy code ' + esc(client.code) + '</button>'+
             '<button type="button" id="cx-copy">Copy invite link</button>'+
-            '<button type="button" id="cx-share">Share invite</button>'; })()
+            '<button type="button" id="cx-share">Share invite</button>'+
+            '<span class="note" id="cx-copied" role="status"></span>'; })()
         : '') +
-      (board ? '<p class="cx-board">Board: ' + esc(board) + (arms ? '<br>' + esc(arms) : '') + '</p>' : '') +
+      (board ? '<p class="cx-board" id="cx-board">Board: ' + board + (arms ? '<br>' + arms : '') + '</p>' : '') +
       (inRoom && client.hand.length
-        ? '<div>' + client.hand.map(function (t, i) {
+        ? '<div id="cx-hand">' + client.hand.map(function (t, i) {
+            var bp = myTurn ? bestPts(i) : 0;
             return '<button type="button" class="cx-tile' +
               (legalIdx[i] ? ' legal' : '') + (selected === i ? ' sel' : '') +
-              '" data-cx-tile="' + i + '" aria-label="Tile ' + t[0] + ' ' + t[1] + '">' +
-              t[0] + '|' + t[1] + '</button>';
+              '" data-cx-tile="' + i + '" aria-label="Tile ' + t[0] + ' ' + t[1] +
+              (bp ? ', you would score +' + bp : '') + '">' +
+              tileHtml(t) + (bp ? '<span class="cx-badge">+' + bp + '</span>' : '') + '</button>';
           }).join('') + '</div>' : '') +
       (endBtns ? '<div>' + endBtns + '</div>' : '') +
       (inRoom
         ? '<div>' +
-          (client.isHost && !pub ? '<button type="button" id="cx-start">Start game</button>' : '') +
-          (myTurn && pub && pub.phase === 'playing' && !moves.length && pub.boneyardCount > 0
-            ? '<button type="button" id="cx-draw">No playable tile — draw</button>' : '') +
-          (myTurn && pub && pub.phase === 'playing' && !moves.length && !pub.boneyardCount
+          (client.isHost && !pub ? '<button type="button" id="cx-start"' +
+            (roster.length < 2 ? ' disabled' : '') + '>Start game (' + roster.length + '/4)</button>' : '') +
+          (!client.isHost && !pub ? '<span class="note">Waiting for leader\u2026</span>' : '') +
+          (myTurn && pub && (pub.phase === 'playing' || pub.phase === 'opening') && !moves.length && pub.boneyardCount > 0
+            ? '<button type="button" id="cx-draw">No playable tile \u2014 draw</button>' : '') +
+          (myTurn && pub && (pub.phase === 'playing' || pub.phase === 'opening') && !moves.length && !pub.boneyardCount
             ? '<button type="button" id="cx-pass">Pass</button>' : '') +
           (client.isHost && pub && (pub.phase === 'roundOver' || pub.phase === 'matchOver')
             ? '<button type="button" id="cx-next">' +
               (pub.phase === 'matchOver' ? 'Rematch' : 'Next round') + '</button>' : '') +
-          '<button type="button" id="cx-leave">Leave</button></div>'
+          '<button type="button" id="cx-leave" style="background:#7a1f1f;color:#fff;border:2px solid #e07a5f;border-radius:999px;font-weight:900;min-height:56px;padding:10px 22px">Leave game</button></div>'
         : '') +
       (pub ? '<div id="cx-players-mod">' + pub.players
         .filter(function (p) { return p.id !== client.sessionId; })
         .map(function (p) {
-          return '<p class="note">' + esc(p.name) + ' ' +
+          return '<p class="note">' + esc(names[p.id] || p.name) +
+            (client.hostId === p.id ? ' \u00b7 leader' : '') + ' ' +
+            (client.isHost
+              ? '<button type="button" data-cx-makehost="' + esc(p.id) + '">Make host</button>' +
+                '<button type="button" data-cx-kick="' + esc(p.id) + '">Remove</button> '
+              : '') +
             '<button type="button" data-cx-block="' + esc(p.name) + '">Block</button>' +
             '<button type="button" data-cx-report="' + esc(p.name) + '">Report</button></p>';
         }).join('') + '</div>' : '') +
@@ -292,26 +468,25 @@
         ? '<div><button type="button" id="cx-invite-again">Invite again</button>' +
           '<span class="note"> Rematch keeps this room; Invite again re-shares it from Friends below.</span></div>'
         : '') +
-      '<p class="note" id="cx-marker">Build swarm-2026-12-21b · web</p>';
+      '<p class="note" id="cx-marker">Build swarm-2026-12-21h \u00b7 names-join-scoreboard \u00b7 web</p>';
     wire();
-    // Warm-up redraws every second while waking; do not steal the
-    // caret from someone typing their name / room code.
     if (focusId === 'cx-code' || focusId === 'cx-name') {
       var fe = document.getElementById(focusId);
       if (fe) { fe.focus();
         try { fe.setSelectionRange(fe.value.length, fe.value.length); } catch (e) {} }
     }
   }
+
   function fail(e) {
     warmup.stopKeepalive();
-    notice = 'Could not reach the game server at ' + serverUrl +
-      ' — it may still be waking, or your connection dropped. ' +
-      'Tap Play to retry. ' + (e && e.message || e);
+    notice = 'Join failed: ' + ((e && e.message) || e) +
+      ' \u2014 if the code is wrong or the room expired, check the code ' +
+      'with your host and try again. Server: ' + serverUrl;
     client = null; draw();
   }
   function connect(joinFn) {
     try { var n = myName();
-      if (n && n !== 'Player') localStorage.setItem('dominoes-name-v1', n);
+      if (n && !/^Guest-/.test(n)) saveProfileName(n);
     } catch (e) {}
     // Queue until /health says the (possibly sleeping) server is
     // awake, then auto-join. Until then: not connected, no room.
@@ -340,6 +515,8 @@
         } catch (e) { return {}; }
       },
       onState: function () { selected = null; draw(); },
+      onRoster: function () { draw(); renderChat(); },
+      onHost: function () { notice = ''; draw(); renderChat(); },
       onHand: function () { draw(); },
       onWelcome: function () { draw(); renderChat(); }, onChat: function () { renderChat(); },
       onRejected: function () { notice = 'Server rejected that move.'; draw(); },
@@ -361,13 +538,21 @@
   function wire() {
     var nm = document.getElementById('cx-name');
     if (nm) nm.oninput = function () {
-      try { if (nm.value.trim())
-        localStorage.setItem('dominoes-name-v1', nm.value.trim()); } catch (e) {}
+      try { if (nm.value.trim()) saveProfileName(nm.value.trim()); } catch (e) {}
     };
     var wr = document.getElementById('cx-warm-retry');
     if (wr) wr.onclick = function () { warmup.retry(); };
     var wc = document.getElementById('cx-warm-cancel');
     if (wc) wc.onclick = function () { warmup.cancelQueued(); notice = ''; draw(); };
+    var ia2 = document.getElementById('cx-invite-accept');
+    if (ia2) ia2.onclick = function () {
+      var code = invitePending && invitePending.code; invitePending = null;
+      if (code) connect(function (c) { return c.joinPrivate(code); });
+    };
+    var id2 = document.getElementById('cx-invite-decline');
+    if (id2) id2.onclick = function () {
+      invitePending = null; notice = 'Invite declined.'; draw();
+    };
     var q = document.getElementById('cx-queue');
     if (q) q.onclick = function () { connect(function (c) { return c.joinQueue(); }); };
     var cr = document.getElementById('cx-create');
@@ -378,7 +563,18 @@
     };
     var j = document.getElementById('cx-join');
     if (j) j.onclick = function () {
-      var code = document.getElementById('cx-code').value;
+      var raw = document.getElementById('cx-code').value;
+      var code = T.normalizePrivateCode(raw);
+      if (!code) {
+        notice = 'That code doesn\'t look right \u2014 codes look like XXXX-XXXX. ' +
+          'Check it, or paste the whole invite link.';
+        draw();
+        var ce = document.getElementById('cx-code');
+        if (ce) ce.focus();
+        return;
+      }
+      notice = 'Joining room ' + code + '\u2026';
+      j.disabled = true; j.textContent = 'Joining\u2026';
       connect(function (c) { return c.joinPrivate(code); });
     };
     var d = document.getElementById('cx-disable');
@@ -386,19 +582,39 @@
       try { localStorage.setItem('dominoes.transport', 'mqtt'); } catch (e) {}
       location.search = location.search.replace(/([?&])transport=colyseus&?/, '$1');
     };
+    var cpc = document.getElementById('cx-copy-code');
+    if (cpc) cpc.onclick = function () {
+      var done = function(){ notice='Copied code ' + client.code; draw();
+        var el=document.getElementById('cx-copied'); if (el) el.textContent='Copied!'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(client.code).then(done, done);
+      else done();
+    };
     var cp = document.getElementById('cx-copy');
     if (cp) cp.onclick = function () {
-      var link = T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl);
-      var done = function(){ notice='Invite link copied.'; draw(); };
+      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName()));
+      var done = function(){ notice='Copied invite link! Paste it to join.'; draw();
+        var el=document.getElementById('cx-copied'); if (el) el.textContent='Copied!'; };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
       else { var ta=document.createElement('textarea'); ta.value=link; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); done(); }
     };
     var sh = document.getElementById('cx-share');
     if (sh) sh.onclick = function () {
-      var link = T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl);
+      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName()));
       if (navigator.share) navigator.share({title:'Dominoes',text:'Play dominoes with me:',url:link}).catch(function(){});
       else if (cp) cp.onclick();
     };
+    mount.querySelectorAll('[data-cx-makehost]').forEach(function (b) {
+      b.onclick = function () {
+        notice = 'Promoting\u2026 waiting for server to confirm.';
+        if (client) client.makeHost(b.getAttribute('data-cx-makehost'));
+        draw();
+      };
+    });
+    mount.querySelectorAll('[data-cx-kick]').forEach(function (b) {
+      b.onclick = function () {
+        if (client) client.kick(b.getAttribute('data-cx-kick'));
+      };
+    });
     var st = document.getElementById('cx-start');
     if (st) st.onclick = function () { client.start(); };
     var dr = document.getElementById('cx-draw');
@@ -489,6 +705,10 @@
         throw e;
       });
     });
+  } else if (arrival && urlParam('friend')) {
+    // Roblox-style: ask first, join only on Accept.
+    invitePending = { code: arrival, from: urlParam('friend').slice(0, 24) };
+    notice = ''; draw();
   } else if (arrival) {
     notice = 'Joining room ' + arrival + '…'; draw();
     connect(function (c) { return c.joinPrivate(arrival); });

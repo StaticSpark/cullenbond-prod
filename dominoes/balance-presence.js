@@ -23,9 +23,13 @@
     var humans = players.filter(function(p){return !isBot(p);});
     if (humans.length < 2 || !stake) { mount.hidden = true; mount.innerHTML=''; return; }
     mount.hidden = false;
-    mount.innerHTML = '<div class="balance-strip">\u{1FA99} Credits (' + stake + '/round): ' +
-      humans.map(function(p){ var n = net[p.id] || 0;
-        return esc(p.name) + ' ' + (n > 0 ? '+' : '') + n; }).join(' \u00b7 ') + '</div>';
+    // 21h: credits read as a ranked scoreboard (name + score first).
+    var ranked = humans.slice().sort(function(a,b){
+      return ((b.score||0)-(a.score||0)) || ((net[b.id]||0)-(net[a.id]||0)); });
+    mount.innerHTML = '<div class="balance-strip">\u{1F3C6} Scoreboard: ' +
+      ranked.map(function(p,i){ var n = net[p.id] || 0;
+        return (i+1) + '. ' + esc(p.name) + ' ' + (p.score||0) + ' pts' +
+          ' (credits ' + (n > 0 ? '+' : '') + n + ')'; }).join(' \u00b7 ') + '</div>';
   };
   window.startPresence = function (mount, game, getInfo, onJoin, netLib) {
     if (!mount || !netLib) return;

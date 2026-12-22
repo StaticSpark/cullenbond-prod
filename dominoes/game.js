@@ -277,6 +277,9 @@ function cloneState(state) {
           points: state.roundResult.points,
           blocked: !!state.roundResult.blocked,
           fivesPoints: state.roundResult.fivesPoints || 0,
+          leftovers: (state.roundResult.leftovers || []).map(function (l) {
+            return { playerId: l.playerId, name: l.name, pips: l.pips };
+          }),
         }
       : null,
     passStreak: state.passStreak || 0,
@@ -706,6 +709,12 @@ function endRound(state, winnerId, points, blocked, fivesPoints) {
   state.roundResult = {
     winnerId: winnerId, points: points, blocked: blocked,
     fivesPoints: fivesPoints || 0,
+    // 21h: every hand's leftover pips, so the round-end screen can
+    // show each hand's leftover pips instead of one mystery total.
+    leftovers: state.players.map(function (p) {
+      return { playerId: p.id, name: p.name,
+        pips: pipCount((state.hands && state.hands[p.id]) || []) };
+    }),
   };
   recordBalanceRound(state, winnerId);
   if (state.scores[winnerId] >= normalizeMatchTarget(state.matchTarget)) {
@@ -1028,6 +1037,9 @@ function publicState(state) {
           points: state.roundResult.points,
           blocked: !!state.roundResult.blocked,
           fivesPoints: state.roundResult.fivesPoints || 0,
+          leftovers: (state.roundResult.leftovers || []).map(function (l) {
+            return { playerId: l.playerId, name: l.name, pips: l.pips };
+          }),
         }
       : null,
     scores: scores,
@@ -1551,45 +1563,79 @@ function turnHint(board, moves, opts) {
 function lastPlayLine(state, myId) {
   var lp = state && state.lastPlay;
   if (!lp) return '';
-  var who = lp.playerId === myId ? 'You' : nameFor(state, lp.playerId);
-  var verb = lp.playerId === myId ? 'played' : 'played';
+  // 21h: real name + explicit credit, so a +15 can never read as
+  // belonging to the wrong person.
+  var who = displayNames(state.players, myId)[lp.playerId] || guestName(lp.playerId);
+  var credit = lp.points ? ' \u00b7 +' + lp.points + ' pts to ' + who : '';
   if (lp.opening) {
-    // A non-double can only open via the deadlock guard; name it as-is.
     if (lp.tile[0] !== lp.tile[1]) {
-      return who + ' opened with ' + lp.tile[0] + '-' + lp.tile[1] +
-        (lp.points ? ' · +' + lp.points : '');
+      return who + ' opened with ' + lp.tile[0] + '-' + lp.tile[1] + credit;
     }
-    return who + ' opened with double-' + lp.tile[0] +
-      (lp.points ? ' · +' + lp.points : '');
+    return who + ' opened with double-' + lp.tile[0] + credit;
   }
-  return who + ' ' + verb + ' ' + lp.tile[0] + '-' + lp.tile[1] +
-    (lp.points ? ' · +' + lp.points : '');
+  return who + ' played ' + lp.tile[0] + '-' + lp.tile[1] + credit;
 }
 
+
+// 21h names: never "Player", never everyone "You". A missing or
+// placeholder name becomes a distinct Guest-XXXX (stable per seat id);
+// duplicate nicknames get a seat suffix so every chip is unambiguous.
+function guestName(seed) {
+  var s = String(seed == null ? Math.random() : seed), h = 0;
+  for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+  var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
+  for (var j = 0; j < 4; j++) { out += chars[h % chars.length]; h = Math.floor(h / chars.length) + 7; }
+  return 'Guest-' + out;
+}
+function displayNames(players, myId) {
+  var seen = {}, out = {};
+  (players || []).forEach(function (p) {
+    var base = String(p && p.name || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (!base || /^(player|you|guest)$/i.test(base)) base = guestName(p && p.id);
+    var name = base, n = 2;
+    while (seen[name.toLowerCase()]) { name = (base + ' ' + n).slice(0, 24); n++; }
+    seen[name.toLowerCase()] = true;
+    out[p.id] = name + (myId && p.id === myId ? ' (you)' : '');
+  });
+  return out;
+}
 function nameFor(state, id) {
-  var p = (state.players || []).filter(function (x) { return x.id === id; })[0];
-  return p ? p.name : 'Player';
+  var names = displayNames(state && state.players, null);
+  return names[id] || guestName(id);
+}
+// 21h hint: label preview points as points YOU would score, with the
+// tile that earns them. preview = previewMoves(state, myId).
+function hintLine(preview, myName) {
+  var best = null;
+  (preview || []).forEach(function (m) {
+    (m.ends || []).forEach(function (e) {
+      if (e.points > 0 && (!best || e.points > best.points)) {
+        best = { points: e.points, tile: m.tile, end: e.end };
+      }
+    });
+  });
+  if (!best) return 'Hint: no scoring tile this turn — any gold tile plays.';
+  return 'Hint: you\'d score +' + best.points + ' with ' +
+    best.tile[0] + '-' + best.tile[1] + ' (' + best.end + ') — +' +
+    best.points + ' pts to ' + (myName || 'you') + ', not to them.';
 }
 
-/** Round/match banner: fives + leftover breakdown, never under-reports. */
+/** Round/match banner: 21h — real names, per-hand leftover
+ * breakdown (per-hand leftover pips), ranked totals. */
 function roundBanner(state, myId) {
   if (!state || (state.phase !== 'roundOver' && state.phase !== 'matchOver')) return '';
   var winnerId = state.matchWinnerId || state.winnerId ||
     (state.roundResult && state.roundResult.winnerId);
-  var name = winnerId === myId ? 'You' : nameFor(state, winnerId);
-  var verb = winnerId === myId ? 'win' : 'wins';
+  var names = displayNames(state.players, myId);
+  var name = names[winnerId] || guestName(winnerId);
   var rr = state.roundResult || { points: 0, fivesPoints: 0, blocked: false };
   var gain = (rr.points || 0) + (rr.fivesPoints || 0);
-  // Running total so the scorekeeping can be checked at a glance:
-  // 131 + 20 fives = 151. scores may be a map (logic/server) or an
-  // array aligned with players (web view).
-  var total = null;
-  if (Array.isArray(state.scores)) {
-    var wi = (state.players || []).findIndex(function (p) { return p.id === winnerId; });
-    if (wi >= 0 && typeof state.scores[wi] === 'number') total = state.scores[wi];
-  } else if (state.scores && typeof state.scores[winnerId] === 'number') {
-    total = state.scores[winnerId];
+  function scoreOf(p, i) {
+    if (Array.isArray(state.scores)) return state.scores[i] || 0;
+    return (state.scores && state.scores[p.id]) || 0;
   }
+  var wi = (state.players || []).findIndex(function (p) { return p.id === winnerId; });
+  var total = wi >= 0 ? scoreOf(state.players[wi], wi) : null;
   var parts = [];
   if (rr.fivesPoints) parts.push(rr.fivesPoints + ' fives');
   if (rr.points) parts.push(rr.points + (rr.blocked ? ' blocked pips' : ' leftover pips'));
@@ -1602,12 +1648,32 @@ function roundBanner(state, myId) {
   } else if (total != null) {
     detail = ' (' + total + ' pts)';
   }
-  if (state.phase === 'matchOver') {
-    return name + ' ' + verb + ' the match' +
-      (total != null ? ' ' + total : '') + ' — first to ' +
-      normalizeMatchTarget(state.matchTarget) + detail;
+  var head = state.phase === 'matchOver'
+    ? name + ' wins the match' + (total != null ? ' ' + total : '') +
+      ' \u2014 first to ' + normalizeMatchTarget(state.matchTarget) + detail
+    : name + ' wins the round' + (rr.blocked ? ' (blocked)' : '') + detail;
+  var lines = [head];
+  var leftovers = rr.leftovers || [];
+  if (leftovers.length) { // always show each hand, even fives-only finish
+    leftovers.forEach(function (l) {
+      var who = names[l.playerId] || l.name || guestName(l.playerId);
+      if (l.playerId === winnerId) {
+        lines.push(who + ' had ' + l.pips + ' left' +
+          (rr.blocked ? ' (lowest hand wins)' : ' (went out)'));
+      } else {
+        lines.push(who + ' had ' + l.pips + ' \u2192 +' + l.pips + ' to ' + name);
+      }
+    });
   }
-  return name + ' ' + verb + ' the round' + (rr.blocked ? ' (blocked)' : '') + detail;
+  var ranked = (state.players || []).map(function (p, i) {
+    return { name: names[p.id] || guestName(p.id), score: scoreOf(p, i) };
+  }).sort(function (a, b) { return b.score - a.score; });
+  if (ranked.length) {
+    lines.push('Totals: ' + ranked.map(function (r) {
+      return r.name + ' ' + r.score;
+    }).join(' \u00b7 '));
+  }
+  return lines.join('\n');
 }
 
 function openingLine(state, myId) {
@@ -1718,6 +1784,9 @@ module.exports = {
   settleBalance: settleBalance,
   leaderOf: leaderOf,
   roundBanner: roundBanner,
+  guestName: guestName,
+  displayNames: displayNames,
+  hintLine: hintLine,
   TURN_SECONDS: TURN_SECONDS,
   timerState: timerState,
 };

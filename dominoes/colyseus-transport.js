@@ -144,13 +144,19 @@
     return out; // XXXX-XXXX
   }
   function normalizePrivateCode(code) {
-    var c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    var raw = String(code || '');
+    // 21h: pasted invite link (?join=XXXX-XXXX / ?party=XXXX-XXXX)
+    // or a bare code anywhere in pasted text.
+    var m = /[?&](?:join|party)=([A-Za-z0-9-]{8,9})/.exec(raw) ||
+      /\b([A-Za-z0-9]{4}-[A-Za-z0-9]{4})\b/.exec(raw);
+    var c = (m ? m[1] : raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
     return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : '';
   }
   // Arrival routing: ?join=XXXX-XXXX (also bare XXXXXXXX) is a server
   // code; XXX-XXX MQTT codes deliberately do NOT match (8 chars only).
   function parseJoinCode(search) {
-    var v = queryVal(search, 'join');
+    // 21h Game Night handoff: ?party=XXXX-XXXX works like ?join=.
+    var v = queryVal(search, 'join') || queryVal(search, 'party');
     if (!v) { var m = /[?&]join=([A-Za-z0-9-]{8,9})(?![A-Za-z0-9-])/.exec(String(search||'')); v = m ? m[1] : ''; }
     return normalizePrivateCode(v);
   }
@@ -164,9 +170,16 @@
     if (u && u === bakedUrl()) return b + '?join=' + c;
     return b + '?join=' + c + '&transport=colyseus&server=' + encodeURIComponent(u);
   }
-  function cleanName(n) {
-    return String(n == null ? '' : n).replace(/[<>&"']/g, '')
-      .replace(/\s+/g, ' ').trim().slice(0, 16) || 'Player';
+  function cleanName(n, seed) {
+    var clean = String(n == null ? '' : n).replace(/[<>&"']/g, '')
+      .replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (clean && !/^(player|you|guest)$/i.test(clean)) return clean;
+    // 21h: distinct fallback, stable when a seed is given.
+    var s = String(seed == null ? Math.random() : seed), h = 0;
+    for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+    var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
+    for (var j = 0; j < 4; j++) { out += chars[h % chars.length]; h = Math.floor(h / chars.length) + 7; }
+    return 'Guest-' + out;
   }
 
   // cfg: {Client, url, name, onState(pub,seq), onHand(tiles,seq),
@@ -177,19 +190,53 @@
     var self = {
       marker: MARKER,
       url: cleanUrl(cfg.url) || resolveServerUrl(),
-      welcome: null, pub: null, hand: [], seq: 0, chat: [],
+      welcome: null, pub: null, hand: [], seq: 0, chat: [], roster: [], hostId: null,
       get room() { return room; },
       get sessionId() { return room ? room.sessionId : null; },
       get roomId() { return room ? room.roomId : null; },
       get isHost() { return !!(self.welcome && self.welcome.host); },
       get code() { return self.welcome ? self.welcome.code : ''; },
     };
+    function readRoster(r) {
+      // 21h: schema roster is synced on join, long before the first
+      // 'state' message (which only arrives at deal). Host must SEE
+      // each joiner + count in the lobby.
+      var out = [];
+      try {
+        var players = r && r.state && r.state.players;
+        if (players && typeof players.forEach === 'function') {
+          players.forEach(function (p, id) {
+            out.push({ id: id, name: (p && p.name) || '',
+              connected: !p || p.connected !== false });
+          });
+        }
+      } catch (e) {}
+      self.roster = out;
+      if (cfg.onRoster) try { cfg.onRoster(out); } catch (e) {}
+      return out;
+    }
     function wire(r) {
       room = r;
+      if (r && typeof r.onStateChange === 'function') {
+        r.onStateChange(function () { readRoster(r); });
+      }
+      readRoster(r);
       try { if (r.reconnectionToken && cfg.storage) cfg.storage.setItem('dominoes.cxReconnect', JSON.stringify({token:r.reconnectionToken,url:self.url,at:Date.now()})); } catch(e){}
       if (cfg.onToken) try { cfg.onToken(r.reconnectionToken); } catch(e){}
       r.onMessage('welcome', function (m) {
-        self.welcome = m; if (cfg.onWelcome) cfg.onWelcome(m);
+        self.welcome = m;
+        if (m && m.host) self.hostId = r.sessionId;
+        if (m && m.hostId) self.hostId = m.hostId;
+        if (cfg.onWelcome) cfg.onWelcome(m);
+      });
+      // 21h host transfer: badge/controls move ONLY on server confirm.
+      r.onMessage('host', function (m) {
+        if (m && m.hostId) {
+          self.hostId = m.hostId;
+          if (self.welcome) self.welcome.host = m.hostId === r.sessionId;
+          if (cfg.onHost) cfg.onHost(m.hostId);
+          if (cfg.onRoster) cfg.onRoster(self.roster);
+        }
       });
       r.onMessage('state', function (m) {
         if (m && m.seq != null && m.seq < self.seq) return; // stale
@@ -226,7 +273,15 @@
       if (!cfg.Client) throw new Error('Colyseus Client not loaded');
       return new cfg.Client(self.url);
     }
-    var name = function () { return cleanName(cfg.name); };
+    var resolvedName = null;
+    var name = function () {
+      if (!resolvedName) {
+        var given = typeof cfg.name === 'function' ? cfg.name() : cfg.name;
+        resolvedName = cleanName(given, cfg.nameSeed);
+      }
+      return resolvedName;
+    };
+    self.myName = name;
     // Friends declaration for server-enforced friends-only chat
     // (2026-12-20): cfg.friendDeclaration = object or () -> object
     // {friendCode, friendCodes:[...], chatFriendsOnly:bool}. Codes are
@@ -275,11 +330,20 @@
     self.joinPrivate = function (code) {
       var c = normalizePrivateCode(code);
       if (!c) return Promise.reject(new Error('Private codes look like XXXX-XXXX'));
-      return client().joinOrCreate('dominoes',
+      // 21h: join ONLY an existing room. joinOrCreate silently made a
+      // brand-new room for a wrong/expired code, stranding the guest
+      // alone "waiting" — now it errors visibly instead.
+      return client().join('dominoes',
         joinOpts({ name: name(), queue: 'private', code: c })).then(wire);
     };
     // Host-only on server; private rooms wait for this, queue auto-starts.
     self.start = function () { if (room) room.send('start', {}); };
+    self.makeHost = function (sessionId) {
+      if (room && sessionId) room.send('make-host', { sessionId: sessionId });
+    };
+    self.kick = function (sessionId) {
+      if (room && sessionId) room.send('kick', { sessionId: sessionId });
+    };
     self.resync = function () { if (room) room.send('resync', {}); };
     // Intents only. Whitelist: type + tile + end. Anything else a
     // caller passes (hand/score/board) is dropped here by construction.

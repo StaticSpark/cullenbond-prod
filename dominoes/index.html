@@ -86,7 +86,7 @@
   #my-hand button.selected .tile{box-shadow:0 0 0 4px #fff;transform:translateY(-8px)}
   #my-hand button:not(.legal){opacity:.38}
   #end-choice{display:flex;gap:10px;margin:10px 0}#end-choice button{flex:1;font-size:1.375rem}
-  #round-over{text-align:center;font-size:1.5rem;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:16px;margin:12px 0}
+  #round-over{white-space:pre-line;text-align:center;font-size:1.5rem;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:14px;padding:16px;margin:12px 0}
   #match-scores{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:0}
   .scoreboard-label{color:var(--gold);font-weight:800;font-size:.8125rem}
   .score-chip{background:var(--felt-dark);border:2px solid var(--card-edge);border-radius:999px;padding:4px 10px;font-weight:700;font-size:.8125rem}
@@ -710,13 +710,22 @@ main>.note{color:#dcf0dc}
 #dom-footer{background:rgba(3,26,14,.96);border-top:1px solid rgba(245,196,81,.4)}
 #dom-footer button{color:#bcd8c0;border-color:rgba(245,196,81,.4)}
 body.playing .hs-head{display:none!important}
+/* 21h tiles: halves + divider + pips; title O is a rounded tile */
+.dom-tile{display:inline-flex!important;flex-direction:column;align-items:stretch;padding:0!important;overflow:hidden}
+.dom-half{flex:1;display:grid;grid-template-columns:1fr 1fr;place-items:center;padding:10px 12px}
+.dom-half[data-pips="3"]{grid-template-columns:1fr}
+.dom-divider{height:5px;min-height:5px;background:#222;flex:none;margin:0 10px;border-radius:3px}
+.o-tile{display:inline-flex;flex-direction:column;vertical-align:baseline;transform:translateY(-0.30em);width:clamp(24px,7.5vw,32px);height:clamp(32px,10vw,42px);margin:0 .03em;background:linear-gradient(180deg,#fffdf4,#f3ecd7);border:.045em solid #8a8468;border-radius:.22em;overflow:hidden;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+.o-half{flex:1;display:flex;align-items:center;justify-content:center;gap:.09em}
+.o-half i{width:clamp(5px,1.6vw,7px);height:clamp(5px,1.6vw,7px);border-radius:50%;background:#173d28;display:block}
+.o-divider{height:.045em;background:#333;flex:none}
 .dom-hero{display:flex;gap:14px;justify-content:center;padding:6px 0 16px}.dom-tile{width:64px;height:128px;background:#f5efdd;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;place-items:center;padding:14px 10px;box-sizing:border-box;transform:rotate(-6deg);box-shadow:0 8px 20px rgba(0,0,0,.4)}.dom-tile.alt{transform:rotate(7deg);grid-template-columns:1fr}.dom-tile i{width:14px;height:14px;border-radius:50%;background:#173d28;display:block}@media (max-height:780px){.dom-tile{width:52px;height:104px}.dom-hero{padding:2px 0 10px}}
 </style>
 </head>
 <body>
 <main>
   <section id="phone-splash" hidden>
-    <div class="splash-tile" aria-hidden="true">DOMIN•ES</div>
+    <div class="splash-tile" aria-hidden="true">DOMINOES</div>
     <h2>Dominoes plays best in the app</h2>
     <p class="note">Your hand stays on your phone. Share the code only with your players.</p>
     <a class="download-btn" href="https://apps.apple.com/app/expo-go/id982107779">Download the app — iPhone</a>
@@ -724,26 +733,27 @@ body.playing .hs-head{display:none!important}
     <p class="note">Install Expo Go, then scan:</p>
     <img src="expo-qr.png" alt="Scan with Expo Go to open Dominoes">
     <p class="note">Got a code? Play here — no app needed:</p>
-    <input id="splash-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
+    <input id="splash-name" type="text" maxlength="24" placeholder="John Smith" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
     <div class="row"><input id="splash-join-code" class="grow" type="text" maxlength="64" placeholder="CODE or paste link" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="splash-join" class="gold" type="button">Join room</button></div>
     <p class="note">Or <a href="?play=1" style="color:#ffd76a">play in the browser</a>.</p>
   </section>
-  <div class="hs-head"><svg class="hs-logo" viewBox="0 0 200 220" role="img" aria-label="Horse and shield logo"><path d="M100 6 L174 30 V104 C174 160 142 196 100 214 C58 196 26 160 26 104 V30 Z" fill="#0a3a20" stroke="#f5c451" stroke-width="7" stroke-linejoin="round"/><path d="M100 22 L158 41 V103 C158 148 134 178 100 194 C66 178 42 148 42 103 V41 Z" fill="none" stroke="#f5c451" stroke-width="2.5" opacity=".55"/><path d="M126 34 L112 54 C96 58 82 68 72 84 L54 116 C51 122 55 129 62 129 L76 129 C84 129 90 124 93 117 L96 110 C92 128 88 146 84 168 L140 168 C136 146 137 124 133 102 C130 84 128 58 126 34 Z" fill="#fff3d6"/><path d="M126 34 C132 62 134 84 137 104 C139 126 138 148 140 168 L122 168 C124 140 122 112 116 88 C112 70 114 50 126 34 Z" fill="#f5b93e"/><path d="M112 54 L104 38 L122 46 Z" fill="#fff3d6"/><circle cx="90" cy="88" r="5" fill="#0a3a20"/><circle cx="64" cy="118" r="3.6" fill="#0a3a20"/><path d="M78 168 L146 168 L150 182 L74 182 Z" fill="#f5c451"/></svg><h1>DOMIN<span class="pip">•</span>ES</h1></div>
+  <div class="hs-head"><svg class="hs-logo" viewBox="0 0 200 220" role="img" aria-label="Horse and shield logo"><path d="M100 6 L174 30 V104 C174 160 142 196 100 214 C58 196 26 160 26 104 V30 Z" fill="#0a3a20" stroke="#f5c451" stroke-width="7" stroke-linejoin="round"/><path d="M100 22 L158 41 V103 C158 148 134 178 100 194 C66 178 42 148 42 103 V41 Z" fill="none" stroke="#f5c451" stroke-width="2.5" opacity=".55"/><path d="M126 34 L112 54 C96 58 82 68 72 84 L54 116 C51 122 55 129 62 129 L76 129 C84 129 90 124 93 117 L96 110 C92 128 88 146 84 168 L140 168 C136 146 137 124 133 102 C130 84 128 58 126 34 Z" fill="#fff3d6"/><path d="M126 34 C132 62 134 84 137 104 C139 126 138 148 140 168 L122 168 C124 140 122 112 116 88 C112 70 114 50 126 34 Z" fill="#f5b93e"/><path d="M112 54 L104 38 L122 46 Z" fill="#fff3d6"/><circle cx="90" cy="88" r="5" fill="#0a3a20"/><circle cx="64" cy="118" r="3.6" fill="#0a3a20"/><path d="M78 168 L146 168 L150 182 L74 182 Z" fill="#f5c451"/></svg><h1 aria-label="DOMINOES">DOMIN<span class="o-tile" aria-hidden="true"><span class="o-half"><i></i><i></i></span><span class="o-divider"></span><span class="o-half"><i></i><i></i></span></span>ES</h1></div>
   <p class="note" style="margin:0 0 14px">All Fives · first to 150</p>
 
   <section id="play">
-    <div class="dom-hero" aria-hidden="true"><span class="dom-tile"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="dom-tile alt"><i></i><i></i><i></i></span></div>
+    <div class="dom-hero" aria-hidden="true"><span class="dom-tile" role="img" aria-label="Tile 6-3"><span class="dom-half" data-pips="6"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="dom-divider"></span><span class="dom-half" data-pips="3"><i></i><i></i><i></i></span></span><span class="dom-tile alt" role="img" aria-label="Tile 6-6"><span class="dom-half" data-pips="6"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="dom-divider"></span><span class="dom-half" data-pips="6"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></div>
     <button id="play-online" class="start-btn" type="button">Start / Join</button>
     <button id="create-party" class="start-btn" type="button" style="background:#f2c14e;color:#241a02;box-shadow:0 6px 0 #9a7414;margin-top:12px">+ Create party</button>
+    <button id="join-open" class="start-btn" type="button" style="background:#f2c14e;color:#241a02;box-shadow:0 6px 0 #9a7414;margin-top:12px;font-size:clamp(22px,7vw,32px);white-space:nowrap">Join someone's game</button>
     <details id="home-more">
-    <summary>Join with a code, or practice</summary>
+    <summary>Practice vs bots</summary>
     <div id="home-cards">
       <button id="solo-start" class="ghost small" type="button">Practice vs bots</button>
       <button id="join-toggle" class="ghost small" type="button">Join with code</button>
     </div>
     </details>
     <div id="join-panel" hidden>
-      <input id="join-name" type="text" maxlength="24" placeholder="Your name" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
+      <input id="join-name" type="text" maxlength="24" placeholder="John Smith" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
       <div class="row">
         <input id="join-code" class="grow" type="text" maxlength="64" placeholder="CODE or paste link" autocomplete="off" autocapitalize="characters" aria-label="Room code">
         <button id="join-party" type="button">Join</button>
@@ -760,7 +770,7 @@ body.playing .hs-head{display:none!important}
     <div id="presence"></div>
     <details id="home-options">
     <summary>Options</summary>
-    <input id="play-name" type="text" maxlength="24" placeholder="Your name" autocomplete="off" aria-label="Your name">
+    <input id="play-name" type="text" maxlength="24" placeholder="John Smith" autocomplete="off" aria-label="Your name">
     <div id="bot-picker" role="group" aria-label="How many bots">
       <button type="button" data-bots="1" class="gold">1 bot</button>
       <button type="button" data-bots="2" class="out">2 bots</button>
@@ -786,8 +796,9 @@ body.playing .hs-head{display:none!important}
     </div>
     <p class="note" id="privacy-line">Credits only — no real money.</p>
     <p class="note">Zero tolerance for abusive names. Block / Report below; reports reviewed within 24 hours.</p>
+    <p class="note"><a href="../game-night/" style="color:#ffd76a">← Game Night</a></p>
     <p class="note"><a href="support.html">Support — report a player</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy policy</a></p>
-    <p class="note">Build swarm-2026-12-21e · felt-logo · noscroll-footer · web</p>
+    <p class="note">Build swarm-2026-12-21h · names-join-scoreboard · felt-logo · noscroll-footer · web</p>
     </details>
   </section>
 
@@ -850,19 +861,19 @@ body.playing .hs-head{display:none!important}
 </main>
 <script src="themes.js"></script>
 <script src="logic.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=20261221h"></script>
 <script src="net.js"></script>
 <script src="qr.js"></script>
-<script src="balance-presence.js"></script>
+<script src="balance-presence.js?v=20261221h"></script>
 <script src="public-queue.js"></script>
 <script src="fx.js"></script>
 <script src="colyseus.js"></script>
-<script src="colyseus-transport.js"></script>
-<script src="app.js"></script>
-<script src="colyseus-ui.js"></script>
+<script src="colyseus-transport.js?v=20261221h"></script>
+<script src="app.js?v=20261221h"></script>
+<script src="colyseus-ui.js?v=20261221h"></script>
 <script src="friends.js"></script>
 <script src="themes-init.js"></script>
 <script src="install.js"></script>
-<script src="footer-nav.js"></script>
+<script src="footer-nav.js?v=20261221h"></script>
 </body>
 </html>

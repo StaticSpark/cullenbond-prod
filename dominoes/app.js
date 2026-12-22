@@ -15,7 +15,7 @@
   var isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
     (window.innerWidth < 760 && 'ontouchstart' in window);
   var isGuestJoin = /[?&](room|join|code|play)=/i.test(window.location.search);
-  // Friend link (?friend=ABCD-EFGH&name=Greg): save them on this device
+  // Friend link (?friend=ABCD-EFGH&name=...): save them on this device
   // (same key/shape as the app) and say so; never splash-block it.
   var friendMatch = window.location.search.match(/[?&]friend=([A-Za-z-]{8,9})/);
   if (friendMatch) {
@@ -37,14 +37,13 @@
       document.body.insertBefore(b, document.body.firstChild);
     });
   }
-  if (isPhone && !isDemo && !isGuestJoin && !friendMatch) {
+  // 21h: no install-app wall on phones. Play/name/Join stay on the
+  // first screen; the splash section stays hidden (install is a
+  // small dismissible bar after a finished game, never a gate).
+  if (isPhone) {
     document.addEventListener('DOMContentLoaded', function () {
       var splash = document.getElementById('phone-splash');
-      if (splash) splash.hidden = false;
-      ['play', 'game'].forEach(function (id) {
-        var n = document.getElementById(id);
-        if (n) n.hidden = true;
-      });
+      if (splash) splash.hidden = true;
     });
   }
   function el(id) { return document.getElementById(id); }
@@ -93,6 +92,14 @@
   // the invite link arrived as "Guest", and every guest was "Guest".
   var NAME_KEY = 'dominoes-name';
   function savedName() {
+    try {
+      var raw = window.localStorage.getItem('gamenight.profile.v1');
+      if (raw) {
+        var p = JSON.parse(raw);
+        var n = String((p && (p.name || p.nickname || p.displayName)) || '').trim().slice(0, 24);
+        if (n) return n;
+      }
+    } catch (e) {}
     try { return (window.localStorage.getItem(NAME_KEY) || '').trim().slice(0, 24); }
     catch (e) { return ''; }
   }
@@ -102,21 +109,43 @@
       var n = el(id); if (n && n.value !== clean) n.value = clean;
     });
     try {
-      if (clean) window.localStorage.setItem(NAME_KEY, clean);
-      else window.localStorage.removeItem(NAME_KEY);
+      if (clean) {
+        window.localStorage.setItem(NAME_KEY, clean);
+        var prof = {};
+        try { prof = JSON.parse(window.localStorage.getItem('gamenight.profile.v1') || '{}') || {}; } catch (e2) {}
+        prof.name = clean;
+        window.localStorage.setItem('gamenight.profile.v1', JSON.stringify(prof));
+      } else window.localStorage.removeItem(NAME_KEY);
     } catch (e) {}
     return clean;
   }
+  function guestFallback() {
+    try {
+      var g = window.localStorage.getItem('dominoes-guest-name-v1');
+      if (!g) {
+        g = (G && G.guestName) ? G.guestName('dominoes-' + Math.random() + '-' + Date.now())
+          : 'Guest-' + Math.floor(1000 + Math.random() * 9000);
+        window.localStorage.setItem('dominoes-guest-name-v1', g);
+      }
+      return g;
+    } catch (e) { return 'Guest-0001'; }
+  }
   function myName() {
+    // 21h Game Night handoff: ?name=Nick prefills + persists.
+    var fromUrl = '';
+    try { fromUrl = (new URLSearchParams(window.location.search).get('name') || '').trim(); } catch (e) {}
+    if (fromUrl && !/^(player|you|guest)$/i.test(fromUrl)) return setName(fromUrl);
     var typed = (el('play-name').value || '').trim() ||
       ((el('join-name') || {}).value || '').trim() ||
       ((el('splash-name') || {}).value || '').trim() || savedName();
-    return typed || (mode === 'guest' ? 'Guest' : 'You');
+    if (typed && !/^(player|you|guest)$/i.test(typed)) return typed;
+    return guestFallback();
   }
   // Host side: never two identical names in a room. A second "Guest"
   // (or second "Gabe") becomes "Guest 2" so turn/score lines are clear.
   function uniqueName(name, taken) {
-    var base = String(name || '').trim().slice(0, 24) || 'Guest';
+    var base = String(name || '').trim().slice(0, 24);
+    if (!base || /^(player|you|guest)$/i.test(base)) base = guestFallback();
     var lower = taken.map(function (n) { return String(n).toLowerCase(); });
     if (lower.indexOf(base.toLowerCase()) === -1) return base;
     for (var i = 2; i < 10; i++) {
@@ -612,20 +641,22 @@
     // One score strip (designer fix 3): every seat incl. YOU.
     // Lobby shows every seat by name (19i): players must SEE they are
     // in the same room before Start, not just "3 in the room".
+    var dispNames = (G && G.displayNames) ? G.displayNames(v.players, myId) : {};
     el('opponents').innerHTML = (v.lobby
       ? v.players.map(function (p) {
           return '<div class="opp' + (p.id === myId ? ' me' : '') + '" data-pid="' + esc(p.id) + '">' +
-            '<span class="avatar" aria-hidden="true">' + esc(String(p.name || '?').slice(0, 1).toUpperCase()) + '</span>' +
-            '<div class="opp-name"><span class="opp-who">' + (p.id === myId ? 'YOU · ' + esc(p.name) : esc(p.name)) +
+            '<span class="avatar" aria-hidden="true">' + esc(String(dispNames[p.id] || p.name || '?').slice(0, 1).toUpperCase()) + '</span>' +
+            '<div class="opp-name"><span class="opp-who">' + esc(dispNames[p.id] || p.name) +
             '</span><span class="opp-count">' + (p.bot ? 'bot' : 'in room') + '</span></div></div>';
-        }).join('')
+        }).join('') + '<span class="score-target">' + v.players.length + ' in the room</span>'
       : v.players.map(function (p, i) {
       var backs = '';
       if (p.id !== myId) for (var k = 0; k < v.counts[i]; k++) backs += '<span class="facedown"></span>';
       return '<div class="opp' + (p.id === myId ? ' me' : '') + (p.id === v.turnId && (v.phase === 'playing' || v.phase === 'opening') ? ' turn' : '') + '" data-pid="' + esc(p.id) + '">' +
         '<span class="avatar" aria-hidden="true">' + esc(String(p.name || '?').slice(0, 1).toUpperCase()) + '</span>' +
-        '<div class="opp-name"><span class="opp-who">' + (i === leaderIdx ? '<span class="opp-star">★ </span>' : '') + (p.id === myId ? 'YOU' : esc(p.name)) +
-        '</span><span class="opp-pts">' + (v.scores[i] || 0) + '</span>' +
+        '<div class="opp-name"><span class="opp-who">' + (i === leaderIdx ? '<span class="opp-star">★ </span>' : '') + esc(dispNames[p.id] || p.name) +
+        (p.id === v.turnId && (v.phase === 'playing' || v.phase === 'opening') ? ' ▶ turn' : '') +
+        '</span><span class="opp-pts">' + (v.scores[i] || 0) + ' pts</span>' +
         '<span class="score-bar" role="img" aria-label="' + (v.scores[i] || 0) + ' of ' + v.matchTarget + '"><span style="width:' + Math.min(100, Math.round(100 * (v.scores[i] || 0) / v.matchTarget)) + '%"></span></span>' +
         '<span class="opp-count">×' + (v.counts[i] || 0) + '</span></div>' +
         '<div class="opp-tiles">' + backs + '</div>' +
@@ -670,9 +701,9 @@
         ? G.openingLine(openingState(v), myId)
         : 'Highest double starts';
     } else if (v.turnId === myId) {
-      el('turn-line').textContent = 'Your turn';
+      el('turn-line').textContent = '▶ Your turn, ' + myName();
     } else {
-      el('turn-line').textContent = (turnPlayer ? turnPlayer.name : '…') + "'s turn";
+      el('turn-line').textContent = '▶ ' + ((G && G.displayNames) ? G.displayNames(v.players, myId)[v.turnId] : (turnPlayer ? turnPlayer.name : '…')) + "'s turn";
     }
     var ends = endsOf(v.board, v.branch, v.centerValue, v.branchDown, v.centerIndex);
     var legal = legalEnds(v);
@@ -708,7 +739,13 @@
             branch: v.branch, branchDown: v.branchDown, centerValue: v.centerValue,
             centerIndex: v.centerIndex, openingReason: v.openingReason,
             openingDouble: v.openingDouble,
-            handCount: myHand.length, drawTarget: v.drawTarget })
+            handCount: myHand.length, drawTarget: v.drawTarget }) +
+        (myTurn && G.hintLine ? ' · ' + G.hintLine(
+          Object.keys(preview).map(function (k) {
+            return { tileIndex: Number(k), tile: myHand[Number(k)],
+              ends: Object.keys(preview[k]).map(function (e) {
+                return { end: e, points: preview[k][e].points }; }) };
+          }), myName()) : '')
       : '';
     el('score-line').textContent = (!v.lobby && G)
       ? (v.lastAction === 'pass' && v.lastActionBy
@@ -726,8 +763,9 @@
       ro.hidden = false;
       ro.textContent = ((G && G.roundBanner) ? G.roundBanner(v, myId) : 'Round over') +
         (mode === 'guest'
-          ? (v.phase === 'matchOver' ? ' · Host starts the new match' : ' · Host starts next round')
-          : '');
+          ? '\nWaiting for leader… ' + ((G && G.displayNames) ? G.displayNames(v.players, myId)[(v.players[0] || {}).id] || 'the host' : 'the host') +
+            (v.phase === 'matchOver' ? ' taps Rematch.' : ' taps Next round.')
+          : '\nYou are the leader — tap ' + (v.phase === 'matchOver' ? 'Rematch.' : 'Next round.'));
     } else ro.hidden = true;
     el('next-round').hidden = !((v.phase === 'roundOver' || v.phase === 'matchOver') && mode !== 'guest');
     el('next-round').textContent = v.phase === 'matchOver'
@@ -750,7 +788,7 @@
       if (preview[i]) Object.keys(preview[i]).forEach(function (e) {
         if (preview[i][e].points > best) best = preview[i][e].points;
       });
-      var badge = best > 0 ? '<span class="tile-badge">+' + best + '</span>' : '';
+      var badge = best > 0 ? '<span class="tile-badge" title="You would score +' + best + '">+' + best + '</span>' : '';
       return '<button type="button" class="' + cls + '" data-tile="' + i + '" aria-label="Tile ' + t[0] + '-' + t[1] + (best > 0 ? ', scores +' + best : '') + '">' + tileHtml(t) + badge + '</button>';
     }).join('') || '<span class="note">' + (isSpectator ? 'Watching this round.' : 'No tiles in hand yet.') + '</span>';
     var selEnds = selected != null ? legal[selected] : null;
@@ -1359,6 +1397,13 @@
     var q = document.getElementById('cx-queue') || document.querySelector('#public-queue button');
     if (q) { q.click(); q.scrollIntoView(); } else startSolo();
   });
+  var joinOpen = el('join-open');
+  if (joinOpen) joinOpen.addEventListener('click', function () {
+    var cx = document.getElementById('cx-code');
+    if (cx) { cx.scrollIntoView({ block: 'center' }); cx.focus(); return; }
+    el('join-panel').hidden = false;
+    el('join-code').focus();
+  });
   el('join-toggle').addEventListener('click', function () {
     var p = el('join-panel'); p.hidden = !p.hidden;
     document.body.classList.toggle('joining', !p.hidden);
@@ -1474,7 +1519,9 @@
     // Balance first: its strip height is part of the chrome the board
     // measurement must already account for.
     if (window.renderBalance) window.renderBalance(el('balance'),
-      v && !v.lobby ? v.players : [], v ? v.balance : null,
+      v && !v.lobby ? v.players.map(function (p, i) {
+        return Object.assign({}, p, { score: v.scores[i] || 0 }); }) : [],
+      v ? v.balance : null,
       function (fromId, toId) { doAction('settleBalance', fromId, toId); },
       v ? v.phase : null);
     renderGameOrig();
@@ -1484,17 +1531,27 @@
     scope: new URLSearchParams(location.search).get('queue') || 'public',
     codeRe: /^[ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/, netLib: window.DominoNet,
     blockedKey: 'dominoes-blocked-v1', supportUrl: 'support.html',
-    getName: function () { return el('play-name').value || 'Player'; },
+    getName: function () { return myName(); },
     genCode: function () { return L.genRoomCode(); },
     log: function () { console.log.apply(console, arguments); },
     onHost: function (code) { createParty(code); },
     onJoin: function (code) { el('join-code').value = code; joinParty(); } });
   if (window.startPresence && window.__DOMINOES_TRANSPORT__ !== 'colyseus') window.startPresence(el('presence'), 'dominoes',
-    function () { return { name: el('play-name').value || 'Player', room: roomCode || null,
+    function () { return { name: myName(), room: roomCode || null,
       status: roomCode ? 'in a room' : 'in lobby' }; },
     function (code) { el('join-code').value = code; joinParty(); }, window.DominoNet);
   // Accept the displayed XXX-XXX form too; boundary guard stops a
   // 7-letter value truncating into a different room.
+  // 21h Game Night: ?party=CODE&name=Nick — name persists via myName(),
+  // party code prefills the join box (server codes auto-join below).
+  try {
+    var partyParam = new URLSearchParams(window.location.search).get('party');
+    if (partyParam && el('join-code') && !el('join-code').value) {
+      el('join-code').value = partyParam;
+      el('join-panel').hidden = false;
+    }
+    if (new URLSearchParams(window.location.search).get('name')) myName();
+  } catch (e) {}
   var serverJoin = window.DominoesColyseus && window.DominoesColyseus.parseJoinCode(window.location.search);
   var joinParam = serverJoin ? null : /[?&]join=([A-Za-z-]{4,7})(?![A-Za-z0-9-])/i.exec(window.location.search);
   var joinCodeNorm = joinParam ? L.normalizeRoomCode(joinParam[1]) : null;
