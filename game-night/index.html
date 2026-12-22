@@ -180,7 +180,7 @@
     <button class="big" id="primary">+ Create a party</button>
     <button class="big" id="joinLink" type="button" style="background:linear-gradient(180deg,#fff8ea,#e8dcc0);min-height:64px">Join with code</button>
     <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Rejoin party</button>
-    <div class="chips"><span>⚅ Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>🟡 Chips</span><span><span style="display:inline-block;background:#fff;color:#C7431F;border-radius:4px;padding:0 4px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span> Solitaire</span><span>⬢ Octagon</span></div>
+    <div class="chips"><span>⚅ Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>🃏 Poker</span><span>21 Blackjack</span><span>🔴 Pong</span><span>🟡 Chips</span><span><span style="display:inline-block;background:#fff;color:#C7431F;border-radius:4px;padding:0 4px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span> Solitaire</span><span>⬢ Octagon</span></div>
     <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends · online / offline</a>
     <p class="hint">Tap ＋ Invite — friends tap the link, type a name, they're in<br><span style="font-size:13px">Free · no sign-up</span></p>
   </section>
@@ -247,7 +247,7 @@
     <ul id="friendList" style="list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0"></ul>
     <div class="addrow"><input id="friendCodeIn" maxlength="14" placeholder="Add by friend code" autocapitalize="characters" style="text-transform:uppercase">
     <button class="addbtn" id="friendAdd" aria-label="Add friend">+</button></div>
-    <p class="hint" style="margin-top:10px">Friends are saved on this phone.<br>Online = in your party right now. No account needed — ＋ Invite works now.</p>
+    <p class="hint" style="margin-top:10px">Friends are saved on this phone.<br>In party = saved party members; green only for people really here. No account needed — ＋ Invite works now.</p>
     <a class="link" id="friendsBack" href="#" style="margin-top:10px">← Back</a>
   </section>
 
@@ -877,6 +877,9 @@ const GAMES=[
  {id:"blackjack",wide:true,name:"Blackjack 21",ico:"21",ds:"everyone vs dealer · free chips",pl:"2–4 players · no real money",
   url:"https://cullenbond.com/blackjack/"},
 ];
+GAMES.push({id:"chips",name:"Chips",ico:"🟡",ds:"stack chips · free, no real money",pl:"party",url:"https://cullenbond.com/chips/"},
+ {id:"pong",name:"Pong",ico:"🔴",ds:"real people · party room",pl:"2 players",url:"https://cullenbond.com/pong/"});
+GAMES.sort((a,b)=>["dominoes","darts","spades","poker","blackjack","pong","solitaire","chips","octagon"].indexOf(a.id)-["dominoes","darts","spades","poker","blackjack","pong","solitaire","chips","octagon"].indexOf(b.id));
 const q=new URLSearchParams(location.search);
 /* Accepts 4-char code, lowercase, spaces/dash, pasted invite link/text
    (extracts ?party=/?code=), legacy 8-char -> first 4 (see header limit). */
@@ -885,7 +888,7 @@ const normCode=c=>{const raw=String(c||"");
   const s=(m?m[1]:raw).toUpperCase().replace(/[^A-Z0-9]/g,"");
   return s.length===4?s:(s.length===8?s.slice(0,4):"");};
 const invite={code:normCode(q.get("code")||""),host:"",game:""};
-try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= etc from bar
+try{const _g=new URLSearchParams(location.search).get("game");history.replaceState(null,"",location.pathname+(_g?"?game="+encodeURIComponent(_g):""));}catch(e){} // strip code, keep ?game=
 let S=null;          // {code,host,me,local:[names added on this phone],game,mode:'vote'|'host'}
 let picked="dominoes";
 let room=null, liveNames=[], liveIds={}, removed={}, connecting=false, hostSeen=false, hostGoneAt=0;
@@ -993,7 +996,7 @@ function inviteLink(){const u=new URL(location.href.split("?")[0]);
   u.searchParams.set("code",S.code);return u.toString();} // code only, ever
 function inviteText(){return "Join my Game Night party 🎉 "+inviteLink()+
   "  (party code "+S.code+")";}
-function gameUrl(g){save();return g.url;} // clean URL: party/name/host in localStorage gn_party only
+function gameUrl(g){save();return "/game-night/?game="+g.id;} // inside Game Night shell, clean URL, party in memory
 function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c=""; // no I/L/O, no digits
   for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
   return c;}
@@ -1326,6 +1329,7 @@ let qrOpen=false;
 $("qrBtn").onclick=()=>{qrOpen=!qrOpen;renderLobby();};
 $("chatQuick").innerHTML=QUICK.map(q=>`<button data-quick="${esc(q)}">${esc(q)}</button>`).join("");
 document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>sendChat(b.dataset.quick));
+try{const _d=localStorage.getItem("gn_chat_draft");if(_d){$("chatIn").value=_d;localStorage.removeItem("gn_chat_draft");}}catch(e){}
 $("chatSend").onclick=()=>{if(sendChat($("chatIn").value))$("chatIn").value="";};
 $("chatIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("chatSend").click();});
 $("copyBtn").onclick=async()=>{
@@ -1388,7 +1392,7 @@ function renderFriends(){
     `<span style="width:12px;height:12px;border-radius:50%;flex:none;background:${isOnline(f)?"#35e065":"#8a9a8f"}"></span>`+
     `<span class="ava">${esc((f.nickname||"?")[0].toUpperCase())}</span>`+
     `<span style="font-size:19px;font-weight:800">${esc(f.nickname)}</span>`+
-    `<span style="font-size:13px;color:#b7d8bb">${esc(f.friendCode)} · ${isOnline(f)?"Online":"Offline"}</span>`+
+    `<span style="font-size:13px;color:#b7d8bb">${esc(f.friendCode)} · ${isOnline(f)?"In party":"Offline"}</span>`+
     `<a class="share" data-invite="${esc(f.friendCode)}" href="#" style="margin-left:auto;text-decoration:none;line-height:50px">Invite</a>`+
     `<button class="remove" data-unfriend="${esc(f.friendCode)}" aria-label="Remove friend">✕</button></li>`).join("")
     :`<li style="text-align:center;color:#b7d8bb;font-size:17px;padding:18px">No friends yet — add one by their code below, or tap ＋ Invite in your party.</li>`;

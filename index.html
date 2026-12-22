@@ -19,10 +19,10 @@
   </head>
   <body>
     <style>
-.cb{font-family:system-ui,sans-serif;color:#14231a;background:#f7f5ee;margin:0}
+.cb{font-family:system-ui,sans-serif;color:#fff;background:#07281a;margin:0}.cb a.cb-btn{color:#14231a}.cb-sub{color:#cfe8d4!important}.cb-sec h2{color:#ffd75e}
 .cb a{color:inherit}
 .cb a.cb-card{color:#fff}
-.cb-nav{position:sticky;top:0;z-index:5;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:12px;background:#0d3b24}
+.cb-nav{position:sticky;top:0;z-index:5;display:flex;gap:12px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;align-items:center;justify-content:center;padding:9px 10px;background:#0d3b24;font-size:15px}.cb-nav img{width:30px;height:30px;border-radius:8px}
 .cb-nav a{color:#fff;text-decoration:none;font-weight:700}
 .cb-hero{background:radial-gradient(circle at 50% 0,#1d7a3a,#0d3b24 70%);color:#fff;text-align:center;padding:44px 20px 40px}
 .cb-hero img{width:150px;height:150px;border-radius:32px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -33,7 +33,7 @@
 .cb-sec h2{text-align:center;font-size:32px;margin:0 0 6px}
 .cb-sub{text-align:center;margin:0 0 18px;color:#445}
 .cb-grid{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
-.cb-card{flex:1 1 240px;max-width:310px;padding:24px;border-radius:18px;color:#fff;text-decoration:none;text-align:center}
+.cb-card{flex:1 1 200px;max-width:260px;padding:15px;border-radius:16px;color:#fff;text-decoration:none;text-align:center}.cb-card .cb-ico{width:62px;height:62px;font-size:34px;border-radius:16px}.cb-card .cb-ico svg{width:52px;height:52px}.cb-card .cb-horse{width:62px;height:62px}.cb-card b{font-size:21px!important}.cb-domino-marble{width:62px;height:62px}
 .cb-card b{display:block;font-size:27px;margin:8px 0 6px}
 .cb-ico{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;border-radius:22px;background:#fff;font-size:56px;line-height:1;box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .cb-ico svg{width:88px;height:88px;display:block}
@@ -43,7 +43,7 @@
 @media(max-width:600px){.cb-hero{padding:20px 16px 24px}.cb-hero img{width:84px;height:84px;border-radius:20px}.cb-hero h1{font-size:36px;margin:8px 0 4px}.cb-hero p{font-size:16px;margin-bottom:14px}.cb-btn{font-size:16px;padding:11px 18px;margin:3px}}
 </style>
 <div class="cb">
-<nav class="cb-nav"><a href="/game-night/">Game Night</a><a href="#games">Games</a><a href="#drive">Drive</a><a href="/downloads/">Downloads</a><a href="#websites">Websites</a></nav>
+<nav class="cb-nav"><img src="/game-night-horse.png" alt="Game Night logo"><a href="/game-night/"><b>Game Night</b></a><a href="#games">Apps</a><a href="#drive">Drive</a><a href="/downloads/">Downloads</a><a href="#websites">Websites</a></nav>
 <header class="cb-hero">
 <img src="/game-night-horse.png" alt="Game Night horse with shield">
 <h1>Game Night</h1>
@@ -71,7 +71,7 @@ else if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){
 else location.href="sms:?&body="+encodeURIComponent(text);};}})();
 </script>
 </header>
-<section class="cb-sec" id="games"><h2>Games</h2><p class="cb-sub">Free to play in your browser. Pick one in the lobby, or jump straight in.</p>
+<section class="cb-sec" id="games"><h2>Apps under Game Night</h2><p class="cb-sub">Game Night is the hangout — every app lives under it, same party and chat. Free on the web; pick one in the lobby or jump straight in.</p>
 <div class="cb-grid">
 <a class="cb-card" style="background:#1d7a3a" href="/dominoes/"><svg class="cb-domino-marble" width="104" height="104" viewBox="0 0 200 200" aria-hidden="true" role="img"><defs><radialGradient id="dm-g" cx="35%" cy="28%" r="85%"><stop offset="0%" stop-color="#4cc978"/><stop offset="45%" stop-color="#1d7a3a"/><stop offset="100%" stop-color="#0a2e1a"/></radialGradient><linearGradient id="dm-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffdf4"/><stop offset="55%" stop-color="#fff3d6"/><stop offset="100%" stop-color="#ecd9a8"/></linearGradient><clipPath id="dm-c"><circle cx="100" cy="100" r="90"/></clipPath></defs><ellipse cx="100" cy="188" rx="62" ry="9" fill="rgba(0,0,0,.35)"/><circle cx="100" cy="100" r="90" fill="url(#dm-g)" stroke="#f2c14e" stroke-width="7"/><g clip-path="url(#dm-c)" fill="none" stroke-linecap="round"><path d="M8 128 C48 104 62 142 104 122 C140 105 158 128 196 108" stroke="rgba(255,255,255,.20)" stroke-width="7"/><path d="M14 62 C52 84 84 44 128 62 C158 74 176 56 198 66" stroke="rgba(242,193,78,.28)" stroke-width="5"/><path d="M30 176 C66 150 118 178 172 148" stroke="rgba(255,255,255,.14)" stroke-width="6"/></g><ellipse cx="58" cy="44" rx="36" ry="18" fill="rgba(255,255,255,.34)" transform="rotate(-28 58 44)"/><g transform="rotate(-7 100 100)"><rect x="63" y="27" width="74" height="146" rx="16" fill="url(#dm-t)" stroke="#14231a" stroke-width="5"/><rect x="70" y="34" width="60" height="132" rx="11" fill="none" stroke="rgba(20,35,26,.18)" stroke-width="2"/><circle cx="82" cy="45" r="9.5" fill="#14231a"/><circle cx="82" cy="65" r="9.5" fill="#14231a"/><circle cx="82" cy="85" r="9.5" fill="#14231a"/><circle cx="118" cy="45" r="9.5" fill="#14231a"/><circle cx="118" cy="65" r="9.5" fill="#14231a"/><circle cx="118" cy="85" r="9.5" fill="#14231a"/><line x1="70" y1="100" x2="130" y2="100" stroke="#14231a" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="4.5" fill="#f2c14e" stroke="#14231a" stroke-width="2"/><circle cx="82" cy="124" r="10.5" fill="#14231a"/><circle cx="118" cy="152" r="10.5" fill="#14231a"/></g><circle cx="44" cy="34" r="5" fill="rgba(255,255,255,.8)"/></svg><b>Dominoes</b>All Fives with friends, your own private hand on your phone.</a>
 <a class="cb-card" style="background:#7a3a1d" href="/darts/"><span class="cb-ico"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#14231a"/><circle cx="50" cy="50" r="36" fill="#fff"/><circle cx="50" cy="50" r="27" fill="#d92323"/><circle cx="50" cy="50" r="18" fill="#fff"/><circle cx="50" cy="50" r="9" fill="#d92323"/><path d="M62 38 L88 12 L84 30 L70 34 L66 48 Z" fill="#2e9be6" stroke="#14231a" stroke-width="3"/></svg></span><b>Darts</b>301, 501 &amp; Cricket online. Free credits only — no cash value.</a>
