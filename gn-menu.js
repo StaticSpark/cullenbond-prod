@@ -62,10 +62,10 @@
   }
   var partyHtml = code
     ? '<div class="party"><div><span class="code">' + esc(code) + '</span>' +
-      '<button id="gnCopy" title="Copy code" aria-label="Copy code">⧉</button></div>' +
+      '<button id="gnCopy" title="Copy code" aria-label="Invite">⧉ Invite</button></div>' +
       '<div class="who">' + (me ? "You: <b>" + esc(me) + "</b><br>" : "") +
       (host ? "Host: <b>" + esc(host) + "</b>" : "Host picks the game") + "</div></div>"
-    : '<div class="party"><div class="who">No party yet.<br><b>Game Night</b> to create or join one.</div></div>';
+    : '<div class="party"><div class="who">No party yet.<br><a href="/game-night/" style="color:#ffd75e;font-weight:900">Request to join a room →</a></div></div>';
 
   var ANIMALS = ["🦊","🐼","🦉","🐸","🐵","🦁","🐯","🐰"];
   function animal(name){var h=0;for(var i=0;i<String(name).length;i++)h=(h*31+String(name).charCodeAt(i))>>>0;return ANIMALS[h%ANIMALS.length];}
@@ -86,7 +86,7 @@
     "<nav>" + GAMES.map(function (g) {
       var cur = here === g[1] ? ' class="cur"' : "";
       return '<a' + cur + ' href="' + href(g[1]) + '"><span class="ic">' + g[2] + "</span>" + g[0] + "</a>";
-    }).join("") + "</nav>" + chatHtml;
+    }).join("") + "</nav>" + chatHtml + '<div style="margin-top:16px;opacity:.75;font-size:13px">♢ Game Night · Cullen Bond</div>';
   document.body.appendChild(panel);
 
   var tab = document.createElement("button");
@@ -97,8 +97,8 @@
   panel.querySelector("#gnClose").onclick = function () { panel.classList.remove("open"); };
   var copy = panel.querySelector("#gnCopy");
   if (copy) copy.onclick = function () {
-    function done() { copy.textContent = "✓"; setTimeout(function () { copy.textContent = "⧉"; }, 1200); }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+    function done() { copy.textContent = "✓ Copied"; setTimeout(function () { copy.textContent = "⧉ Invite"; }, 1200); }
+    if (navigator.share) { navigator.share({title:"Game Night",text:"Join my Game Night party: "+code}).then(done,done); } else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
     else done();
   };
   if (/[?&]mode=panel\b/.test(location.search)) panel.classList.add("open");
