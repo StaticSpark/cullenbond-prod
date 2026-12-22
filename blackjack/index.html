@@ -99,7 +99,7 @@ td:last-child{text-align:right}
 <label for="nameInput">Your name</label>
 <input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
 <div class="row"><button class="big" id="createBtn">+ Create party</button>
-<button class="ghost" id="soloBtn">▶ Play vs dealer</button></div>
+<button class="ghost" id="soloBtn">🤖 Practice vs bots</button></div>
 <label for="codeInput">Party code</label>
 <div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="flex:1">
 <button class="ghost" id="joinBtn" style="flex:0 0 38%">Join</button></div>
@@ -117,7 +117,7 @@ td:last-child{text-align:right}
 <div class="row"><input id="chatInput" maxlength="120" placeholder="Say something…" style="flex:1">
 <button class="ghost" id="chatSend" style="flex:0 0 28%">Send</button></div>
 <div class="row"><button class="big" id="startBtn" disabled>▶ Start game</button>
-<button class="ghost" id="inviteBtn">Text invite</button>
+<button class="ghost" id="inviteBtn">＋ Invite</button>
 <button class="ghost" id="leaveBtn">Leave</button></div>
 <p class="err" id="lobbyErr"></p>
 </section>
@@ -135,7 +135,7 @@ td:last-child{text-align:right}
 <div id="actions"></div>
 <div id="ticker"></div>
 </section>
-<p class="ver">Blackjack v20261221c · 21 · free chips · no real money</p>
+<p class="ver">Blackjack v20261221d · party-no-bots-20261221 · 21 · free chips · no real money</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -190,7 +190,7 @@ function handValue(hand){let total=0,aces=0;
   return{total,soft:aces>0,blackjack:hand.length===2&&total===21};}
 function cardStr(c){return RANKS[c.r]+SUITS[c.s];}
 
-function seatIsBot(p){if(!seats)return true;const s=seats[p];
+function seatIsBot(p){if(!seats)return true;const s=seats[p];if(s.empty)return false;
   if(s.bot)return true;if(solo)return p!==0;
   const r=roster.find(x=>x.id===s.id);return !r||!r.connected;}
 function iAmLeader(){if(solo)return true;
@@ -199,7 +199,7 @@ function iAmLeader(){if(solo)return true;
   return humans.length&&humans[0].id===myId;}
 function buildSeats(){const humans=roster.filter(r=>r.connected).slice(0,4);
   const out=humans.map(r=>({id:r.id,name:r.name,bot:false}));
-  while(out.length<4)out.push({id:"BOT",name:BOT_NAMES[out.length],bot:true});return out;}
+  while(out.length<4)out.push({id:"EMPTY",name:"Empty seat",bot:false,empty:true});return out;}
 
 function render(){
   if(!seats)return;
@@ -211,7 +211,7 @@ function render(){
   dealerHand.forEach((c,i)=>{
     if(i===1&&!dealerRevealed){const b=document.createElement("div");b.className="backCard";dc.appendChild(b);}
     else dc.appendChild(cardEl(c));});
-  const order=[0,1,2,3].filter(p=>p!==mySeat);
+  const order=[0,1,2,3].filter(p=>p!==mySeat&&!seats[p].empty);
   $("seats").innerHTML=order.map(p=>{
     const s=seats[p],v=hands[p].length?handValue(hands[p]):null;
     return `<div class="seat${turn===p&&phase!=="over"?" turn":""}">
@@ -252,14 +252,14 @@ function renderLobby(){
   const humans=roster.filter(r=>r.connected),rows=[];
   for(let i=0;i<4;i++){const r=humans[i];
     rows.push(r?`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>🪙 1,000 free</span></div>`
-               :`<div>${BOT_NAMES[i]} 🤖<span>bot fills this seat</span></div>`);}
+               :`<div>Empty seat<span>waiting for a real person</span></div>`);}
   if(humans.length>4)rows.push(`<div>+${humans.length-4} watching<span>seated next hand</span></div>`);
   $("roster").innerHTML=rows.join("");
   const leader=iAmLeader();
   $("startBtn").disabled=!leader||!room;
   $("startBtn").textContent=leader?"▶ Start game":("Waiting for "+(hostName||"the leader")+"…");
   $("lobbyNote").textContent=humans.length+" real "+(humans.length===1?"person":"people")+
-    " here — bots fill empty seats 🤖. Everyone vs the dealer.";
+    " here — empty seats stay empty, no bots. Everyone vs the dealer.";
 }
 
 function shuffled(seed){const rnd=mulberry32(seed>>>0),d=[];
@@ -316,7 +316,7 @@ function dealerPlay(){
   dealerRevealed=true;render();
   const step=()=>{
     const v=handValue(dealerHand);
-    const anyAlive=[0,1,2,3].some(p=>handValue(hands[p]).total<=21);
+    const anyAlive=[0,1,2,3].some(p=>!seats[p].empty&&handValue(hands[p]).total<=21);
     if(anyAlive&&v.total<17){
       dealerHand.push(deckCards[deckPtr++]);render();
       msg("Dealer hits — "+handValue(dealerHand).total);
@@ -330,6 +330,7 @@ function finishHand(){
   const dv=handValue(dealerHand);
   const rows=[];
   for(let p=0;p<4;p++){
+    if(seats[p].empty)continue;
     const v=handValue(hands[p]);let result,delta;
     if(v.total>21){result="Bust 💥";delta=0;}
     else if(v.blackjack&&!dv.blackjack){result="Blackjack! 🎉 pays 3:2";delta=bets[p]+Math.floor(bets[p]*1.5);}
@@ -363,6 +364,7 @@ function botAction(p){const v=handValue(hands[p]);
 function schedule(){
   if(replaying||busy||phase==="over"||phase==="dealer")return;
   if(turn<0||turn>3)return;
+  if(seats[turn]&&seats[turn].empty){if(phase==="betting"){if(turn===3)dealCards();else{turn++;schedule();}}else{done[turn]=true;turn++;advanceTurn();schedule();}return;}
   if(turn===mySeat){render();
     msg(phase==="betting"?"Your bet — free chips 🪙":
       "Your turn — "+handValue(hands[mySeat]).total+" vs dealer "+cardStr(dealerHand[0]));
@@ -394,7 +396,8 @@ function leaderStart(reset){
     newSeats.map(s=>s.id).join(",")+":"+newSeats.map(s=>s.name).join("|"));
 }
 function advanceReplayBots(){let guard=0;
-  while(guard++<100&&seats&&turn>=0&&turn<4&&(phase==="betting"||phase==="playing")&&seatIsBot(turn)&&turn!==mySeat){
+  while(guard++<100&&seats&&turn>=0&&turn<4&&(phase==="betting"||phase==="playing")&&(seatIsBot(turn)||seats[turn].empty)&&turn!==mySeat){
+    if(seats[turn].empty){if(phase==="betting"){if(turn===3)dealCards();else turn++;}else{done[turn]=true;turn++;advanceTurn();}continue;}
     const ok=phase==="betting"?applyBet(turn,botBet(turn)):applyAct(turn,botAction(turn));
     if(!ok)break;}}
 function handleControl(text,fromId){
@@ -421,13 +424,14 @@ function addChat(name,text){
   $("ticker").textContent="💬 "+name+": "+text;
 }
 async function joinParty(code){
+  if(window.__gnJoining===code||(room&&partyCode===code))return;window.__gnJoining=code;
   partyCode=code;solo=false;show("lobby");renderLobby();
   $("lobbyNote").textContent="Connecting to party "+code+"…";
   if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
   try{const client=new window.Colyseus.Client(SERVER);
     room=await client.joinOrCreate("darts",{queue:"private",code:"BJ-"+code,name:myName});
   }catch(e){$("lobbyErr").textContent="Couldn't reach the party. Check the code and connection, then try again.";
-    $("lobbyNote").textContent="Not connected.";return;}
+    $("lobbyNote").textContent="Not connected.";window.__gnJoining="";return;}
   myId=room.sessionId;
   const sync=()=>{roster=[];
     if(room.state&&room.state.players)
@@ -486,7 +490,7 @@ $("inviteBtn").onclick=async()=>{
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
   catch(e){prompt("Copy your invite link:",text);}};
 function leave(){try{if(room)room.leave();}catch(e){}
-  room=null;roster=[];seats=null;mySeat=-1;phase="home";solo=false;
+  room=null;window.__gnJoining="";roster=[];seats=null;mySeat=-1;phase="home";solo=false;
   $("overlay").hidden=true;show("home");history.replaceState(null,"",location.pathname);}
 $("leaveBtn").onclick=leave;$("homeBtn").onclick=leave;
 const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();

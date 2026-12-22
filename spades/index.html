@@ -86,7 +86,7 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{paddin
 <label for="codeInput">Party code</label>
 <input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
 <button class="ghost" id="joinBtn">Join with code</button>
-<button class="ghost" id="soloBtn">▶ Play vs bots</button>
+<button class="ghost" id="soloBtn">🤖 Practice vs bots</button>
 <p class="note">Same 4-letter code as Game Night.<br>Partners sit across. Bots fill empty seats.</p>
 <p class="err" id="homeErr"></p>
 </section>
@@ -98,7 +98,7 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{paddin
 <div class="roster" id="roster"></div>
 <p class="note" id="lobbyNote">Connecting…</p>
 <button class="big" id="startBtn" disabled>▶ Start game</button>
-<button class="ghost" id="inviteBtn">Text invite link</button>
+<button class="ghost" id="inviteBtn">＋ Invite</button>
 <button class="ghost" id="leaveBtn">Leave party</button>
 <p class="err" id="lobbyErr"></p>
 </section>
@@ -118,7 +118,7 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{paddin
 <div class="seat" id="seatBottom"></div>
 <div id="hand"></div>
 </section>
-<p class="ver">Spades v20261221c · 4 player · free · no sign-up</p>
+<p class="ver">Spades v20261221d · party-no-bots-20261221 · 4 player · free · no sign-up</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -265,16 +265,16 @@ function renderLobby(){
     const r=humans[i];
     const partner=i<2?("partner: seat "+(i+3)):("partner: seat "+(i-1));
     rows.push(r?`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>${partner}</span></div>`
-               :`<div>${BOT_NAMES[i]} 🤖<span>bot fills this seat</span></div>`);
+               :`<div>Empty seat<span>waiting for a real person</span></div>`);
   }
   if(humans.length>4)rows.push(`<div>+${humans.length-4} watching<span>seated next hand</span></div>`);
   $("roster").innerHTML=rows.join("");
   const leader=iAmLeader();
-  $("startBtn").disabled=!leader||!room;
-  $("startBtn").textContent=leader?"▶ Start game":("Waiting for "+(hostName||"the leader")+" to start…");
+  $("startBtn").disabled=!leader||!room||humans.length<4;
+  $("startBtn").textContent=!leader?("Waiting for "+(hostName||"the leader")+" to start…"):humans.length<4?("Waiting for 4 real people ("+humans.length+"/4) — no bots"):"▶ Start game";
   $("lobbyNote").textContent=humans.length>=4
     ?"Four real people. Partners sit across."
-    :humans.length+" real "+(humans.length===1?"person":"people")+" here — bots fill the empty seats, labelled 🤖.";
+    :humans.length+" real "+(humans.length===1?"person":"people")+" here — party games are real people only, no bots. Empty seats wait. Practice vs bots is on the home screen.";
 }
 
 /* ---------- game flow ---------- */
@@ -372,6 +372,7 @@ function sendControl(text){
 function humanBid(b){if(applyBid(mySeat,b))sendControl("SP_BID:"+mySeat+":"+b);}
 function humanPlay(c){if(applyPlay(mySeat,c))sendControl("SP_PLAY:"+mySeat+":"+c.s+":"+c.r);}
 function leaderStart(reset){
+  if(!solo&&roster.filter(r=>r.connected).length<4){$("lobbyErr").textContent="Spades party needs 4 real people — no bots. Invite friends with ＋ Invite, or Practice vs bots.";return;}
   const seed=(Math.random()*4294967295)>>>0;
   const newSeats=solo?[{id:"ME",name:myName,bot:false},
     {id:"BOT",name:BOT_NAMES[1],bot:true},{id:"BOT",name:BOT_NAMES[2],bot:true},
@@ -408,6 +409,7 @@ function handleControl(text,fromId){
   }
 }
 async function joinParty(code){
+  if(window.__gnJoining===code||(room&&partyCode===code))return;window.__gnJoining=code;
   partyCode=code;solo=false;show("lobby");renderLobby();
   $("lobbyNote").textContent="Connecting to party "+code+"…";
   if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
@@ -416,7 +418,7 @@ async function joinParty(code){
     room=await client.joinOrCreate("darts",{queue:"private",code:"SP-"+code,name:myName});
   }catch(e){
     $("lobbyErr").textContent="Couldn't reach the party. Check the code and your connection, then try again.";
-    $("lobbyNote").textContent="Not connected.";
+    $("lobbyNote").textContent="Not connected.";window.__gnJoining="";
     return;
   }
   myId=room.sessionId;
@@ -486,7 +488,7 @@ $("inviteBtn").onclick=async()=>{
 };
 function leave(){
   try{if(room)room.leave();}catch(e){}
-  room=null;roster=[];seats=null;mySeat=-1;phase="home";solo=false;
+  room=null;window.__gnJoining="";roster=[];seats=null;mySeat=-1;phase="home";solo=false;
   $("overlay").hidden=true;show("home");
   history.replaceState(null,"",location.pathname);
 }

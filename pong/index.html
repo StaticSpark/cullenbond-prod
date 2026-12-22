@@ -81,7 +81,7 @@ input::placeholder{color:#9fc7ae}
 <label for="nameInput">Your name</label>
 <input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
 <div class="row"><button class="big" id="createBtn">+ Create party</button>
-<button class="ghost" id="soloBtn">▶ Play vs bot</button></div>
+<button class="ghost" id="soloBtn">🤖 Practice vs bot</button></div>
 <label for="codeInput">Party code</label>
 <div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
 <button class="ghost" id="joinBtn" style="flex:none">Join</button></div>
@@ -93,7 +93,7 @@ Arc = 1 cup, can't be touched. Bounce = 2 cups,<br>but they can <b>knock it out<
 <section id="lobby" hidden>
 <div class="row" style="margin-top:2px"><span id="partyCode">····</span>
 <button class="ghost sq" id="copyBtn" title="Copy code" aria-label="Copy code">⧉</button>
-<button class="ghost" id="inviteBtn">Text invite</button></div>
+<button class="ghost" id="inviteBtn">＋ Invite</button></div>
 <div class="roster" id="roster"></div>
 <p class="note" id="lobbyNote">Connecting…</p>
 <button class="big" id="startBtn" disabled style="width:100%">▶ Start game</button>
@@ -115,7 +115,7 @@ Arc = 1 cup, can't be touched. Bounce = 2 cups,<br>but they can <b>knock it out<
 <div class="row" style="margin-top:7px"><button class="ghost" id="homeBtn" style="min-height:42px">Leave</button>
 <a href="../game-night/" style="text-align:center;color:#F2B33D;font-weight:800;text-decoration:none">♞ Back to party</a></div>
 </section>
-<p class="ver">Pong v20261221b · whole table · Game Night party · free</p>
+<p class="ver">Pong v20261221c · party-no-bots-20261221 · whole table · Game Night party · free</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -448,8 +448,7 @@ function leaderStart(){
   let ps;
   if(solo)ps=[{id:"ME",name:myName,bot:false},{id:"BOT",name:"Bot",bot:true}];
   else{ps=roster.filter(r=>r.connected).slice(0,4).map(r=>({id:r.id,name:r.name,bot:false}));
-    if(ps.length<2)ps.push({id:"BOT",name:"Bot",bot:true});
-    if(ps.length===3)ps.push({id:"BOT",name:"Bot",bot:true});}
+    if(ps.length!==2&&ps.length!==4){$("lobbyErr").textContent="Pong party needs 2 or 4 real people — no bots. Invite a friend with ＋ Invite, or Practice vs bot.";return;}}
   ps.forEach((p,i)=>p.team=i%2);
   startGame(ps);
   if(!solo)sendControl("BP_START:"+ps.map(p=>p.id).join(",")+":"+ps.map(p=>p.name).join("|"));
@@ -488,16 +487,17 @@ function handleControl(text,fromId){
 function renderLobby(){
   $("partyCode").textContent=partyCode||"····";
   const rows=roster.map((r,i)=>`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>${i%2===0?"🔵":"🔴"}${i===0?" HOST 👑":(r.connected?"":" away")}</span></div>`);
-  if(roster.length<2)rows.push(`<div>Bot 🤖<span>🔴 bot fills</span></div>`);
-  if(roster.length===3)rows.push(`<div>Bot 🤖<span>🔴 bot fills</span></div>`);
+  if(roster.length<2)rows.push(`<div>Empty seat<span>waiting for a real person</span></div>`);
+  if(roster.length===3)rows.push(`<div>Empty seat<span>waiting for a 4th real person</span></div>`);
   $("roster").innerHTML=rows.join("")||"<div>Connecting…</div>";
   const lead=iAmLeader();
-  $("startBtn").disabled=!lead||!roster.length;
+  $("startBtn").disabled=!lead||(roster.filter(r=>r.connected).length!==2&&roster.filter(r=>r.connected).length!==4);
   $("lobbyNote").textContent=(lead?"You're the host — Start when everyone's in. "
     :"Waiting for "+(hostName||(roster[0]&&roster[0].name)||"the host")+" to start. ")
     +"🔵 vs 🔴, your cups at the bottom.";
 }
 async function joinParty(code){
+  if(window.__gnJoining===code||(room&&partyCode===code))return;window.__gnJoining=code;
   partyCode=code;solo=false;phase="lobby";show("lobby");renderLobby();
   if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
   try{
@@ -590,7 +590,7 @@ $("throwBtn").onclick=()=>{
     if(applyThrow(mySeat,a,p,shotType,id,true)&&!solo)
       sendControl("BP_THROW:"+mySeat+":"+Math.round(a*1000)+":"+Math.round(p*1000)+":"+shotType+":"+id);}};
 function leave(){try{if(room)room.leave();}catch(e){}
-  room=null;roster=[];players=[];mySeat=-1;phase="home";solo=false;stopMeter();
+  room=null;window.__gnJoining="";roster=[];players=[];mySeat=-1;phase="home";solo=false;stopMeter();
   pending=null;incoming=[];
   $("overlay").hidden=true;show("home");
   history.replaceState(null,"",location.pathname);}

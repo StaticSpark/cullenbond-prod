@@ -553,13 +553,14 @@ function addChat(name,text){
   $("ticker").textContent="💬 "+name+": "+text;
 }
 async function joinParty(code){
+  if(window.__gnJoining===code||(room&&partyCode===code))return;window.__gnJoining=code;
   partyCode=code;solo=false;roster=[{id:"PENDING",name:myName,connected:true}];show("lobby");renderLobby();
   $("lobbyNote").textContent="Connecting to party "+code+"…";
   if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
   try{const client=new window.Colyseus.Client(SERVER);
     room=await client.joinOrCreate("darts",{queue:"private",code:"PK-"+code,name:myName});
   }catch(e){$("lobbyErr").textContent="Couldn't reach the party. Check the code and connection, then try again.";
-    $("lobbyNote").textContent="Not connected.";return;}
+    $("lobbyNote").textContent="Not connected.";window.__gnJoining="";return;}
   myId=room.sessionId;
   const sync=()=>{roster=[];
     if(room.state&&room.state.players)
@@ -631,7 +632,7 @@ $("inviteBtn").onclick=async()=>{
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
   catch(e){prompt("Copy your invite link:",text);}};
 function leave(){try{if(room)room.leave();}catch(e){}
-  room=null;roster=[];seats=null;mySeat=-1;phase="home";solo=false;
+  room=null;window.__gnJoining="";roster=[];seats=null;mySeat=-1;phase="home";solo=false;
   $("overlay").hidden=true;show("home");history.replaceState(null,"",location.pathname);}
 $("leaveBtn").onclick=leave;$("homeBtn").onclick=leave;
 const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();

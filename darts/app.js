@@ -92,7 +92,10 @@
       note.hidden = false;
       note.textContent = '🎉 Game Night party ' + party +
         (host ? ' · ' + host + "'s party" : '') +
-        ' — tap Together (host) or Join with the code your host shares.';
+        ' carried in — no code to type. Host taps Together, guests tap Join with a code (filled in for you).';
+      var homeNote = el('party-note-home');
+      if (homeNote) { homeNote.hidden = false; homeNote.textContent = '🎉 Party ' + party + ' carried from Game Night — tap Play, no code to type.'; }
+      var jc0 = el('join-code'); if (jc0 && !jc0.value) jc0.value = party;
     }
     try { window.localStorage.setItem('darts-party', party); } catch (e) {}
   })();

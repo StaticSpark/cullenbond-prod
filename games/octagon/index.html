@@ -1176,8 +1176,11 @@ setInterval(()=>{let changed=false;
 addEventListener('beforeunload',()=>{if(qJoined&&qNet)qNet.publish(qTopics[qMode],{type:'qleave',id:myId,name:myName,mode:qMode})});
 qRender();
 
-// Prefill from invite link ?room=XXXX-XXXX
-{const q=new URLSearchParams(location.search),r=cleanRoomCode(inviteCodeFromSearch(location.search));
+// Prefill from invite link ?room=XXXX-XXXX, or Game Night party in memory
+{const q=new URLSearchParams(location.search);let r=cleanRoomCode(inviteCodeFromSearch(location.search));
+ if(!r){try{const mem=JSON.parse(localStorage.getItem('gn_party')||'null');
+   if(mem&&mem.game==='octagon'&&mem.code){r=cleanRoomCode(String(mem.code).toUpperCase()+'-'+String(mem.code).toUpperCase());
+     if(mem.me&&!$('name').value)$('name').value=cleanName(mem.me);}}catch(e){}}
  if(q.get('name'))$('name').value=cleanName(q.get('name'));
  if(r){$('room').value=r;document.getElementById('familydetails').open=true;renderInvite();
   if(colyEnabled){$('roommsg').textContent='Invite '+r+' — joining server room…';colyJoinPrivate(r)}

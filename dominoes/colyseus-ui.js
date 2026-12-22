@@ -709,6 +709,10 @@
   }
   function partyConnect() {
     notice = 'Joining party ' + party.party + '\u2026'; draw();
+    try { var bn = document.createElement('div'); bn.id = 'gn-party-banner';
+      bn.textContent = '\uD83C\uDF89 Party ' + party.party + ' carried from Game Night \u2014 joining your party room\u2026 no code to type.';
+      bn.style.cssText = 'position:sticky;top:0;z-index:50;background:#ffd75e;color:#07281a;font:900 15px system-ui;text-align:center;padding:10px 12px;border-radius:0 0 14px 14px';
+      document.body.insertBefore(bn, document.body.firstChild); } catch (e) {}
     connect(function (c) {
       if (party.isHost) {
         return c.createPrivate(party.code).catch(function () {
