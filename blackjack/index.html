@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e"><title>Blackjack 21 — free chips</title>
+<meta name="description" content="Blackjack 21 with your Game Night party, everyone vs the dealer. Free chips only, no real money, no sign-up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='8' y='8' width='84' height='84' rx='16' fill='%23ffffff'/%3E%3Ctext x='50' y='68' font-size='44' text-anchor='middle' fill='%23111111' font-weight='900'%3E21%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 0%,#14634a,#0b3d2e 70%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 12px calc(6px + env(safe-area-inset-bottom))}
+.topicons{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.topicons a{color:#FAF6EF;text-decoration:none;font-weight:800;font-size:.82rem;background:rgba(0,0,0,.35);border-radius:999px;padding:6px 10px}
+h1{text-align:center;font-size:2.1rem;letter-spacing:4px;margin:6px 0 0}
+.sub{text-align:center;color:#cfe8d8;margin:2px 0 6px;font-size:1rem}
+.free{text-align:center;font-weight:900;color:#12100E;background:#F2B33D;border-radius:999px;padding:6px 10px;margin:4px auto}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation;min-height:48px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.row button{flex:1}
+.big{background:#F2B33D;color:#12100E;font-size:1.15rem;box-shadow:0 4px 0 #b57f14}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #b57f14}
+.big:disabled{opacity:.45;box-shadow:none}
+.ghost{background:rgba(255,255,255,.14);color:#FAF6EF;font-size:1rem}
+label{display:block;font-weight:800;margin:10px 0 4px}
+input{width:100%;min-height:50px;font:inherit;font-size:1.1rem;font-weight:700;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;padding:8px 12px}
+input::placeholder{color:#9fc7ae}
+#codeInput{text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:1.4rem}
+.fan{display:flex;justify-content:center;margin:10px 0 2px}
+.card{width:62px;height:88px;background:#fff;color:#111;border-radius:9px;border:1px solid #bbb;position:relative;flex:none;box-shadow:0 3px 8px rgba(0,0,0,.35);user-select:none}
+.card .r{position:absolute;top:4px;left:6px;font-weight:900;font-size:1rem;line-height:1}
+.card .s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.9rem}
+.card.red{color:#C7431F}.fan .card{margin:0 -10px}
+.fan .card:nth-child(1){transform:rotate(-8deg)}.fan .card:nth-child(2){transform:rotate(8deg) translateY(-4px)}
+.note{text-align:center;color:#cfe8d8;font-size:.95rem;margin-top:10px}
+.err{text-align:center;color:#ffb4a2;font-weight:800;min-height:22px;margin-top:6px}
+.ver{text-align:center;color:#8fc7a8;font-size:.78rem;margin-top:auto;padding-top:4px}
+[hidden]{display:none!important}
+#partyCode{text-align:center;font-size:2.6rem;font-weight:900;letter-spacing:10px;color:#F2B33D;margin:4px 0}
+.roster div{background:rgba(0,0,0,.35);border-radius:12px;padding:10px 14px;margin:7px 0;font-weight:800;font-size:1.08rem;display:flex;justify-content:space-between;gap:8px}
+.roster span{color:#cfe8d8;font-size:.92rem}
+.roster .me{outline:2px solid #F2B33D}
+#chatLog{background:rgba(0,0,0,.3);border-radius:12px;padding:8px 12px;min-height:44px;max-height:76px;overflow:hidden;font-size:.95rem;margin-top:8px}
+#chatLog b{color:#F2B33D}
+#game{flex:1;display:flex;flex-direction:column;min-height:0}
+#topBar{display:flex;gap:8px;align-items:center;margin-top:6px}
+.pill{flex:1;background:rgba(0,0,0,.35);border-radius:12px;padding:6px 8px;text-align:center;font-weight:800}
+.pill b{color:#F2B33D;font-size:1.15rem}
+#homeBtn{padding:8px 12px;background:rgba(0,0,0,.35);color:#FAF6EF}
+#msg{text-align:center;min-height:26px;font-weight:800;font-size:1.02rem;padding:4px 0 0;color:#ffe9b0}
+#dealer{text-align:center;font-weight:900;font-size:1.05rem;margin-top:2px}
+#dealerCards{display:flex;justify-content:center;padding:8px 2px 2px;min-height:96px}
+#dealerCards .card{margin:0 -8px}
+.backCard{width:62px;height:88px;background:repeating-linear-gradient(45deg,#7a1f12,#7a1f12 5px,#a52f18 5px,#a52f18 10px);border:2px solid #fff;border-radius:9px;margin:0 -8px;flex:none}
+#seats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
+.seat{background:rgba(0,0,0,.35);border-radius:12px;padding:7px 6px;text-align:center;font-weight:800;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
+.seat .chips{color:#F2B33D}
+.seat.turn{outline:3px solid #F2B33D}
+.seat .cards{font-size:1rem}
+#myInfo{text-align:center;font-weight:900;font-size:1.05rem;margin-top:8px}
+#myInfo .chips{color:#F2B33D}
+#hand{display:flex;justify-content:center;padding:8px 2px 4px;min-height:96px}
+#hand .card{margin:0 -8px}
+#actions{display:flex;gap:8px;margin-top:6px}
+#actions button{flex:1;font-size:1.05rem}
+#ticker{text-align:center;color:#cfe8d8;font-size:.9rem;min-height:20px;margin-top:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:16px;width:100%;max-width:410px;text-align:center;max-height:92dvh;overflow:auto}
+.panel h2{margin:0 0 8px;font-size:1.35rem}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.98rem}td{padding:5px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
+td:last-child{text-align:right}
+.panel .big{width:100%}
+</style></head><body><main>
+<nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/">⚅ Dominoes</a></nav>
+
+<section id="home">
+<h1>BLACKJACK 21</h1><p class="sub">Everyone vs the dealer · your party</p>
+<p class="free">🪙 Free chips · no real money</p>
+<div class="fan" aria-hidden="true">
+<div class="card"><span class="r">A<br>♠</span><span class="s">♠</span></div>
+<div class="card red"><span class="r">K<br>♥</span><span class="s">♥</span></div>
+</div>
+<label for="nameInput">Your name</label>
+<input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
+<div class="row"><button class="big" id="createBtn">+ Create party</button>
+<button class="ghost" id="soloBtn">▶ Play vs dealer</button></div>
+<label for="codeInput">Party code</label>
+<div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="flex:1">
+<button class="ghost" id="joinBtn" style="flex:0 0 38%">Join</button></div>
+<p class="note">Same 4-letter code as Game Night. 1,000 free chips. Blackjack pays 3 to 2.</p>
+<p class="err" id="homeErr"></p>
+</section>
+
+<section id="lobby" hidden>
+<h1 style="font-size:1.6rem;letter-spacing:3px">BLACKJACK PARTY</h1>
+<p class="free">🪙 Free chips · no real money</p>
+<div id="partyCode">····</div>
+<div class="roster" id="roster"></div>
+<p class="note" id="lobbyNote">Connecting…</p>
+<div id="chatLog">💬 Say hi to your party</div>
+<div class="row"><input id="chatInput" maxlength="120" placeholder="Say something…" style="flex:1">
+<button class="ghost" id="chatSend" style="flex:0 0 28%">Send</button></div>
+<div class="row"><button class="big" id="startBtn" disabled>▶ Start game</button>
+<button class="ghost" id="inviteBtn">Text invite</button>
+<button class="ghost" id="leaveBtn">Leave</button></div>
+<p class="err" id="lobbyErr"></p>
+</section>
+
+<section id="game" hidden>
+<div id="topBar"><div class="pill">Dealer shows<br><b id="dealerShows">–</b></div>
+<div class="pill">Your bet<br><b id="myBet">0</b> 🪙</div>
+<button id="homeBtn">Leave</button></div>
+<div id="msg">Place your bet…</div>
+<div id="dealer">🎩 Dealer</div>
+<div id="dealerCards"></div>
+<div id="seats"></div>
+<div id="myInfo"></div>
+<div id="hand"></div>
+<div id="actions"></div>
+<div id="ticker"></div>
+</section>
+<p class="ver">Blackjack v20261221a · 21 · free chips · no real money</p>
+</main>
+<div id="overlay" hidden><div class="panel" id="panel"></div></div>
+<script src="colyseus.js"></script>
+<script>
+"use strict";
+/* Blackjack 21, free chips only — no real money, ever. Everyone at the
+   party table plays against the dealer; bots fill empty seats.
+   Transport: same interim pattern as Spades/Game Night — private room
+   code BJ-<partyCode> on the live server until a real blackjack room
+   ships. Only human actions travel (BJ_START/BJ_BET/BJ_ACT over room
+   chat); the shoe is seeded and bots/dealer are deterministic, so
+   every phone runs the identical hand. */
+const SERVER=(()=>{const q=new URLSearchParams(location.search).get("server")||"";
+  return /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q)?q
+    :"wss://colyseus-server-production-41edf067.up.railway.app";})();
+const SUITS=["♠","♥","♣","♦"],RANKS=["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+const BOT_NAMES=["Bot North","Bot East","Bot South","Bot West"];
+const START_CHIPS=1000,BET_OPTIONS=[10,25,50,100];
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const cleanName=s=>String(s||"").replace(/[:|<>]/g," ").replace(/\s+/g," ").trim().slice(0,18);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function normCode(raw){let s=String(raw||"").trim();
+  try{const u=new URL(s);s=u.searchParams.get("party")||u.searchParams.get("code")||u.searchParams.get("join")||s;}catch(e){}
+  s=s.toUpperCase().replace(/[^A-Z]/g,"");return s.length>=4?s.slice(0,4):"";}
+function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c="";
+  for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+let myName="",partyCode="",hostName=cleanName(qs.get("host")||"");
+let room=null,myId="",roster=[],seats=null,mySeat=-1,solo=false;
+let phase="home"; // home|lobby|betting|playing|dealer|over
+let deckCards=[],deckPtr=0,hands=[],dealerHand=[],chips=[1000,1000,1000,1000],bets=[0,0,0,0];
+let done=[false,false,false,false],turn=-1,busy=false,replaying=false,pendingEcho=null,echoTimer=null;
+let dealerRevealed=false;
+
+const isRed=c=>c.s===1||c.s===3;
+function cardEl(c){const d=document.createElement("div");d.className="card"+(isRed(c)?" red":"");
+  d.innerHTML=`<span class="r">${RANKS[c.r]}<br>${SUITS[c.s]}</span><span class="s">${SUITS[c.s]}</span>`;return d;}
+function show(id){for(const s of["home","lobby","game"])$(s).hidden=s!==id;}
+function msg(t){$("msg").textContent=t;}
+function handValue(hand){let total=0,aces=0;
+  for(const c of hand){if(c.r===12){total+=11;aces++;}else total+=Math.min(c.r+2,10);}
+  while(total>21&&aces>0){total-=10;aces--;}
+  return{total,soft:aces>0,blackjack:hand.length===2&&total===21};}
+function cardStr(c){return RANKS[c.r]+SUITS[c.s];}
+
+function seatIsBot(p){if(!seats)return true;const s=seats[p];
+  if(s.bot)return true;if(solo)return p!==0;
+  const r=roster.find(x=>x.id===s.id);return !r||!r.connected;}
+function iAmLeader(){if(solo)return true;
+  const humans=roster.filter(r=>r.connected);
+  if(hostName&&humans.some(r=>r.name===hostName))return myName===hostName;
+  return humans.length&&humans[0].id===myId;}
+function buildSeats(){const humans=roster.filter(r=>r.connected).slice(0,4);
+  const out=humans.map(r=>({id:r.id,name:r.name,bot:false}));
+  while(out.length<4)out.push({id:"BOT",name:BOT_NAMES[out.length],bot:true});return out;}
+
+function render(){
+  if(!seats)return;
+  $("myBet").textContent=mySeat>=0?bets[mySeat]:0;
+  const dv=dealerHand.length?handValue(dealerRevealed?dealerHand:[dealerHand[0]]):null;
+  $("dealerShows").textContent=dealerHand.length?(dealerRevealed?handValue(dealerHand).total:handValue([dealerHand[0]]).total):"–";
+  $("dealer").textContent="🎩 Dealer"+(dealerHand.length&&dealerRevealed?" — "+handValue(dealerHand).total:"");
+  const dc=$("dealerCards");dc.innerHTML="";
+  dealerHand.forEach((c,i)=>{
+    if(i===1&&!dealerRevealed){const b=document.createElement("div");b.className="backCard";dc.appendChild(b);}
+    else dc.appendChild(cardEl(c));});
+  const order=[0,1,2,3].filter(p=>p!==mySeat);
+  $("seats").innerHTML=order.map(p=>{
+    const s=seats[p],v=hands[p].length?handValue(hands[p]):null;
+    return `<div class="seat${turn===p&&phase!=="over"?" turn":""}">
+      ${esc(s.name)}${s.bot?" 🤖":""}<br><span class="chips">🪙 ${chips[p]}</span>
+      ${bets[p]?`<br>bet ${bets[p]}`:""}
+      ${hands[p].length?`<br><span class="cards">${hands[p].map(cardStr).join(" ")}</span><br>${v.total>21?"Bust 💥":v.blackjack?"Blackjack! 🎉":v.total}`:""}
+      </div>`;}).join("");
+  if(mySeat>=0){
+    const v=hands[mySeat].length?handValue(hands[mySeat]):null;
+    $("myInfo").innerHTML=`${esc(seats[mySeat].name)} (you) · <span class="chips">🪙 ${chips[mySeat]} free chips</span>`+
+      (v?` · hand <b>${v.total>21?"Bust 💥":v.blackjack?"Blackjack! 🎉":v.total+(v.soft?" soft":"")}</b>`:"");
+    const handEl=$("hand");handEl.innerHTML="";
+    hands[mySeat].forEach(c=>handEl.appendChild(cardEl(c)));
+  }else{$("myInfo").textContent="Watching — seated next hand";$("hand").innerHTML="";}
+  renderActions();
+}
+function renderActions(){
+  const a=$("actions");a.innerHTML="";
+  if(mySeat<0||turn!==mySeat||busy||phase==="over"||phase==="dealer")return;
+  const mk=(label,cls,fn)=>{const b=document.createElement("button");
+    b.className=cls;b.textContent=label;b.onclick=fn;a.appendChild(b);};
+  if(phase==="betting"){
+    for(const amt of BET_OPTIONS)if(chips[mySeat]>=amt)
+      mk("🪙 "+amt,amt===25?"big":"ghost",()=>humanBet(amt));
+  }else if(phase==="playing"){
+    mk("Hit","big",()=>humanAct("hit"));
+    mk("Stand","ghost",()=>humanAct("stand"));
+    if(hands[mySeat].length===2&&chips[mySeat]>=bets[mySeat])
+      mk("Double","ghost",()=>humanAct("double"));
+  }
+}
+function renderLobby(){
+  $("partyCode").textContent=partyCode||"····";
+  const humans=roster.filter(r=>r.connected),rows=[];
+  for(let i=0;i<4;i++){const r=humans[i];
+    rows.push(r?`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>🪙 1,000 free</span></div>`
+               :`<div>${BOT_NAMES[i]} 🤖<span>bot fills this seat</span></div>`);}
+  if(humans.length>4)rows.push(`<div>+${humans.length-4} watching<span>seated next hand</span></div>`);
+  $("roster").innerHTML=rows.join("");
+  const leader=iAmLeader();
+  $("startBtn").disabled=!leader||!room;
+  $("startBtn").textContent=leader?"▶ Start game":("Waiting for "+(hostName||"the leader")+"…");
+  $("lobbyNote").textContent=humans.length+" real "+(humans.length===1?"person":"people")+
+    " here — bots fill empty seats 🤖. Everyone vs the dealer.";
+}
+
+function shuffled(seed){const rnd=mulberry32(seed>>>0),d=[];
+  for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r});
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
+function startHand(seed,newSeats,newChips){
+  seats=newSeats;chips=newChips.slice();
+  mySeat=solo?0:seats.findIndex(s=>s.id===myId&&!s.bot);
+  deckCards=shuffled(seed);deckPtr=0;
+  hands=[[],[],[],[]];dealerHand=[];bets=[0,0,0,0];
+  done=[false,false,false,false];dealerRevealed=false;
+  phase="betting";turn=0;busy=false;
+  $("overlay").hidden=true;show("game");render();
+  msg(seats[turn].name+" bets first — free chips");
+  schedule();
+}
+function applyBet(p,amt){
+  if(phase!=="betting"||turn!==p||bets[p]>0)return false;
+  amt=Math.max(1,Math.min(amt,chips[p]));chips[p]-=amt;bets[p]=amt;
+  if(p===3){dealCards();}
+  else{turn=p+1;msg(seats[p].name+" bet "+amt+" 🪙 — "+seats[turn].name+" to bet");}
+  render();schedule();return true;
+}
+function dealCards(){
+  for(let k=0;k<2;k++){for(let p=0;p<4;p++)hands[p].push(deckCards[deckPtr++]);
+    dealerHand.push(deckCards[deckPtr++]);}
+  phase="playing";turn=0;
+  for(let p=0;p<4;p++)if(handValue(hands[p]).blackjack)done[p]=true;
+  advanceTurn();
+  msg("Dealer shows "+cardStr(dealerHand[0])+" — "+(turn>=0?seats[turn].name+"'s turn":"dealer plays"));
+  render();schedule();
+}
+function advanceTurn(){
+  while(turn<4&&(done[turn]||handValue(hands[turn]).total>=21))turn++;
+  if(turn>=4){phase="dealer";dealerPlay();}
+}
+function applyAct(p,action){
+  if(phase!=="playing"||turn!==p||done[p])return false;
+  if(action==="hit"){hands[p].push(deckCards[deckPtr++]);
+    const v=handValue(hands[p]);
+    if(v.total>=21){done[p]=true;turn=p+1;advanceTurn();}
+    msg(seats[p].name+" hit — "+(v.total>21?"bust 💥":v.total));
+  }else if(action==="stand"){done[p]=true;turn=p+1;advanceTurn();
+    msg(seats[p].name+" stands on "+handValue(hands[p]).total);
+  }else if(action==="double"){
+    if(hands[p].length!==2||chips[p]<bets[p])return false;
+    chips[p]-=bets[p];bets[p]*=2;
+    hands[p].push(deckCards[deckPtr++]);done[p]=true;turn=p+1;advanceTurn();
+    msg(seats[p].name+" doubled — "+handValue(hands[p]).total);
+  }else return false;
+  render();schedule();return true;
+}
+function dealerPlay(){
+  dealerRevealed=true;render();
+  const step=()=>{
+    const v=handValue(dealerHand);
+    const anyAlive=[0,1,2,3].some(p=>handValue(hands[p]).total<=21);
+    if(anyAlive&&v.total<17){
+      dealerHand.push(deckCards[deckPtr++]);render();
+      msg("Dealer hits — "+handValue(dealerHand).total);
+      if(replaying)step();else setTimeout(step,800);
+    }else finishHand();
+  };
+  if(replaying)step();else setTimeout(step,800);
+}
+function finishHand(){
+  phase="over";turn=-1;dealerRevealed=true;
+  const dv=handValue(dealerHand);
+  const rows=[];
+  for(let p=0;p<4;p++){
+    const v=handValue(hands[p]);let result,delta;
+    if(v.total>21){result="Bust 💥";delta=0;}
+    else if(v.blackjack&&!dv.blackjack){result="Blackjack! 🎉 pays 3:2";delta=bets[p]+Math.floor(bets[p]*1.5);}
+    else if(dv.total>21){result="Dealer bust — you win 🎉";delta=bets[p]*2;}
+    else if(v.total>dv.total){result="You win 🎉";delta=bets[p]*2;}
+    else if(v.total===dv.total){result="Push — bet back";delta=bets[p];}
+    else{result="Dealer wins";delta=0;}
+    chips[p]+=delta;
+    rows.push(`<tr><td>${esc(seats[p].name)}${seats[p].bot?" 🤖":""}${p===mySeat?" (you)":""}<br>${hands[p].map(cardStr).join(" ")} = ${v.total}</td><td>${result}</td><td>🪙 ${chips[p]}</td></tr>`);
+  }
+  render();
+  msg("Dealer "+dv.total+(dv.total>21?" — bust 💥":""));
+  if(solo){try{localStorage.setItem("bj_chips",String(chips[0]));}catch(e){}}
+  const leader=iAmLeader();
+  $("panel").innerHTML=`<h2>🎩 Dealer ${dv.total}${dv.total>21?" — bust":""}</h2>
+    <p style="color:#cfe8d8;margin:0">${dealerHand.map(cardStr).join(" ")} · free chips, no real money</p>
+    <table>${rows.join("")}</table>
+    ${leader?`<button class="big" id="again">Next hand ▶</button>`
+            :`<p>Waiting for ${esc(hostName||"the leader")}…</p>`}`;
+  $("overlay").hidden=false;
+  if(leader)$("again").onclick=()=>leaderStart(false);
+}
+function botBet(p){return Math.min(25,chips[p]);}
+function botAction(p){const v=handValue(hands[p]);
+  const dealerUp=Math.min(dealerHand[0].r+2,10);
+  if(hands[p].length===2&&(v.total===10||v.total===11)&&dealerUp<=9&&chips[p]>=bets[p])return"double";
+  if(v.soft)return v.total<18?"hit":"stand";
+  if(v.total<12)return"hit";
+  if(v.total<=16)return dealerUp>=7?"hit":"stand";
+  return"stand";}
+function schedule(){
+  if(replaying||busy||phase==="over"||phase==="dealer")return;
+  if(turn<0||turn>3)return;
+  if(turn===mySeat){render();
+    msg(phase==="betting"?"Your bet — free chips 🪙":
+      "Your turn — "+handValue(hands[mySeat]).total+" vs dealer "+cardStr(dealerHand[0]));
+    return;}
+  if(seatIsBot(turn)){busy=true;render();
+    setTimeout(()=>{busy=false;
+      if(phase==="betting")applyBet(turn,botBet(turn));
+      else applyAct(turn,botAction(turn));},750);}
+  else{msg("Waiting for "+seats[turn].name+"…");render();}
+}
+
+function sendControl(text){if(solo||!room)return;pendingEcho=text;
+  try{room.send("chat",{text});}catch(e){}
+  clearTimeout(echoTimer);
+  echoTimer=setTimeout(()=>{if(pendingEcho===text)sendControl(text);},3000);}
+function humanBet(amt){if(applyBet(mySeat,amt))sendControl("BJ_BET:"+mySeat+":"+amt);}
+function humanAct(a){if(applyAct(mySeat,a))sendControl("BJ_ACT:"+mySeat+":"+a);}
+function leaderStart(reset){
+  const seed=(Math.random()*4294967295)>>>0;
+  const newSeats=solo?[{id:"ME",name:myName,bot:false},
+    {id:"BOT",name:BOT_NAMES[1],bot:true},{id:"BOT",name:BOT_NAMES[2],bot:true},
+    {id:"BOT",name:BOT_NAMES[3],bot:true}]:buildSeats();
+  let newChips=reset?[START_CHIPS,START_CHIPS,START_CHIPS,START_CHIPS]:chips.slice();
+  if(solo&&reset){try{const saved=+localStorage.getItem("bj_chips");
+    if(saved>=10)newChips[0]=saved;}catch(e){}}
+  newChips=newChips.map(c=>c<10?START_CHIPS:c); // free rebuy, always
+  startHand(seed,newSeats,newChips);
+  if(!solo)sendControl("BJ_START:"+seed+":"+newChips.join(",")+":"+
+    newSeats.map(s=>s.id).join(",")+":"+newSeats.map(s=>s.name).join("|"));
+}
+function advanceReplayBots(){let guard=0;
+  while(guard++<100&&seats&&turn>=0&&turn<4&&(phase==="betting"||phase==="playing")&&seatIsBot(turn)&&turn!==mySeat){
+    const ok=phase==="betting"?applyBet(turn,botBet(turn)):applyAct(turn,botAction(turn));
+    if(!ok)break;}}
+function handleControl(text,fromId){
+  if(fromId===myId){ // own echo, already applied locally
+    if(pendingEcho===text){pendingEcho=null;clearTimeout(echoTimer);}
+    return;}
+  const parts=String(text).split(":");
+  if(parts[0]==="BJ_START"&&parts.length>=5){
+    const seed=+parts[1],newChips=parts[2].split(",").map(Number);
+    const ids=parts[3].split(","),names=parts.slice(4).join(":").split("|");
+    if(ids.length!==4||names.length!==4||newChips.length!==4)return;
+    startHand(seed,ids.map((id,i)=>({id,name:cleanName(names[i])||BOT_NAMES[i],bot:id==="BOT"})),newChips);
+  }else if(parts[0]==="BJ_BET"){const p=+parts[1];
+    if(seats&&seats[p]&&seats[p].id===fromId)applyBet(p,+parts[2]);
+  }else if(parts[0]==="BJ_ACT"){const p=+parts[1];
+    if(seats&&seats[p]&&seats[p].id===fromId)applyAct(p,parts[2]);}
+}
+function addChat(name,text){
+  const log=$("chatLog");
+  if(log.textContent.includes("Say hi"))log.innerHTML="";
+  const div=document.createElement("div");
+  div.innerHTML="<b>"+esc(name)+":</b> "+esc(text);log.appendChild(div);
+  while(log.children.length>3)log.removeChild(log.firstChild);
+  $("ticker").textContent="💬 "+name+": "+text;
+}
+async function joinParty(code){
+  partyCode=code;solo=false;show("lobby");renderLobby();
+  $("lobbyNote").textContent="Connecting to party "+code+"…";
+  if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
+  try{const client=new window.Colyseus.Client(SERVER);
+    room=await client.joinOrCreate("darts",{queue:"private",code:"BJ-"+code,name:myName});
+  }catch(e){$("lobbyErr").textContent="Couldn't reach the party. Check the code and connection, then try again.";
+    $("lobbyNote").textContent="Not connected.";return;}
+  myId=room.sessionId;
+  const sync=()=>{roster=[];
+    if(room.state&&room.state.players)
+      room.state.players.forEach((p,id)=>roster.push({id,name:cleanName(p.name)||"Player",connected:p.connected!==false}));
+    if(phase==="lobby"||phase==="home")renderLobby();else{render();schedule();}};
+  room.onStateChange(sync);
+  if(room.state&&room.state.players&&room.state.players.onAdd)room.state.players.onAdd(sync);
+  if(room.state&&room.state.players&&room.state.players.onRemove)room.state.players.onRemove(sync);
+  room.onMessage("chat",m=>{if(!m||typeof m.text!=="string")return;
+    if(m.text.startsWith("BJ_"))handleControl(m.text,m.from);
+    else if(!m.text.startsWith("GN_"))addChat(cleanName(m.name)||"Player",m.text.slice(0,120));});
+  room.onMessage("chat-history",m=>{if(!m||!Array.isArray(m.messages))return;
+    replaying=true;
+    for(const h of m.messages)if(h&&typeof h.text==="string"&&h.text.startsWith("BJ_")){
+      handleControl(h.text,h.from);advanceReplayBots();}
+    replaying=false;busy=false;
+    if(phase!=="lobby"&&phase!=="home"){render();schedule();}});
+  room.onMessage("chat-rejected",()=>{});
+  room.onMessage("welcome",()=>{});
+  room.onLeave(()=>{if(phase!=="home")$("lobbyErr").textContent="Connection dropped — reload to rejoin party "+partyCode+".";});
+  phase="lobby";sync();
+  setTimeout(()=>{try{if(room&&roster.filter(r=>r.connected).length>=2)room.send("start",{});}catch(e){}},20*60*1000);
+  history.replaceState(null,"","?party="+code+"&name="+encodeURIComponent(myName)+
+    (hostName?"&host="+encodeURIComponent(hostName):""));
+}
+
+function saveName(){try{localStorage.setItem("gn_name",myName);
+  const p=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"{}");
+  p.nickname=myName;localStorage.setItem("gamenight.profile.v1",JSON.stringify(p));}catch(e){}}
+function readName(){myName=cleanName($("nameInput").value);
+  if(!myName){$("homeErr").textContent="Type your name first 🙂";$("nameInput").focus();return false;}
+  $("homeErr").textContent="";saveName();return true;}
+try{const p=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"{}");
+  $("nameInput").value=cleanName(qs.get("name")||p.nickname||localStorage.getItem("gn_name")||"");
+}catch(e){$("nameInput").value=cleanName(qs.get("name")||"");}
+$("createBtn").onclick=()=>{if(!readName())return;hostName=myName;joinParty(newCode());};
+$("joinBtn").onclick=()=>{if(!readName())return;
+  const code=normCode($("codeInput").value);
+  if(!code){$("homeErr").textContent="Type the 4-letter party code.";$("codeInput").focus();return;}
+  joinParty(code);};
+$("codeInput").addEventListener("input",()=>{
+  const code=normCode($("codeInput").value);
+  if(code&&$("codeInput").value.replace(/[^A-Za-z]/g,"").length>=4&&readName())joinParty(code);});
+$("soloBtn").onclick=()=>{if(!readName())return;
+  solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];leaderStart(true);};
+$("startBtn").onclick=()=>{if(iAmLeader())leaderStart(true);};
+$("chatSend").onclick=sendChat;
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat();});
+function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
+  if(!t||!room)return;$("chatInput").value="";
+  try{room.send("chat",{text:t});}catch(e){}}
+$("inviteBtn").onclick=async()=>{
+  const link=location.origin+location.pathname+"?party="+partyCode+"&host="+encodeURIComponent(hostName||myName);
+  const text="Join my Blackjack party 🎩 free chips, no real money "+link+" (party code "+partyCode+")";
+  try{if(navigator.share){await navigator.share({title:"Blackjack 21",text,url:link});return;}}catch(e){if(e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
+  catch(e){prompt("Copy your invite link:",text);}};
+function leave(){try{if(room)room.leave();}catch(e){}
+  room=null;roster=[];seats=null;mySeat=-1;phase="home";solo=false;
+  $("overlay").hidden=true;show("home");history.replaceState(null,"",location.pathname);}
+$("leaveBtn").onclick=leave;$("homeBtn").onclick=leave;
+const startCode=normCode(qs.get("party")||qs.get("join")||qs.get("code")||"");
+if(startCode&&readName())joinParty(startCode);
+else if(startCode)$("codeInput").value=startCode;
+</script></body></html>

@@ -875,6 +875,10 @@ const GAMES=[
   carry:u=>{u.searchParams.set("room",S.code);}},
  {id:"solitaire",name:"Solitaire",ico:'<span style="display:inline-flex;gap:2px"><span style="background:#fff;color:#C7431F;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span><span style="background:#fff;color:#111;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">K♠</span></span>',ds:"solo · own board",pl:"1–4 players",wide:true,
   url:"https://cullenbond.com/solitaire/",carry:()=>{}},
+ {id:"poker",wide:true,name:"Poker",ico:"🃏",ds:"five-card draw · free chips",pl:"2–4 players · no real money",
+  url:"https://cullenbond.com/poker/",carry:()=>{}},
+ {id:"blackjack",wide:true,name:"Blackjack 21",ico:"21",ds:"everyone vs dealer · free chips",pl:"2–4 players · no real money",
+  url:"https://cullenbond.com/blackjack/",carry:()=>{}},
 ];
 const q=new URLSearchParams(location.search);
 /* Accepts 4-char code, lowercase, spaces/dash, pasted invite link/text
