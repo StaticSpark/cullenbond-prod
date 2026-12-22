@@ -135,7 +135,7 @@ td:last-child{text-align:right}
 <div id="actions"></div>
 <div id="ticker"></div>
 </section>
-<p class="ver">Blackjack v20261221b · 21 · free chips · no real money</p>
+<p class="ver">Blackjack v20261221c · 21 · free chips · no real money</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -172,7 +172,7 @@ function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c="";
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
   t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
-let myName="",partyCode="",hostName=cleanName(qs.get("host")||"");
+let myName="",partyCode="",hostName="";
 let room=null,myId="",roster=[],seats=null,mySeat=-1,solo=false;
 let phase="home"; // home|lobby|betting|playing|dealer|over
 let deckCards=[],deckPtr=0,hands=[],dealerHand=[],chips=[1000,1000,1000,1000],bets=[0,0,0,0];
@@ -450,8 +450,8 @@ async function joinParty(code){
   room.onLeave(()=>{if(phase!=="home")$("lobbyErr").textContent="Connection dropped — reload to rejoin party "+partyCode+".";});
   phase="lobby";sync();
   setTimeout(()=>{try{if(room&&roster.filter(r=>r.connected).length>=2)room.send("start",{});}catch(e){}},20*60*1000);
-  history.replaceState(null,"","?party="+code+"&name="+encodeURIComponent(myName)+
-    (hostName?"&host="+encodeURIComponent(hostName):""));
+  try{localStorage.setItem("gn_party",JSON.stringify({code:code,host:hostName||"",me:myName,game:"blackjack",mode:"host",started:true}));}catch(e){}
+  history.replaceState(null,"",location.pathname); // clean URL, party in memory
 }
 
 function saveName(){try{localStorage.setItem("gn_name",myName);
@@ -461,8 +461,8 @@ function readName(){myName=cleanName($("nameInput").value);
   if(!myName){$("homeErr").textContent="Type your name first 🙂";$("nameInput").focus();return false;}
   $("homeErr").textContent="";saveName();return true;}
 try{const p=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"{}");
-  $("nameInput").value=cleanName(qs.get("name")||p.nickname||localStorage.getItem("gn_name")||"");
-}catch(e){$("nameInput").value=cleanName(qs.get("name")||"");}
+  $("nameInput").value=cleanName(p.nickname||localStorage.getItem("gn_name")||"");
+}catch(e){$("nameInput").value="";}
 $("createBtn").onclick=()=>{if(!readName())return;hostName=myName;joinParty(newCode());};
 $("joinBtn").onclick=()=>{if(!readName())return;
   const code=normCode($("codeInput").value);
@@ -480,7 +480,7 @@ function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
   if(!t||!room)return;$("chatInput").value="";
   try{room.send("chat",{text:t});}catch(e){}}
 $("inviteBtn").onclick=async()=>{
-  const link=location.origin+location.pathname+"?party="+partyCode+"&host="+encodeURIComponent(hostName||myName);
+  const link=location.origin+location.pathname+"?code="+partyCode;
   const text="Join my Blackjack party 🎩 free chips, no real money "+link+" (party code "+partyCode+")";
   try{if(navigator.share){await navigator.share({title:"Blackjack 21",text,url:link});return;}}catch(e){if(e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
@@ -489,7 +489,11 @@ function leave(){try{if(room)room.leave();}catch(e){}
   room=null;roster=[];seats=null;mySeat=-1;phase="home";solo=false;
   $("overlay").hidden=true;show("home");history.replaceState(null,"",location.pathname);}
 $("leaveBtn").onclick=leave;$("homeBtn").onclick=leave;
-const startCode=normCode(qs.get("party")||qs.get("join")||qs.get("code")||"");
+const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();
+if(GN_MEM.host)hostName=cleanName(GN_MEM.host);
+if(GN_MEM.me&&!$("nameInput").value)$("nameInput").value=cleanName(GN_MEM.me);
+const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="blackjack"?normCode(GN_MEM.code||""):"");
+try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
 </script></body></html>

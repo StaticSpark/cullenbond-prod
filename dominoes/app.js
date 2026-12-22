@@ -21,9 +21,7 @@
   if (friendMatch) {
     document.addEventListener('DOMContentLoaded', function () {
       var code = friendMatch[1].toUpperCase().replace(/-/g, '');
-      var nameM = window.location.search.match(/[?&]name=([^&#]+)/);
-      var fname = 'Friend';
-      try { fname = nameM ? decodeURIComponent(nameM[1]).slice(0, 16) : 'Friend'; } catch (e) {}
+      var fname = 'Friend'; // name never trusted from URL
       try {
         var list = JSON.parse(window.localStorage.getItem('dominoes-friends-v1') || '[]');
         if (!list.some(function (f) { return f.code === code; })) {
@@ -131,10 +129,7 @@
     } catch (e) { return 'Guest-0001'; }
   }
   function myName() {
-    // 21h Game Night handoff: ?name=Nick prefills + persists.
-    var fromUrl = '';
-    try { fromUrl = (new URLSearchParams(window.location.search).get('name') || '').trim(); } catch (e) {}
-    if (fromUrl && !/^(player|you|guest)$/i.test(fromUrl)) return setName(fromUrl);
+    // URL-safe: name from memory/profile only, never ?name=.
     var typed = (el('play-name').value || '').trim() ||
       ((el('join-name') || {}).value || '').trim() ||
       ((el('splash-name') || {}).value || '').trim() || savedName();
@@ -674,7 +669,7 @@
           window.localStorage.setItem('dominoes-blocked-v1', JSON.stringify(blocked.slice(-200)));
         } catch (e) {}
         if (b.hasAttribute('data-mod-report')) {
-          window.open('support.html?report=1&name=' + encodeURIComponent(person.name) + '&id=' + encodeURIComponent(person.id || '') + '&context=room&ts=' + encodeURIComponent(new Date().toISOString()), '_blank');
+          window.open('support.html?report=1&context=room&ts=' + encodeURIComponent(new Date().toISOString()), '_blank');
           el('net-status').textContent = 'Blocked. Send the report that opened — reviewed within 24 hours.';
         } else {
           el('net-status').textContent = person.name + ' blocked on this device.';
@@ -1546,15 +1541,15 @@
   // party code prefills the join box (server codes auto-join below).
   try {
     if (window.__DOMINOES_TRANSPORT__ !== 'colyseus' && el('mqtt-home')) el('mqtt-home').hidden = false; if (window.__DOMINOES_TRANSPORT__ !== 'colyseus' && el('solo-start')) el('solo-start').style.display = '';
-    var partyParam = new URLSearchParams(window.location.search).get('party');
+    var partyParam = new URLSearchParams(window.location.search).get('code');
     if (partyParam && window.__DOMINOES_TRANSPORT__ !== 'colyseus' && el('join-code') && !el('join-code').value) {
       el('join-code').value = partyParam;
       el('join-panel').hidden = false;
     }
-    if (new URLSearchParams(window.location.search).get('name')) myName();
+
   } catch (e) {}
   var serverJoin = window.DominoesColyseus && window.DominoesColyseus.parseJoinCode(window.location.search);
-  var joinParam = serverJoin ? null : /[?&]join=([A-Za-z-]{4,7})(?![A-Za-z0-9-])/i.exec(window.location.search);
+  var joinParam = serverJoin ? null : /[?&]code=([A-Za-z-]{4,7})(?![A-Za-z0-9-])/i.exec(window.location.search);
   var joinCodeNorm = joinParam ? L.normalizeRoomCode(joinParam[1]) : null;
   if (joinCodeNorm && !isDemo && savedName()) {
     el('join-code').value = joinCodeNorm; joinParty();

@@ -263,7 +263,7 @@
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221k · domino-marble</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221l · domino-marble</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -833,7 +833,7 @@ return {toQR:toQR,qrMatrix:qrMatrix,qrBmpDataUri:qrBmpDataUri};
 </script>
 <script>
 "use strict";
-/* Game Night v20261221k — roster readable (names unclipped, chat under names),
+/* Game Night v20261221l — roster readable (names unclipped, chat under names),
    reconnect+throttled GN sends (web parity with Expo), host-picks default,
    copy = code only (two-squares icon), chat popup/highlight, host-only Start.
    v20261221j — real invites only: a link/QR only carries a party
@@ -862,23 +862,20 @@ const SERVER=new URLSearchParams(location.search).get("server")||"wss://colyseus
 const GAMES=[
  {id:"dominoes",name:"Dominoes",ico:'<svg class="dom-marble" width="54" height="54" viewBox="0 0 200 200" aria-hidden="true" role="img"><defs><radialGradient id="dm-g" cx="35%" cy="28%" r="85%"><stop offset="0%" stop-color="#4cc978"/><stop offset="45%" stop-color="#1d7a3a"/><stop offset="100%" stop-color="#0a2e1a"/></radialGradient><linearGradient id="dm-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffdf4"/><stop offset="55%" stop-color="#fff3d6"/><stop offset="100%" stop-color="#ecd9a8"/></linearGradient><clipPath id="dm-c"><circle cx="100" cy="100" r="90"/></clipPath></defs><ellipse cx="100" cy="188" rx="62" ry="9" fill="rgba(0,0,0,.35)"/><circle cx="100" cy="100" r="90" fill="url(#dm-g)" stroke="#f2c14e" stroke-width="7"/><g clip-path="url(#dm-c)" fill="none" stroke-linecap="round"><path d="M8 128 C48 104 62 142 104 122 C140 105 158 128 196 108" stroke="rgba(255,255,255,.20)" stroke-width="7"/><path d="M14 62 C52 84 84 44 128 62 C158 74 176 56 198 66" stroke="rgba(242,193,78,.28)" stroke-width="5"/><path d="M30 176 C66 150 118 178 172 148" stroke="rgba(255,255,255,.14)" stroke-width="6"/></g><ellipse cx="58" cy="44" rx="36" ry="18" fill="rgba(255,255,255,.34)" transform="rotate(-28 58 44)"/><g transform="rotate(-7 100 100)"><rect x="63" y="27" width="74" height="146" rx="16" fill="url(#dm-t)" stroke="#14231a" stroke-width="5"/><rect x="70" y="34" width="60" height="132" rx="11" fill="none" stroke="rgba(20,35,26,.18)" stroke-width="2"/><circle cx="82" cy="45" r="9.5" fill="#14231a"/><circle cx="82" cy="65" r="9.5" fill="#14231a"/><circle cx="82" cy="85" r="9.5" fill="#14231a"/><circle cx="118" cy="45" r="9.5" fill="#14231a"/><circle cx="118" cy="65" r="9.5" fill="#14231a"/><circle cx="118" cy="85" r="9.5" fill="#14231a"/><line x1="70" y1="100" x2="130" y2="100" stroke="#14231a" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="4.5" fill="#f2c14e" stroke="#14231a" stroke-width="2"/><circle cx="82" cy="124" r="10.5" fill="#14231a"/><circle cx="118" cy="152" r="10.5" fill="#14231a"/></g><circle cx="44" cy="34" r="5" fill="rgba(255,255,255,.8)"/></svg>',ds:"real people · party room",pl:"2–4 players",
   url:"https://cullenbond.com/dominoes/",
-  expo:"exp://u.expo.dev/15b8488a-ab3b-4015-90e1-a6295fc4b0aa?channel-name=main&runtime-version=1.0.0",
-  carry:u=>{u.searchParams.set("join",S.code);}},
+  expo:"exp://u.expo.dev/15b8488a-ab3b-4015-90e1-a6295fc4b0aa?channel-name=main&runtime-version=1.0.0"},
  {id:"darts",name:"Darts",ico:"🎯",ds:"real people · party room",pl:"2–4 players",
   url:"https://cullenbond.com/darts/",
-  expo:"exp://u.expo.dev/c8f335e0-fa39-4111-8e7b-6989d2bb5357?channel-name=main&runtime-version=1.0.0",
-  carry:u=>{u.searchParams.set("join",S.code);}},
+  expo:"exp://u.expo.dev/c8f335e0-fa39-4111-8e7b-6989d2bb5357?channel-name=main&runtime-version=1.0.0"},
  {id:"spades",wide:true,name:"Spades",ico:"♠",ds:"real people · party room",pl:"4 players · 2v2 partners",
-  url:"https://cullenbond.com/spades/",carry:()=>{}},
+  url:"https://cullenbond.com/spades/"},
  {id:"octagon",wide:true,name:"Octagon",ico:"⬢",ds:"PvP arena · 0 bots in party room",pl:"2–6 players",
-  url:"https://cullenbond.com/games/octagon/",
-  carry:u=>{u.searchParams.set("room",S.code);}},
+  url:"https://cullenbond.com/games/octagon/"},
  {id:"solitaire",name:"Solitaire",ico:'<span style="display:inline-flex;gap:2px"><span style="background:#fff;color:#C7431F;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span><span style="background:#fff;color:#111;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">K♠</span></span>',ds:"solo · own board",pl:"1–4 players",wide:true,
-  url:"https://cullenbond.com/solitaire/",carry:()=>{}},
+  url:"https://cullenbond.com/solitaire/"},
  {id:"poker",wide:true,name:"Poker",ico:"🃏",ds:"five-card draw · free chips",pl:"2–4 players · no real money",
-  url:"https://cullenbond.com/poker/",carry:()=>{}},
+  url:"https://cullenbond.com/poker/"},
  {id:"blackjack",wide:true,name:"Blackjack 21",ico:"21",ds:"everyone vs dealer · free chips",pl:"2–4 players · no real money",
-  url:"https://cullenbond.com/blackjack/",carry:()=>{}},
+  url:"https://cullenbond.com/blackjack/"},
 ];
 const q=new URLSearchParams(location.search);
 /* Accepts 4-char code, lowercase, spaces/dash, pasted invite link/text
@@ -887,8 +884,8 @@ const normCode=c=>{const raw=String(c||"");
   const m=raw.match(/[?&](?:party|code|join)=([A-Za-z0-9-]+)/i);
   const s=(m?m[1]:raw).toUpperCase().replace(/[^A-Z0-9]/g,"");
   return s.length===4?s:(s.length===8?s.slice(0,4):"");};
-const invite={code:normCode(q.get("code")||q.get("party")||""),
-  host:(q.get("host")||"").slice(0,18),game:q.get("game")||""};
+const invite={code:normCode(q.get("code")||""),host:"",game:""};
+try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= etc from bar
 let S=null;          // {code,host,me,local:[names added on this phone],game,mode:'vote'|'host'}
 let picked="dominoes";
 let room=null, liveNames=[], liveIds={}, removed={}, connecting=false, hostSeen=false, hostGoneAt=0;
@@ -993,13 +990,10 @@ function loadSaved(){try{const p=JSON.parse(localStorage.getItem("gn_party")||"n
 /* Invite link carries ONLY the party code (+game): no host name, no friend
    code — a link cannot prove who sent it. */
 function inviteLink(){const u=new URL(location.href.split("?")[0]);
-  u.searchParams.set("party",S.code);u.searchParams.set("code",S.code);
-  if(S.game)u.searchParams.set("game",S.game);return u.toString();}
+  u.searchParams.set("code",S.code);return u.toString();} // code only, ever
 function inviteText(){return "Join my Game Night party 🎉 "+inviteLink()+
   "  (party code "+S.code+")";}
-function gameUrl(g){const u=new URL(g.url);g.carry(u);
-  u.searchParams.set("party",S.code);u.searchParams.set("name",S.me);
-  if(S.host)u.searchParams.set("host",S.host);return u.toString();}
+function gameUrl(g){save();return g.url;} // clean URL: party/name/host in localStorage gn_party only
 function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c=""; // no I/L/O, no digits
   for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
   return c;}
@@ -1279,7 +1273,7 @@ function renderTiles(){
   $("startBtn").dataset.url=gameUrl(g);
   const ex=$("expoBtn");
   if(g.expo){ex.hidden=false;ex.style.display="";ex.textContent="Open "+g.name+" on this phone instead";
-    ex.href=g.expo+"&join="+encodeURIComponent(S.code)+"&party="+encodeURIComponent(S.code)+"&name="+encodeURIComponent(S.me);}
+    ex.href=g.expo;}
   else{ex.hidden=true;ex.style.display="none";} // .link display would override hidden
 }
 

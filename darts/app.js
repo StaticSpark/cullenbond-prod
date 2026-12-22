@@ -40,8 +40,7 @@
       btn.onclick = function () { warmup.retry(); };
     }
   }
-  var nameParam = null;
-  try { nameParam = new URLSearchParams(window.location.search).get('name'); } catch (e) {}
+  var nameParam = null; // URL-safe: name from memory/profile, never ?name=
   // 21i nickname: visible on Play-choose, persisted, never "Player".
   // Name once: shared Game Night profile gamenight.profile.v1 {name}.
   function readProfileName() {
@@ -74,18 +73,19 @@
     if (input && input.value !== n) input.value = n;
     return n;
   }
-  // Game Night handoff: ?party=CODE&name=..&host=.. prefill + back link.
+  // Game Night handoff: party/host in localStorage gn_party, never URL.
   (function initParty() {
     var q = new URLSearchParams(window.location.search);
-    var party = (q.get('party') || '').trim().toUpperCase().slice(0, 12);
-    var host = (q.get('host') || '').trim().slice(0, 24);
+    var mem = {};
+    try { mem = JSON.parse(window.localStorage.getItem('gn_party') || 'null') || {}; } catch (e) {}
+    var party = (mem.game === 'darts' && mem.code ? String(mem.code)
+      : (q.get('code') || '')).trim().toUpperCase().slice(0, 12);
+    var host = (mem.game === 'darts' ? String(mem.host || '') : '').trim().slice(0, 24);
+    try { var _u = new URL(window.location.href);
+      ['party','name','host','code','join'].forEach(function (k) { _u.searchParams.delete(k); });
+      window.history.replaceState(null, '', _u.pathname + (_u.search || '')); } catch (e) {}
     var back = el('gn-back');
-    if (back && (party || nameParam || host)) {
-      var p = new URLSearchParams();
-      if (party) p.set('code', party);
-      if (host) p.set('host', host);
-      back.href = '../game-night/' + (p.toString() ? '?' + p.toString() : '');
-    }
+    if (back && party) back.href = '../game-night/'; // clean, party in memory
     if (!party) return;
     var note = el('party-note');
     if (note) {
@@ -1826,8 +1826,7 @@
     var parsed = Coly ? Coly.parseJoinLink(raw) : null;
     if (parsed && parsed.server && (!useColy || parsed.server !== colyCfg.url)) {
       window.location.href = window.location.origin + window.location.pathname +
-        '?join=' + parsed.code + '&server=' + encodeURIComponent(parsed.server) +
-        (nameParam ? '&name=' + encodeURIComponent(nameParam) : '');
+        '?code=' + parsed.code + '&server=' + encodeURIComponent(parsed.server);
       return;
     }
     if (parsed && !parsed.server && useColy && /join=/i.test(raw) &&

@@ -159,11 +159,19 @@
   // isHost when your name is the host name (host opens the room,
   // guests join it). No host param: isHost null (join, then create).
   function partyArrival(search) {
-    var party = (queryVal(search, 'party') || '').toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
+    // URL-safe: party/name/host live in localStorage gn_party (Game Night
+    // handoff), never in the URL. A bare ?code=XXXX invite also lands here.
+    var mem = {};
+    try { mem = JSON.parse(localStorage.getItem('gn_party') || 'null') || {}; } catch (e) {}
+    var party = '', host = '', name = '';
+    if (mem.game === 'dominoes' && mem.code) {
+      party = String(mem.code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      host = String(mem.host || '').trim().slice(0, 24);
+      name = String(mem.me || '').trim().slice(0, 24);
+    } else {
+      party = (queryVal(search, 'code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
     if (party.length !== 4) return null;
-    var host = (queryVal(search, 'host') || '').trim().slice(0, 24);
-    var name = (queryVal(search, 'name') || '').trim().slice(0, 24);
     return { party: party, code: party + '-' + party, host: host,
       name: name,
       isHost: host ? (!!name && name.toLowerCase() === host.toLowerCase()) : null };
@@ -172,8 +180,8 @@
   // code; XXX-XXX MQTT codes deliberately do NOT match (8 chars only).
   function parseJoinCode(search) {
     // Game Night handoff: ?party=ABCD (4-char) or ?join=XXXX-XXXX.
-    var v = queryVal(search, 'join') || queryVal(search, 'party');
-    if (!v) { var m = /[?&]join=([A-Za-z0-9-]{8,9})(?![A-Za-z0-9-])/.exec(String(search||'')); v = m ? m[1] : ''; }
+    var v = queryVal(search, 'code');
+    if (!v) { var m = /[?&]code=([A-Za-z0-9-]{8,9})(?![A-Za-z0-9-])/.exec(String(search||'')); v = m ? m[1] : ''; }
     return normalizePrivateCode(v);
   }
   function buildInviteLink(base, code, serverUrl) {
@@ -183,8 +191,8 @@
     // Baked stable host: invite needs no server= (join code alone
     // auto-joins). Test/ephemeral override rides along explicitly so
     // the guest reaches the same box — and is flagged ephemeral in UI.
-    if (u && u === bakedUrl()) return b + '?join=' + c;
-    return b + '?join=' + c + '&transport=colyseus&server=' + encodeURIComponent(u);
+    if (u && u === bakedUrl()) return b + '?code=' + c;
+    return b + '?code=' + c + '&transport=colyseus&server=' + encodeURIComponent(u);
   }
   function cleanName(n, seed) {
     var clean = String(n == null ? '' : n).replace(/[<>&"']/g, '')

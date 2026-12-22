@@ -94,7 +94,7 @@
   var client = null, selected = null, notice = '';
   window.__cxInviteLink = function () {
     return client && client.code && client.welcome && client.welcome.queue === 'private'
-      ? (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName())) : null;
+      ? (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) ) : null;
   };
   window.__cxRoomInfo = function () {
     return client ? { code: client.code || null,
@@ -140,12 +140,7 @@
     catch (e) { return ''; }
   }
   function myName() {
-    // 21h Game Night handoff: ?name=Nick prefills + persists.
-    var fromUrl = urlParam('name').trim().slice(0, 24);
-    if (fromUrl && !/^(player|you|guest)$/i.test(fromUrl)) {
-      saveProfileName(fromUrl);
-      return fromUrl;
-    }
+    // URL-safe: name from memory/profile only, never ?name=.
     var ids = ['cx-name', 'play-name', 'join-name', 'splash-name'];
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
@@ -257,7 +252,7 @@
       t[0] + '-' + t[1] + '">' + halfHtml(t[0]) +
       '<span class="cx-divider" aria-hidden="true"></span>' + halfHtml(t[1]) + '</span>';
   }
-  var savedCode = urlParam('party') || urlParam('join') || ''; var moreOpen = false;
+  var savedCode = urlParam('code') || ''; var moreOpen = false;
   var invitePending = null; // {code, from} Roblox-style accept banner
   function draw() {
     var codeEl = document.getElementById('cx-code');
@@ -419,7 +414,7 @@
       rosterHtml + scoreHtml + turnHtml + hintHtml + roundHtml +
       '<p class="cx-status" role="status">' + esc(lines.join('\n')) + '</p>' +
       (inRoom && !pub && client.code && client.welcome && client.welcome.queue === 'private'
-        ? (function(){ var link=(T.buildInviteLink(location.origin+location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName()));
+        ? (function(){ var link=(T.buildInviteLink(location.origin+location.pathname, client.code, serverUrl) );
             return '<p class="note" style="overflow-wrap:anywhere;word-break:break-all">Invite link:<br><b id="cx-link">'+esc(link)+'</b></p>'+
             (window.QR?'<img id="cx-qr" alt="Scan to join this server room" src="'+window.QR.qrBmpDataUri(link)+'" style="display:block;margin:10px auto;width:280px;height:280px;max-width:86vw;background:#fff;padding:8px;image-rendering:pixelated">':'')+
             '<button type="button" id="cx-copy-code">Copy code ' + esc(client.code) + '</button>'+
@@ -591,7 +586,7 @@
     };
     var cp = document.getElementById('cx-copy');
     if (cp) cp.onclick = function () {
-      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName()));
+      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) );
       var done = function(){ notice='Copied invite link! Paste it to join.'; draw();
         var el=document.getElementById('cx-copied'); if (el) el.textContent='Copied!'; };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
@@ -599,7 +594,7 @@
     };
     var sh = document.getElementById('cx-share');
     if (sh) sh.onclick = function () {
-      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName()));
+      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) );
       if (navigator.share) navigator.share({title:'Dominoes',text:'Play dominoes with me:',url:link}).catch(function(){});
       else if (cp) cp.onclick();
     };
@@ -638,7 +633,7 @@
           localStorage.setItem('dominoes-blocked-v1', JSON.stringify(blocked.slice(-200)));
         } catch (e) {}
         if (b.hasAttribute('data-cx-report')) {
-          window.open('support.html?report=1&name=' + encodeURIComponent(name) +
+          window.open('support.html?report=1' +
             '&context=room&ts=' + encodeURIComponent(new Date().toISOString()), '_blank');
           notice = name + ' blocked. Send the report that opened — reviewed within 24 hours.';
         } else notice = name + ' blocked on this device. Their chat is hidden.';
@@ -647,7 +642,7 @@
     });
     var ia = document.getElementById('cx-invite-again');
     if (ia) ia.onclick = function () {
-      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName()));
+      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) );
       var done = function () { notice = 'Invite link copied! Paste it to join.'; draw(); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
       else done();
@@ -699,6 +694,9 @@
   // (same server, <2h) rejoins the same seat first.
   var arrival = T.parseJoinCode(location.search);
   var party = T.partyArrival ? T.partyArrival(location.search) : null;
+  try { var _u = new URL(location.href);
+    ['party','name','host','code','join','friend','room'].forEach(function (k) { _u.searchParams.delete(k); });
+    history.replaceState(null, '', _u.pathname + (_u.search || '')); } catch (e) {}
   function partyJoin(c, tries) {
     return c.joinPrivate(party.code).catch(function (e) {
       if (tries <= 0) throw e;
@@ -744,8 +742,8 @@
     });
   } else if (party) {
     partyConnect();
-  } else if (arrival && urlParam('friend')) {
-    invitePending = { code: arrival, from: urlParam('friend').slice(0, 24) };
+  } else if (arrival && false) {
+    invitePending = { code: arrival, from: '' };
     notice = ''; draw();
   } else if (arrival) {
     notice = 'Joining room ' + arrival + '\u2026'; draw();
