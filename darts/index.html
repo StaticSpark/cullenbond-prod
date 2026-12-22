@@ -393,6 +393,7 @@ body::before{content:"";position:fixed;inset:8px;border:1.5px solid rgba(245,196
 body.playing .hs-head{display:none!important}
 body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-head{display:none!important}
 #gn-back{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:2px solid var(--border);border-radius:10px;color:#fff8ea;font-weight:800;text-decoration:none}
+#leave-room{width:100%;min-height:52px;font-size:1.125rem;font-weight:800;border:2px solid var(--gold);border-radius:12px;background:rgba(3,32,18,.85);color:#fff8ea}
 #party-note{margin:0;text-align:center;font-weight:800;color:var(--gold)}
 #party-note[hidden]{display:none!important}
 #nick-row{display:flex;align-items:center;gap:10px;width:100%}
@@ -461,7 +462,7 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
         <p class="note">Free to play. No account. Guests need no install.</p>
         <p class="note">Free · stats stay on this device · no account.</p>
         <p id="transport-note" class="note"></p>
-        <p class="note">Version <span id="version">v20261221i-web</span></p>
+        <p class="note">Version <span id="version">v20261221j-web</span></p>
         <p id="tagline" hidden></p>
         <div id="settings-links">
           <a id="all-games-link" href="../games/">⌂ Games</a>
@@ -558,7 +559,7 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
       <button id="add-bot-room" type="button" hidden>Add bot</button>
       <button id="start-room" class="gold" type="button" hidden>▶ Start</button>
     </div>
-    <div class="row" style="margin-top:10px"><button id="leave-room" class="ghost" type="button" hidden>Leave room</button></div>
+    <div class="row" style="margin-top:10px"><button id="leave-room" type="button" hidden>← Leave</button></div>
     <p id="room-status">Share the code — friends join free, no app.</p>
   </section>
   <div id="chat" hidden>
@@ -584,15 +585,15 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
   <footer id="sticky-footer"><a id="gn-back" href="../game-night/">← Game Night</a><button id="settings-btn" class="ghost" type="button" aria-pressed="false">Settings</button></footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261221i-web"></script>
-<script src="local-stats.js?v=20261221i-web"></script>
-<script src="net.js?v=20261221i-web"></script>
-<script src="room.js?v=20261221i-web"></script>
-<script src="qr.js?v=20261221i-web"></script>
-<script src="public-queue.js?v=20261221i-web"></script>
-<script src="colyseus.js?v=20261221i-web"></script>
-<script src="colyseus-transport.js?v=20261221i-web"></script>
-<script src="app.js?v=20261221i-web"></script>
-<script src="install.js?v=20261221i-web"></script>
+<script src="logic.js?v=20261221j-web"></script>
+<script src="local-stats.js?v=20261221j-web"></script>
+<script src="net.js?v=20261221j-web"></script>
+<script src="room.js?v=20261221j-web"></script>
+<script src="qr.js?v=20261221j-web"></script>
+<script src="public-queue.js?v=20261221j-web"></script>
+<script src="colyseus.js?v=20261221j-web"></script>
+<script src="colyseus-transport.js?v=20261221j-web"></script>
+<script src="app.js?v=20261221j-web"></script>
+<script src="install.js?v=20261221j-web"></script>
 </body>
 </html>

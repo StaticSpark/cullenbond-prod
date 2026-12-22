@@ -586,7 +586,7 @@
       ? 'Count-Up · 8 rounds, highest total'
       : state.startScore + ' · double out') + ' · first to ' +
       state.legsToWin + (state.legsToWin === 1 ? ' leg' : ' legs');
-    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221i-web';
+    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221j-web';
     el('mode-line').textContent = practice ? 'Practice · ' + state.startScore + ' counts down' : (state.startScore === 'cricket' ? 'Cricket' : state.startScore === 'countup' ? 'Count-Up · round ' + Math.min(8, ((state.turns || {})[state.players[state.currentIdx] ? state.players[state.currentIdx].id : ''] || 0) + 1) + '/8' : state.startScore) +
       ' · Leg ' + state.legNumber + ' · first to ' + state.legsToWin;
     drawBoard();
@@ -1744,6 +1744,7 @@
     el('create-room').hidden = inRoom;
     el('join-row').hidden = inRoom;
     el('leave-room').hidden = !inRoom;
+    el('home-btn').textContent = inRoom ? '← Leave' : '⌂ Games';
     var players = inRoom
       ? (roomStarted ? state.players : (lobby ? lobby.players : []))
       : [];
