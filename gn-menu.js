@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -180,6 +180,15 @@
         else done();
       };
     }
+    var ch = panel.querySelector("#gnChat");
+    if (ch && c2) {
+      var msgs = []; try { msgs = JSON.parse(store("gn_chat_" + c2) || "[]"); } catch (e) {}
+      ch.innerHTML = "<h3>💬 Party chat</h3>" + (msgs.length
+        ? msgs.slice(-5).map(function (m) {
+            return '<div class="m"><b>' + esc(m.name || "") + "</b> " + esc(m.text || "") + "</div>";
+          }).join("")
+        : '<div class="m">No messages yet — say hi below.</div>');
+    }
     var fr = panel.querySelector("#gnFriends");
     if (fr) {
       var on = []; [me2, host2].concat((p2 && p2.local) || []).forEach(function(n){ if(n && on.indexOf(n)<0) on.push(n); });
@@ -209,6 +218,7 @@
   var pinIn = panel.querySelector("#gnChatIn");
   function sendPin() {
     var v = pinIn.value.trim(); if (!v) { pinIn.focus(); return; }
+    if (window.__gnSendChat && window.__gnSendChat(v)) { pinIn.value = ""; return; }
     try { localStorage.setItem("gn_chat_draft", v); } catch (e) {}
     location.href = "/game-night/";
   }
@@ -234,6 +244,8 @@
         '<iframe id="gnFrame" title="Game inside Game Night" style="flex:1;border:0;width:100%;background:#fff" allow="microphone; camera; autoplay"></iframe>';
       document.body.appendChild(frameWrap);
       frameWrap.querySelector("#gnFrameBack").onclick = function () {
+        var p = null; try { p = JSON.parse(store("gn_party") || "null"); } catch (e) {}
+        if (p && p.me && p.me === p.host && window.__gnPartyBack && window.__gnPartyBack()) return;
         if (framePushed) history.back(); else closeGame();
       };
     }
@@ -242,14 +254,26 @@
     if (fr.getAttribute("src") !== path) fr.setAttribute("src", path); // clean URL, party in memory
     var g = GAMES.filter(function (x) { return x[1] === path; })[0];
     frameWrap.querySelector("#gnFrameTitle").textContent = g ? g[0] : "Game";
+    var p2 = null; try { p2 = JSON.parse(store("gn_party") || "null"); } catch (e) {}
+    frameWrap.querySelector("#gnFrameBack").textContent =
+      (p2 && p2.me && p2.me === p2.host) ? "← Lobby for all" : "← Party";
     setMin(true, false); // game big, speaking panel small
     if (push) { history.pushState({gnGame: path}, "", "?game=" + slugOf(path)); framePushed = true; }
   }
-  function closeGame() {
-    if (frameWrap) frameWrap.style.display = "none";
+  function closeGame(unload) {
+    if (frameWrap) {
+      frameWrap.style.display = "none";
+      if (unload) { var fr2 = frameWrap.querySelector("#gnFrame");
+        if (fr2) fr2.removeAttribute("src"); } // next game starts fresh
+    }
     framePushed = false;
     if (new URLSearchParams(location.search).get("game")) history.replaceState(null, "", location.pathname);
   }
+  /* gn-partyflow: lobby drives the frame without reloading the page,
+     so the voice call, text chat and lobby room all carry through. */
+  window.__gnOpenGameBySlug = function (slug) {
+    if (SLUGS[slug]) { openGame(SLUGS[slug], true); return true; } return false; };
+  window.__gnCloseGame = function (unload) { closeGame(!!unload); };
   panel.querySelectorAll("nav a").forEach(function (a) {
     var path = a.getAttribute("href");
     if (!slugOf(path)) return; // Game Night itself navigates normally

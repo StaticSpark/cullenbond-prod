@@ -263,7 +263,7 @@
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-plus-20261221</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -997,6 +997,8 @@ function inviteLink(){const u=new URL(location.href.split("?")[0]);
 function inviteText(){return "Join my Game Night party 🎉 "+inviteLink()+
   "  (party code "+S.code+")";}
 function gameUrl(g){save();return "/game-night/?game="+g.id;} // inside Game Night shell, clean URL, party in memory
+function openGameInPlace(g){save();if(window.__gnOpenGameBySlug){window.__gnOpenGameBySlug(g.id);return true;}
+  location.href=gameUrl(g);return false;} // gn-partyflow: no reload, voice/text carry
 function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c=""; // no I/L/O, no digits
   for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
   return c;}
@@ -1077,10 +1079,13 @@ async function connectLive(){
         if(changed)toast(S.mode==="vote"?"🗳 Vote for a game — everybody chooses!":"Host picks the game");
         renderLobby();
         if($("scr-games").classList.contains("on"))renderTiles();return;}
-      if(t.startsWith("GN_START:")){const g=GAMES.find(x=>x.id===t.slice(9));
-        if(g&&S.me!==S.host){S.game=g.id;S.started=true;save();renderLobby();
+      if(t.startsWith("GN_START:")){const parts=t.slice(9).split(":");
+        const g=GAMES.find(x=>x.id===parts[0]),seq=+parts[1]||0;
+        if(g&&S.me!==S.host&&seq>=(S.seq||0)){S.seq=seq;S.game=g.id;S.started=true;save();renderLobby();
           toast("🎮 "+(S.host||"Host")+" started "+g.name+" — going together!");
-          setTimeout(()=>{location.href=gameUrl(g);},700);}return;}
+          setTimeout(()=>openGameInPlace(g),700);}return;}
+      if(t.startsWith("GN_BACK")&&S.me!==S.host){const seq=+t.slice(8)||0;
+        if(seq>=(S.seq||0)){S.seq=seq;backToLobby(false);}return;}
       if(t.startsWith("GN_PICK:")&&S.me!==S.host){
         const g=t.slice(8);if(GAMES.some(x=>x.id===g)&&S.game!==g){
           S.game=g;S.started=false;save();renderLobby();
@@ -1113,6 +1118,23 @@ async function connectLive(){
   }
 }
 function announcePick(){if(room&&S.game)try{room.send("chat",{text:"GN_PICK:"+S.game});}catch(e){}}
+/* gn-partyflow-20261222: afterwards — host brings the whole party back
+   to the lobby together, then picks the next game. No reload anywhere,
+   so voice call + text chat + lobby room carry through. */
+function backToLobby(fromHost){
+  if(!S)return;
+  S.started=false;S.game="";save();
+  if(window.__gnCloseGame)window.__gnCloseGame(true);
+  renderLobby();show("scr-lobby");
+  toast(fromHost?"↩ Back to the lobby — pick the next game 🎉"
+    :"↩ "+(S.host||"Host")+" brought everyone back to the lobby");
+}
+window.__gnPartyBack=function(){
+  if(!S||S.me!==S.host)return false;
+  S.seq=(S.seq||0)+1;save();const seq=S.seq;
+  const send=()=>{if(room)try{room.send("chat",{text:"GN_BACK:"+seq});}catch(e){}};
+  send();setTimeout(send,1500);setTimeout(send,3500);backToLobby(true);return true;};
+window.__gnSendChat=function(text){return sendChat(text);};
 function disconnectLive(){if(room){const r=room;room=null;liveNames=[];liveIds={};
   try{r.leave();}catch(e){}}}
 
@@ -1348,7 +1370,7 @@ $("shareBtn").onclick=async e=>{
   catch(err){prompt("Copy your invite link:",link);}};
 $("toGames").onclick=()=>{
   const g=GAMES.find(x=>x.id===S.game);
-  if(g&&S.me!==S.host&&S.started){location.href=gameUrl(g);return;}
+  if(g&&S.me!==S.host&&S.started){openGameInPlace(g);return;}
   $("gamesTitle").textContent=(S.mode||"vote")==="vote"?"🗳 Vote for a game"
     :(S.me===S.host?"Pick a game":"Games — waiting on "+(S.host||"host"));
   $("gamesSub").textContent="Party "+S.code+" — code carries into the game.";
@@ -1428,14 +1450,22 @@ $("modeVote").onclick=()=>{if(!S||S.me!==S.host)return;S.mode="vote";save();
 $("startBtn").onclick=()=>{
   if(S.me!==S.host){toast("Waiting for "+(S.host||"host")+" to start ⏳");return;}
   const g=GAMES.find(x=>x.id===((S.mode==="vote"&&S.me===S.host)?winner():picked));
-  if(S.me===S.host){S.game=g.id;S.started=true;save();announcePick();
-    const sendStart=()=>{if(room)try{room.send("chat",{text:"GN_START:"+g.id});}catch(e){}};
-    sendStart();setTimeout(sendStart,1200);}
+  if(S.me===S.host){S.game=g.id;S.started=true;S.seq=(S.seq||0)+1;save();
+    const seq=S.seq;
+    const sendStart=()=>{if(room)try{room.send("chat",{text:"GN_START:"+g.id+":"+seq});}catch(e){}};
+    sendStart();setTimeout(sendStart,1500);setTimeout(sendStart,3500);setTimeout(sendStart,6500);}
   toast("Starting "+g.name+" — party "+S.code+" carries in 🎉");
-  setTimeout(()=>{location.href=gameUrl(g);},450);};
-
+  setTimeout(()=>openGameInPlace(g),450);};
+/* gn-partyflow: saved party rejoins the lobby on load (unless a
+   different invite code is in the link), so the lobby room is live
+   under the game frame and ← Party lands in the lobby, not Home. */
+try{const _saved=loadSaved();
+  if(_saved&&(!invite.code||invite.code===_saved.code)){
+    S=_saved;removed={};
+    if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
+    enterLobby();}}catch(e){}
 </script>
-<script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221d -->
-<!-- gn-discord-20261221 -->
+<script src="/gn-menu.js?v=20261222a" defer></script><!-- gn-menu-20261221d -->
+<!-- gn-discord-20261221 gn-partyflow-20261222 -->
 </body>
 </html>
