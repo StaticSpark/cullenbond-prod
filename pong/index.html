@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e"><title>Pong — Game Night party</title>
+<meta name="description" content="Pong with your Game Night party: same 4-letter code, sink the cups, most sunk wins. Free, no sign-up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M22 18h56l-7 64H29z' fill='%23d92b2b'/%3E%3Cellipse cx='50' cy='18' rx='28' ry='8' fill='%23ffffff'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 0%,#14634a,#0b3d2e 70%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:10px 14px calc(8px + env(safe-area-inset-bottom))}
+.toprow{display:flex;align-items:center;gap:10px}
+.toprow a{color:#F2B33D;font-weight:800;text-decoration:none;font-size:.95rem}
+h1{flex:1;text-align:center;font-size:2rem;letter-spacing:4px;margin:2px 0}
+.sub{text-align:center;color:#cfe8d8;margin:0 0 6px;font-size:1rem}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation;min-height:48px;padding:8px 14px}
+.big{background:#F2B33D;color:#12100E;box-shadow:0 5px 0 #b57f14;font-size:1.15rem}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b57f14}
+.big:disabled{opacity:.45;box-shadow:none}
+.ghost{background:rgba(255,255,255,.14);color:#FAF6EF;font-size:1rem}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.row>*{flex:1}
+.row .sq{flex:none;width:52px;font-size:1.3rem}
+label{display:block;font-weight:800;margin:12px 0 4px}
+input{width:100%;min-height:50px;font:inherit;font-size:1.1rem;font-weight:700;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;padding:8px 12px}
+input::placeholder{color:#9fc7ae}
+#codeInput{text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:1.35rem}
+.note{text-align:center;color:#cfe8d8;font-size:.95rem;margin-top:12px}
+.err{text-align:center;color:#ffb4a2;font-weight:800;min-height:22px;margin-top:8px}
+.ver{text-align:center;color:#8fc7a8;font-size:.8rem;margin-top:auto;padding-top:6px}
+[hidden]{display:none!important}
+/* hero cups */
+.hero{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}
+.cup{width:44px;height:52px;background:linear-gradient(#e83a3a,#b81f1f);clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);position:relative;flex:none}
+.cup::before{content:"";position:absolute;top:0;left:0;right:0;height:12px;background:#fff;border-radius:50%}
+/* lobby */
+#partyCode{font-size:2.4rem;font-weight:900;letter-spacing:8px;color:#F2B33D}
+.roster{margin:8px 0}
+.roster div{background:rgba(0,0,0,.35);border-radius:12px;padding:11px 14px;margin:7px 0;font-weight:800;font-size:1.15rem;display:flex;justify-content:space-between;gap:8px}
+.roster span{color:#F2B33D;font-size:.9rem}
+.roster .me{outline:2px solid #F2B33D}
+/* game */
+#scores{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0}
+.chip{background:rgba(0,0,0,.4);border-radius:999px;padding:6px 13px;font-weight:800;font-size:1rem}
+.chip b{color:#F2B33D}
+.chip.turn{outline:3px solid #F2B33D;background:rgba(242,179,61,.22)}
+#msg{text-align:center;min-height:30px;font-weight:900;font-size:1.15rem;color:#ffe9b0;padding:4px 0}
+#table{position:relative;flex:1;min-height:300px;background:linear-gradient(#1a7a55,#0e4a37);border:3px solid rgba(255,255,255,.25);border-radius:18px;overflow:hidden}
+#table::after{content:"";position:absolute;left:8%;right:8%;top:52%;border-top:2px dashed rgba(255,255,255,.35)}
+.rackcup{position:absolute;width:56px;height:66px;transform:translate(-50%,-50%);background:linear-gradient(#f04444,#b81f1f);clip-path:polygon(0 0,100% 0,85% 100%,15% 100%);transition:opacity .35s,transform .35s}
+.rackcup::before{content:"";position:absolute;top:0;left:0;right:0;height:15px;background:#fff;border-radius:50%}
+.rackcup.sunk{opacity:0;transform:translate(-50%,-90%) scale(.4)}
+#ball{position:absolute;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfd8dc 70%);box-shadow:0 4px 8px rgba(0,0,0,.4);transform:translate(-50%,-50%);z-index:3}
+.meter{margin-top:10px}
+.meter label{margin:0 0 3px;font-size:.9rem;color:#cfe8d8}
+.track{position:relative;height:22px;background:rgba(0,0,0,.4);border-radius:999px;overflow:hidden}
+.sweet{position:absolute;top:0;bottom:0;background:rgba(242,179,61,.45)}
+.needle{position:absolute;top:-2px;bottom:-2px;width:6px;background:#fff;border-radius:3px;transform:translateX(-50%)}
+#throwBtn{width:100%;margin-top:12px;min-height:60px;font-size:1.35rem}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:18px;width:100%;max-width:400px;text-align:center}
+.panel h2{margin:0 0 8px;font-size:1.5rem}
+.panel table{width:100%;border-collapse:collapse;font-size:1.1rem;margin:8px 0}
+.panel td{padding:6px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
+.panel td:last-child{text-align:right;font-weight:900;color:#F2B33D}
+.panel .big{width:100%;margin-top:10px}
+</style></head><body><main>
+<div class="toprow"><a href="../game-night/">♞ Game Night</a><h1>PONG</h1><span style="width:86px"></span></div>
+<p class="sub">Sink the cups · most sunk wins</p>
+
+<section id="home">
+<div class="hero" aria-hidden="true"><div class="cup"></div><div class="cup"></div><div class="cup"></div></div>
+<label for="nameInput">Your name</label>
+<input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
+<div class="row"><button class="big" id="createBtn">+ Create party</button>
+<button class="ghost" id="soloBtn">▶ Play vs bot</button></div>
+<label for="codeInput">Party code</label>
+<div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+<button class="ghost" id="joinBtn" style="flex:none">Join</button></div>
+<p class="note">Same 4-letter code as Game Night.<br>Everyone throws at one rack — 10 cups, 20 throws.</p>
+<p class="err" id="homeErr"></p>
+</section>
+
+<section id="lobby" hidden>
+<div class="row" style="margin-top:2px"><span id="partyCode">····</span>
+<button class="ghost sq" id="copyBtn" title="Copy code" aria-label="Copy code">⧉</button>
+<button class="ghost" id="inviteBtn">Text invite</button></div>
+<div class="roster" id="roster"></div>
+<p class="note" id="lobbyNote">Connecting…</p>
+<button class="big" id="startBtn" disabled style="width:100%">▶ Start game</button>
+<button class="ghost" id="leaveBtn" style="width:100%;margin-top:10px">Leave party</button>
+<p class="err" id="lobbyErr"></p>
+</section>
+
+<section id="game" hidden style="flex:1;display:flex;flex-direction:column;min-height:0">
+<div id="scores"></div>
+<div id="msg">…</div>
+<div id="table"><div id="ball" hidden></div></div>
+<div class="meter"><label>Aim</label><div class="track"><div class="sweet" style="left:32%;right:32%"></div><div class="needle" id="aimNeedle" style="left:50%"></div></div></div>
+<div class="meter"><label>Power</label><div class="track"><div class="sweet" style="left:38%;right:18%"></div><div class="needle" id="powNeedle" style="left:0%"></div></div></div>
+<button class="big" id="throwBtn" disabled>Lock aim 🎯</button>
+<div class="row"><button class="ghost" id="homeBtn">Leave</button>
+<a href="../game-night/" style="text-align:center;color:#F2B33D;font-weight:800;text-decoration:none">♞ Back to party</a></div>
+</section>
+<p class="ver">Pong v20261221a · Game Night party · free</p>
+</main>
+<div id="overlay" hidden><div class="panel" id="panel"></div></div>
+<script src="colyseus.js"></script>
+<script>
+"use strict";
+/* Pong party game. Transport: private room on the live game server
+   (same interim pattern as Game Night / Spades: a private "darts" room,
+   code BP-<partyCode>) until a real pong room ships server-side.
+   Only throws travel (BP_START / BP_THROW over room chat, retry on
+   rate-reject); aim+power are integers so every phone computes the
+   identical hit/miss. */
+const SERVER=(()=>{const q=new URLSearchParams(location.search).get("server")||"";
+  return /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q)?q
+    :"wss://colyseus-server-production-41edf067.up.railway.app";})();
+const $=id=>document.getElementById(id);
+const qs=new URLSearchParams(location.search);
+const cleanName=s=>String(s||"").replace(/[:|<>]/g," ").replace(/\s+/g," ").trim().slice(0,18);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function normCode(raw){let s=String(raw||"").trim();
+  try{const u=new URL(s);s=u.searchParams.get("party")||u.searchParams.get("code")||u.searchParams.get("join")||s;}catch(e){}
+  s=s.toUpperCase().replace(/[^A-Z]/g,"");return s.length>=4?s.slice(0,4):"";}
+function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c="";
+  for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
+
+/* Rack: 10 cups, base row (4) far, point (1) near. x -1..1, depth 0..1 */
+const CUPS=[];
+[4,3,2,1].forEach((n,row)=>{for(let i=0;i<n;i++)
+  CUPS.push({x:(i-(n-1)/2)*0.34,depth:0.92-row*0.19,row});});
+const MAX_THROWS=20;
+
+let myName="",partyCode="",hostName=cleanName(qs.get("host")||"");
+let room=null,myId="",roster=[],solo=false,phase="home";
+let players=[],mySeat=-1,turn=0,throwsDone=0,sunk=new Set(),scores=[];
+let busy=false,replaying=false,pendingEcho=null,echoTimer=null;
+let aimVal=0,powVal=0,meterMode=null,meterT0=0,rafId=null;
+
+function show(id){for(const s of["home","lobby","game"])$(s).hidden=s!==id;}
+function msg(t){$("msg").textContent=t;}
+function iAmLeader(){return solo||(roster.length&&roster[0].id===myId)||(hostName&&hostName===myName&&roster.length&&roster[0].name===myName);}
+
+/* ---------- meters ---------- */
+function sweep(t,period){const p=((t%period)+period)%period/period;return p<0.5?p*2:2-p*2;}
+function meterLoop(now){
+  if(meterMode==="aim"){aimVal=sweep(now-meterT0,1600)*2-1;
+    $("aimNeedle").style.left=((aimVal+1)/2*100)+"%";}
+  else if(meterMode==="power"){powVal=sweep(now-meterT0,1300);
+    $("powNeedle").style.left=(powVal*100)+"%";}
+  else return;
+  rafId=requestAnimationFrame(meterLoop);
+}
+function startMeter(mode){meterMode=mode;meterT0=performance.now();
+  cancelAnimationFrame(rafId);rafId=requestAnimationFrame(meterLoop);}
+function stopMeter(){meterMode=null;cancelAnimationFrame(rafId);}
+
+/* ---------- game logic (identical on every phone) ---------- */
+function hitCup(aim,power){
+  let best=-1,bestD=1e9;
+  CUPS.forEach((c,i)=>{if(sunk.has(i))return;
+    const dx=(aim-c.x)/0.17,dy=(power-c.depth)/0.115,d=dx*dx+dy*dy;
+    if(d<bestD){bestD=d;best=i;}});
+  return bestD<=1?best:-1;
+}
+function renderRack(){
+  const t=$("table");
+  t.querySelectorAll(".rackcup").forEach(e=>e.remove());
+  CUPS.forEach((c,i)=>{const d=document.createElement("div");
+    d.className="rackcup"+(sunk.has(i)?" sunk":"");
+    d.style.left=((c.x+1)/2*100)+"%";
+    d.style.top=((1-c.depth)*72+10)+"%";
+    const s=0.72+c.depth*0.38;d.style.width=(56*s)+"px";d.style.height=(66*s)+"px";
+    t.appendChild(d);});
+}
+function renderScores(){
+  $("scores").innerHTML=players.map((p,i)=>
+    `<span class="chip${i===turn&&phase==="playing"?" turn":""}">${esc(p.name)}${p.bot?" 🤖":""} <b>${scores[i]||0}</b></span>`).join("");
+}
+function gameOver(){return sunk.size>=10||throwsDone>=MAX_THROWS;}
+function applyThrow(seat,aim,power,animate){
+  if(phase!=="playing"||seat!==turn||busy&&animate)return false;
+  const cup=hitCup(aim,power);
+  const finish=()=>{
+    busy=false;$("ball").hidden=true;
+    if(cup>=0){sunk.add(cup);scores[seat]++;}
+    throwsDone++;turn=(turn+1)%players.length;
+    renderRack();renderScores();
+    if(gameOver()){endGame();return;}
+    msg(cup>=0?`💦 ${players[seat].name} sunk it! (${sunk.size}/10)`
+              :`${players[seat].name} missed — ${MAX_THROWS-throwsDone} throws left`);
+    schedule();
+  };
+  if(!animate){finish();return true;}
+  busy=true;stopMeter();$("throwBtn").disabled=true;
+  const ball=$("ball"),t=$("table"),W=t.clientWidth,H=t.clientHeight;
+  const x0=W/2,y0=H-26,x1=(aim+1)/2*W,y1=(1-power)*0.72*H+0.10*H;
+  ball.hidden=false;const t0=performance.now();
+  (function step(now){const p=Math.min(1,(now-t0)/620);
+    ball.style.left=(x0+(x1-x0)*p)+"px";
+    ball.style.top=(y0+(y1-y0)*p-Math.sin(p*Math.PI)*70)+"px";
+    const s=1-p*0.45;ball.style.width=ball.style.height=(30*s)+"px";
+    if(p<1)requestAnimationFrame(step);else setTimeout(finish,180);})(t0);
+  return true;
+}
+function botThrow(seat){
+  const left=CUPS.map((c,i)=>i).filter(i=>!sunk.has(i));
+  const c=CUPS[left[Math.floor(Math.random()*left.length)]];
+  const aim=c.x+(Math.random()-0.5)*0.30;
+  const power=Math.max(0,Math.min(1,c.depth+(Math.random()-0.5)*0.20));
+  applyThrow(seat,aim,power,true);
+}
+function seatConnected(seat){
+  if(solo||players[seat].bot)return true;
+  const r=roster.find(r=>r.id===players[seat].id);
+  return !!(r&&r.connected);
+}
+function schedule(){
+  if(phase!=="playing"||busy||replaying)return;
+  renderScores();
+  const p=players[turn];
+  if(turn===mySeat){
+    msg(`Your throw, ${myName} — lock your aim`);
+    $("throwBtn").disabled=false;$("throwBtn").textContent="Lock aim 🎯";
+    startMeter("aim");return;
+  }
+  $("throwBtn").disabled=true;$("throwBtn").textContent=p.name+" is throwing…";
+  if(p.bot||(!seatConnected(turn)&&iAmLeader())){
+    msg(p.bot?`${p.name} 🤖 is throwing…`:`${p.name} dropped — bot throws for them`);
+    busy=true;setTimeout(()=>{busy=false;botThrow(turn);},900);
+  }else msg(`Waiting for ${p.name} to throw…`);
+}
+function endGame(){
+  phase="over";stopMeter();$("throwBtn").disabled=true;
+  const order=players.map((p,i)=>({p,s:scores[i]})).sort((a,b)=>b.s-a.s);
+  const top=order[0].s,winners=order.filter(o=>o.s===top).map(o=>o.p.name);
+  msg(winners.length>1?`🤝 Tie: ${winners.join(" + ")}`:`🏆 ${winners[0]} wins!`);
+  $("panel").innerHTML=`<h2>${winners.length>1?"🤝 Tie game":"🏆 "+esc(winners[0])+" wins!"}</h2>
+    <table>${order.map(o=>`<tr><td>${esc(o.p.name)}${o.p.bot?" 🤖":""}</td><td>${o.s} sunk</td></tr>`).join("")}</table>
+    ${iAmLeader()?`<button class="big" id="againBtn">▶ Play again</button>`
+                 :`<p>Waiting for ${esc(hostName||"the leader")}…</p>`}
+    <button class="ghost" id="panelLeave" style="width:100%;margin-top:10px">Leave</button>`;
+  $("overlay").hidden=false;
+  if(iAmLeader())$("againBtn").onclick=()=>leaderStart();
+  $("panelLeave").onclick=leave;
+}
+function startGame(newPlayers){
+  players=newPlayers;mySeat=players.findIndex(p=>p.id===myId);
+  turn=0;throwsDone=0;sunk=new Set();scores=players.map(()=>0);
+  phase="playing";$("overlay").hidden=true;show("game");
+  renderRack();renderScores();
+  msg(players[0].name+" throws first — sink the cups!");
+  schedule();
+}
+function leaderStart(){
+  let ps;
+  if(solo)ps=[{id:"ME",name:myName,bot:false},{id:"BOT",name:"Bot",bot:true}];
+  else{ps=roster.filter(r=>r.connected).slice(0,4).map(r=>({id:r.id,name:r.name,bot:false}));
+    if(ps.length<2)ps.push({id:"BOT",name:"Bot",bot:true});}
+  startGame(ps);
+  if(!solo)sendControl("BP_START:"+ps.map(p=>p.id).join(",")+":"+ps.map(p=>p.name).join("|"));
+}
+
+/* ---------- transport ---------- */
+function sendControl(text){
+  if(solo||!room)return;
+  pendingEcho=text;try{room.send("chat",{text});}catch(e){}
+  clearTimeout(echoTimer);
+  echoTimer=setTimeout(()=>{if(pendingEcho===text)sendControl(text);},3000);
+}
+function handleControl(text,fromId){
+  if(pendingEcho&&text===pendingEcho&&fromId===myId){
+    pendingEcho=null;clearTimeout(echoTimer);return;}
+  const parts=String(text).split(":");
+  if(parts[0]==="BP_START"&&parts.length>=3){
+    const ids=parts[1].split(","),names=parts.slice(2).join(":").split("|");
+    if(ids.length!==names.length||ids.length<2)return;
+    startGame(ids.map((id,i)=>({id,name:cleanName(names[i])||"Player",bot:id==="BOT"})));
+  }else if(parts[0]==="BP_THROW"){
+    const seat=+parts[1];
+    if(players[seat]&&players[seat].id===fromId)
+      applyThrow(seat,+parts[2]/1000,+parts[3]/1000,!replaying);
+  }
+}
+function renderLobby(){
+  $("partyCode").textContent=partyCode||"····";
+  const rows=roster.map((r,i)=>`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>${i===0?"HOST 👑":(r.connected?"":"away")}</span></div>`);
+  if(roster.length<2)rows.push(`<div>Bot 🤖<span>bot fills</span></div>`);
+  $("roster").innerHTML=rows.join("")||"<div>Connecting…</div>";
+  const lead=iAmLeader();
+  $("startBtn").disabled=!lead||!roster.length;
+  $("lobbyNote").textContent=lead?"You're the host — Start when everyone's in."
+    :"Waiting for "+(hostName||(roster[0]&&roster[0].name)||"the host")+" to start…";
+}
+async function joinParty(code){
+  partyCode=code;solo=false;phase="lobby";show("lobby");renderLobby();
+  if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
+  try{
+    const client=new window.Colyseus.Client(SERVER);
+    room=await client.joinOrCreate("darts",{queue:"private",code:"BP-"+code,name:myName});
+  }catch(e){
+    $("lobbyErr").textContent="Couldn't reach the party. Check the code and your connection, then try again.";
+    $("lobbyNote").textContent="Not connected.";return;
+  }
+  myId=room.sessionId;
+  const sync=()=>{roster=[];
+    if(room.state&&room.state.players)
+      room.state.players.forEach((p,id)=>roster.push({id,name:cleanName(p.name)||"Player",connected:p.connected!==false}));
+    if(phase==="lobby")renderLobby();else if(phase==="playing")schedule();};
+  room.onStateChange(sync);
+  if(room.state&&room.state.players&&room.state.players.onAdd)room.state.players.onAdd(sync);
+  if(room.state&&room.state.players&&room.state.players.onRemove)room.state.players.onRemove(sync);
+  room.onMessage("chat",m=>{if(m&&typeof m.text==="string"&&m.text.startsWith("BP_"))handleControl(m.text,m.from);});
+  room.onMessage("chat-history",m=>{if(!m||!Array.isArray(m.messages))return;
+    replaying=true;
+    for(const h of m.messages)if(h&&typeof h.text==="string"&&h.text.startsWith("BP_"))handleControl(h.text,h.from);
+    replaying=false;busy=false;
+    if(phase==="playing")schedule();});
+  room.onMessage("chat-rejected",()=>{});
+  room.onMessage("welcome",()=>{});
+  room.onLeave(()=>{if(phase!=="home")$("lobbyErr").textContent="Connection dropped — reload to rejoin party "+partyCode+".";});
+  sync();
+  setTimeout(()=>{try{if(room&&roster.filter(r=>r.connected).length>=2)room.send("start",{});}catch(e){}},20*60*1000);
+  history.replaceState(null,"","?party="+code+"&name="+encodeURIComponent(myName)+(hostName?"&host="+encodeURIComponent(hostName):""));
+}
+
+/* ---------- wiring ---------- */
+function saveName(){try{localStorage.setItem("gn_name",myName);
+  const p=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"{}");
+  p.nickname=myName;localStorage.setItem("gamenight.profile.v1",JSON.stringify(p));}catch(e){}}
+function readName(){myName=cleanName($("nameInput").value);
+  if(!myName){$("homeErr").textContent="Type your name first 🙂";$("nameInput").focus();return false;}
+  $("homeErr").textContent="";saveName();return true;}
+try{const p=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"{}");
+  $("nameInput").value=cleanName(qs.get("name")||p.nickname||localStorage.getItem("gn_name")||"");
+}catch(e){$("nameInput").value=cleanName(qs.get("name")||"");}
+$("createBtn").onclick=()=>{if(!readName())return;hostName=myName;joinParty(newCode());};
+$("joinBtn").onclick=()=>{if(!readName())return;
+  const code=normCode($("codeInput").value);
+  if(!code){$("homeErr").textContent="Type the 4-letter party code.";return;}
+  joinParty(code);};
+$("codeInput").addEventListener("input",()=>{
+  if($("codeInput").value.replace(/[^A-Za-z]/g,"").length>=4){
+    const code=normCode($("codeInput").value);
+    if(code&&readName())joinParty(code);}});
+$("soloBtn").onclick=()=>{if(!readName())return;
+  solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];leaderStart();};
+$("startBtn").onclick=()=>{if(iAmLeader())leaderStart();};
+$("copyBtn").onclick=async()=>{
+  try{await navigator.clipboard.writeText(partyCode);$("lobbyNote").textContent="Code copied ⧉";}
+  catch(e){prompt("Party code:",partyCode);}};
+$("inviteBtn").onclick=async()=>{
+  const link=location.origin+location.pathname+"?party="+partyCode;
+  const text="Join my Pong party 🔴 "+link+" (party code "+partyCode+")";
+  try{if(navigator.share){await navigator.share({title:"Pong",text,url:link});return;}}catch(e){if(e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
+  catch(e){prompt("Copy your invite link:",text);}};
+$("throwBtn").onclick=()=>{
+  if(phase!=="playing"||turn!==mySeat||busy)return;
+  if(meterMode==="aim"){startMeter("power");
+    $("throwBtn").textContent="Throw! 🔴";msg("Now lock your power");}
+  else if(meterMode==="power"){stopMeter();
+    const a=Math.round(aimVal*1000)/1000,p=Math.round(powVal*1000)/1000;
+    if(applyThrow(mySeat,a,p,true)&&!solo)
+      sendControl("BP_THROW:"+mySeat+":"+Math.round(a*1000)+":"+Math.round(p*1000));}};
+function leave(){try{if(room)room.leave();}catch(e){}
+  room=null;roster=[];players=[];mySeat=-1;phase="home";solo=false;stopMeter();
+  $("overlay").hidden=true;show("home");
+  history.replaceState(null,"",location.pathname);}
+$("leaveBtn").onclick=leave;$("homeBtn").onclick=leave;
+const startCode=normCode(qs.get("party")||qs.get("join")||qs.get("code")||"");
+if(startCode&&readName())joinParty(startCode);
+else if(startCode)$("codeInput").value=startCode;
+</script></body></html>
