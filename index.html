@@ -36,7 +36,12 @@
 .cb-grid{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 .cb-card{flex:1 1 240px;max-width:310px;padding:24px;border-radius:18px;color:#fff;text-decoration:none;text-align:center}
 .cb-card b{display:block;font-size:25px;margin:8px 0 6px}
-.cb-ico{font-size:42px}
+.cb-ico{display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:16px;background:#fff;font-size:42px;line-height:1;box-shadow:inset 0 0 0 3px rgba(0,0,0,.15)}
+.cb-domino{display:inline-grid;grid-template-rows:1fr 3px 1fr;width:52px;height:84px;background:#fff;border:3px solid #14231a;border-radius:12px;padding:7px 8px;box-sizing:border-box}
+.cb-domino i{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:center}
+.cb-domino u{width:9px;height:9px;border-radius:50%;background:#14231a;justify-self:center;text-decoration:none}
+.cb-domino .split{background:#14231a;border-radius:2px}
+.cb-domino .two{grid-template-columns:1fr 1fr}
 .cb-foot{text-align:center;padding:34px 18px;color:#445}
 </style>
 <div class="cb">
@@ -49,7 +54,7 @@
 </header>
 <section class="cb-sec" id="games"><h2>Games</h2><p class="cb-sub">Free to play in your browser. Pick one in the lobby, or jump straight in.</p>
 <div class="cb-grid">
-<a class="cb-card" style="background:#1d7a3a" href="/dominoes/"><span class="cb-ico">🁢</span><b>Dominoes</b>All Fives with friends, your own private hand on your phone.</a>
+<a class="cb-card" style="background:#1d7a3a" href="/dominoes/"><span class="cb-domino" aria-hidden="true"><i><u></u><u></u><u></u><u></u><u></u><u></u></i><span class="split"></span><i class="two"><u></u><u></u></i></span><b>Dominoes</b>All Fives with friends, your own private hand on your phone.</a>
 <a class="cb-card" style="background:#7a3a1d" href="/darts/"><span class="cb-ico">🎯</span><b>Darts</b>301, 501 &amp; Cricket online. Free credits only — no cash value.</a>
 <a class="cb-card" style="background:#2e5e8a" href="/spades/"><span class="cb-ico">♠️</span><b>Spades</b>2v2 spades with bidding, Nil, and bags.</a>
 <a class="cb-card" style="background:#5e2e8a" href="/solitaire/"><span class="cb-ico">🃏</span><b>Solitaire</b>Klondike, tap to play, undo and hints.</a>
@@ -72,6 +77,6 @@
 <a class="cb-card" style="background:#444" href="https://www.etcatm.com/"><b>EtcAtm</b>Ethereum Classic ATM guide: fees and safety.</a>
 </div></section>
 <footer class="cb-foot">Cullen Bond · Game Night · Slow Drive · AI models for business</footer></div>
-<!-- cb-redesign-20261221 -->
+<!-- cb-redesign-20261221-solid-icons -->
 </body>
 </html>
