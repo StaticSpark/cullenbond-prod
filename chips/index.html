@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chips — Poker Chips · Game Night</title>
+<meta name="description" content="Chips: tap the chips, build your stack, play poker with your Game Night party. Free chips only, no real money, no sign-up.">
+<meta name="theme-color" content="#07281a">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{font-family:system-ui,-apple-system,sans-serif;color:#fff;overflow:hidden;
+ background:radial-gradient(120% 90% at 50% 0%,#14663c 0%,#0b3d24 55%,#07281a 100%)}
+main{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;
+ align-items:center;padding:14px 16px calc(12px + env(safe-area-inset-bottom));text-align:center}
+h1{margin:2px 0 0;font-size:44px;letter-spacing:6px;color:#ffd75e;line-height:1;
+ text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.sub{margin:4px 0 0;font-size:16px;font-weight:700;opacity:.92}
+.free{margin-top:6px;font-size:13px;font-weight:800;color:#07281a;background:#ffd75e;
+ border-radius:999px;padding:3px 12px}
+#partyLine{margin-top:6px;font-size:14px;font-weight:800;color:#ffd75e;min-height:18px}
+/* stack hero */
+#stackBox{flex:1;width:100%;display:flex;flex-direction:column;justify-content:center;min-height:0}
+#columns{display:flex;align-items:flex-end;justify-content:center;gap:18px;height:210px}
+.col{display:flex;flex-direction:column-reverse;align-items:center;width:64px}
+.layer{width:62px;height:13px;border-radius:50%;margin-top:-6px;flex:none;
+ border:2px dashed rgba(255,255,255,.85);box-shadow:0 2px 4px rgba(0,0,0,.45),inset 0 2px 3px rgba(255,255,255,.5)}
+.layer.c1{background:#f4f1e8;border-color:#2b6cb0}
+.layer.c25{background:#1d7a3a}.layer.c100{background:#111;border-color:#F2B33D}
+.layer.c500{background:#5b2a86;border-color:#F2B33D}
+.colLabel{margin-top:8px;font-size:15px;font-weight:900;color:#ffd75e;min-height:19px}
+#emptyHint{font-size:17px;font-weight:800;opacity:.85;padding-bottom:70px}
+#total{font-size:52px;font-weight:900;line-height:1.05;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+#breakdown{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;
+ font-size:16px;font-weight:900;flex-wrap:wrap}
+#breakdown .pchip{width:34px;height:34px;border-width:4px}
+#breakdown .pchip i{width:22px;height:22px;font-size:.58rem}
+/* chips */
+.pchip{border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;position:relative;
+ box-shadow:0 6px 14px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.25),inset 0 -8px 14px rgba(0,0,0,.35),inset 0 8px 12px rgba(255,255,255,.35);
+ border:7px dashed rgba(255,255,255,.92)}
+.pchip i{font-style:normal;font-weight:900;background:#fff;color:#111;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.pchip.c1{background:#f4f1e8;border-color:#2b6cb0}.pchip.c1 i{color:#2b6cb0}
+.pchip.c25{background:#1d7a3a}.pchip.c25 i{color:#14532d}
+.pchip.c100{background:#111;border-color:#F2B33D}
+.pchip.c100 i{background:#1c1c1c;color:#F2B33D;box-shadow:inset 0 0 0 2px #F2B33D}
+.pchip.c500{background:#5b2a86;border-color:#F2B33D}.pchip.c500 i{color:#5b2a86}
+#rack{display:flex;justify-content:center;gap:12px;margin:8px 0 4px}
+#rack button{background:none;border:0;padding:2px;cursor:pointer;border-radius:50%}
+#rack .pchip{width:78px;height:78px;transition:transform .08s}
+#rack .pchip i{width:50px;height:50px;font-size:1.12rem}
+#rack button:active .pchip{transform:scale(.9) translateY(3px)}
+.tapHint{font-size:14px;font-weight:700;opacity:.85}
+.rowBtns{display:flex;gap:18px;margin-top:6px}
+.rowBtns button{background:none;border:0;color:#ffd75e;font:800 15px system-ui;cursor:pointer;padding:6px 4px}
+.rowBtns button:disabled{opacity:.35}
+#play{display:block;width:100%;margin-top:8px;background:#ffd75e;color:#07281a;text-decoration:none;
+ font-size:26px;font-weight:900;border-radius:16px;padding:16px 0;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#play:active{transform:scale(.98)}
+#bj{display:block;width:100%;margin-top:9px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;
+ font-size:18px;font-weight:900;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 0}
+.ver{margin-top:8px;font-size:11px;opacity:.55}
+@media(max-height:700px){h1{font-size:34px}#columns{height:130px}#total{font-size:40px}
+ #rack .pchip{width:64px;height:64px}#rack .pchip i{width:42px;height:42px}}
+</style></head>
+<body>
+<main>
+ <h1>CHIPS</h1>
+ <p class="sub">🃏 Poker, by the chips</p>
+ <div class="free">Free chips · no real money</div>
+ <div id="partyLine"></div>
+
+ <div id="stackBox">
+  <div id="columns"></div>
+  <div id="total">$0</div>
+  <div id="breakdown"></div>
+ </div>
+
+ <div id="rack" role="group" aria-label="Chip rack">
+  <button data-add="1" aria-label="Add $1 white chip"><span class="pchip c1"><i>$1</i></span></button>
+  <button data-add="25" aria-label="Add $25 green chip"><span class="pchip c25"><i>$25</i></span></button>
+  <button data-add="100" aria-label="Add $100 black chip"><span class="pchip c100"><i>$100</i></span></button>
+  <button data-add="500" aria-label="Add $500 purple chip"><span class="pchip c500"><i>$500</i></span></button>
+ </div>
+ <div class="tapHint">Tap chips to build your stack</div>
+ <div class="rowBtns">
+  <button id="undoBtn" disabled>↩ Undo</button>
+  <button id="clearBtn" disabled>Clear</button>
+ </div>
+
+ <a id="play" href="/poker/">▶ Play Poker</a>
+ <a id="bj" href="/blackjack/">Blackjack</a>
+ <div class="ver">Chips v20261221 · ♢ Game Night · Cullen Bond</div>
+</main>
+<script>
+(function(){
+"use strict";
+var DENOMS=[500,100,25,1], CAP=10000;
+var counts={1:0,25:0,100:0,500:0}, undoStack=[];
+try{var saved=JSON.parse(localStorage.getItem("chips_stack")||"null");
+ if(saved)DENOMS.forEach(function(d){counts[d]=Math.max(0,Math.min(999,saved[d]|0));});}catch(e){}
+
+/* Party code: memory only. Invite link ?code=XXXX is stored, then URL cleaned. */
+function normCode(s){s=String(s||"").toUpperCase().replace(/[^A-Z]/g,"");return s.length>=4?s.slice(0,4):"";}
+var party={}; try{party=JSON.parse(localStorage.getItem("gn_party")||"{}")||{};}catch(e){}
+var code=normCode(party.code);
+var qs=new URLSearchParams(location.search), invite=normCode(qs.get("code"));
+if(invite&&invite!==code){code=invite;party.code=code;
+ try{localStorage.setItem("gn_party",JSON.stringify(party));}catch(e){}}
+if(location.search)history.replaceState(null,"",location.pathname);
+function gameHref(path){return code?path+"?code="+encodeURIComponent(code):path;}
+document.getElementById("play").href=gameHref("/poker/");
+document.getElementById("bj").href=gameHref("/blackjack/");
+if(code)document.getElementById("partyLine").textContent="Party "+code+" — Play joins it, no code to type";
+
+var $=function(id){return document.getElementById(id);};
+function total(){return DENOMS.reduce(function(s,d){return s+d*counts[d];},0);}
+function render(){
+ var t=total();
+ $("total").textContent="$"+t.toLocaleString("en-US");
+ var cols=$("columns"); cols.innerHTML="";
+ if(t===0){cols.innerHTML='<div id="emptyHint">Your stack goes here 👇</div>';}
+ else DENOMS.slice().reverse().forEach(function(d){
+   var col=document.createElement("div");col.className="col";
+   var layers=Math.min(counts[d],14);
+   for(var i=0;i<layers;i++){var l=document.createElement("div");l.className="layer c"+d;col.appendChild(l);}
+   var lab=document.createElement("div");lab.className="colLabel";
+   lab.textContent=counts[d]?"×"+counts[d]:"";
+   var wrap=document.createElement("div");wrap.appendChild(col);wrap.appendChild(lab);
+   cols.appendChild(wrap);
+ });
+ $("breakdown").innerHTML=DENOMS.filter(function(d){return counts[d]>0;}).map(function(d){
+   return '<span class="pchip c'+d+'"><i>$'+d+'</i></span><b>×'+counts[d]+'</b>';
+ }).join("")||'<span style="opacity:.7;font-size:14px">No chips yet</span>';
+ $("undoBtn").disabled=!undoStack.length;
+ $("clearBtn").disabled=t===0;
+ try{localStorage.setItem("chips_stack",JSON.stringify(counts));}catch(e){}
+}
+document.querySelectorAll("#rack button").forEach(function(b){
+ b.onclick=function(){var d=+b.getAttribute("data-add");
+   if(total()+d>CAP)return;
+   counts[d]++;undoStack.push(d);render();};
+});
+$("undoBtn").onclick=function(){var d=undoStack.pop();if(d)counts[d]=Math.max(0,counts[d]-1);render();};
+$("clearBtn").onclick=function(){DENOMS.forEach(function(d){counts[d]=0;});undoStack=[];render();};
+render();
+})();
+</script>
+<script src="/gn-menu.js" defer></script><!-- gn-menu-20261221 -->
+</body></html>
