@@ -422,7 +422,7 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
       <button class="back-btn ghost" type="button" data-back>‹ Back</button>
       <p class="screen-title">Play</p>
       <p id="party-note" hidden></p>
-      <div id="nick-row"><label for="nickname">Your name</label><input id="nickname" type="text" maxlength="24" autocomplete="nickname" aria-label="Your name shown to other players"></div>
+      <div id="nick-row"><label for="nickname">Your name</label><input id="nickname" type="text" maxlength="24" autocomplete="nickname" placeholder="John Smith" aria-label="Your name shown to other players"></div>
       <button id="coly-queue-join" class="big-choice" type="button" hidden>PvP<small>Real people</small></button>
       <div id="public-queue"></div>
       <button id="mm-create" class="big-choice" type="button" aria-label="Together — create a party, friends join by QR, link, or code">Together<small>Party code · up to 5 people</small></button>
@@ -462,7 +462,7 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
         <p class="note">Free to play. No account. Guests need no install.</p>
         <p class="note">Free · stats stay on this device · no account.</p>
         <p id="transport-note" class="note"></p>
-        <p class="note">Version <span id="version">v20261221j-web</span></p>
+        <p class="note">Version <span id="version">v20261221k-web</span></p>
         <p id="tagline" hidden></p>
         <div id="settings-links">
           <a id="all-games-link" href="../games/">⌂ Games</a>
@@ -560,7 +560,7 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
       <button id="start-room" class="gold" type="button" hidden>▶ Start</button>
     </div>
     <div class="row" style="margin-top:10px"><button id="leave-room" type="button" hidden>← Leave</button></div>
-    <p id="room-status">Share the code — friends join free, no app.</p>
+    <p id="room-status" role="alert" aria-live="polite">Share the code — friends join free, no app.</p>
   </section>
   <div id="chat" hidden>
       <h2>Room chat</h2>
@@ -585,15 +585,15 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
   <footer id="sticky-footer"><a id="gn-back" href="../game-night/">← Game Night</a><button id="settings-btn" class="ghost" type="button" aria-pressed="false">Settings</button></footer>
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
 </main>
-<script src="logic.js?v=20261221j-web"></script>
-<script src="local-stats.js?v=20261221j-web"></script>
-<script src="net.js?v=20261221j-web"></script>
-<script src="room.js?v=20261221j-web"></script>
-<script src="qr.js?v=20261221j-web"></script>
-<script src="public-queue.js?v=20261221j-web"></script>
-<script src="colyseus.js?v=20261221j-web"></script>
-<script src="colyseus-transport.js?v=20261221j-web"></script>
-<script src="app.js?v=20261221j-web"></script>
-<script src="install.js?v=20261221j-web"></script>
+<script src="logic.js?v=20261221k-web"></script>
+<script src="local-stats.js?v=20261221k-web"></script>
+<script src="net.js?v=20261221k-web"></script>
+<script src="room.js?v=20261221k-web"></script>
+<script src="qr.js?v=20261221k-web"></script>
+<script src="public-queue.js?v=20261221k-web"></script>
+<script src="colyseus.js?v=20261221k-web"></script>
+<script src="colyseus-transport.js?v=20261221k-web"></script>
+<script src="app.js?v=20261221k-web"></script>
+<script src="install.js?v=20261221k-web"></script>
 </body>
 </html>

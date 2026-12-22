@@ -43,6 +43,23 @@
   var nameParam = null;
   try { nameParam = new URLSearchParams(window.location.search).get('name'); } catch (e) {}
   // 21i nickname: visible on Play-choose, persisted, never "Player".
+  // Name once: shared Game Night profile gamenight.profile.v1 {name}.
+  function readProfileName() {
+    try {
+      var raw = window.localStorage.getItem('gamenight.profile.v1');
+      if (!raw) return null;
+      try { return cleanNick(JSON.parse(raw).name); }
+      catch (e) { return cleanNick(raw); }
+    } catch (e) { return null; }
+  }
+  function writeProfileName(n) {
+    var clean = cleanNick(n); if (!clean) return;
+    try {
+      window.localStorage.setItem('gamenight.profile.v1',
+        JSON.stringify({ name: clean }));
+      window.localStorage.setItem('darts-nickname', clean);
+    } catch (e) {}
+  }
   function cleanNick(n) {
     n = String(n || '').trim().slice(0, 24);
     return (!n || /^(you|player|guest)$/i.test(n)) ? null : n;
@@ -50,9 +67,10 @@
   function myNick() {
     var input = el('nickname');
     var n = cleanNick(input && input.value) || cleanNick(nameParam);
+    if (!n) n = readProfileName();
     if (!n) { try { n = cleanNick(window.localStorage.getItem('darts-nickname')); } catch (e) {} }
-    if (!n) n = 'Darter-' + Math.floor(1000 + Math.random() * 9000);
-    try { window.localStorage.setItem('darts-nickname', n); } catch (e) {}
+    if (!n) return 'John Smith'; // placeholder only, never saved as profile
+    writeProfileName(n);
     if (input && input.value !== n) input.value = n;
     return n;
   }
@@ -81,13 +99,15 @@
   (function initNick() {
     var input = el('nickname'); if (!input) return;
     var saved = cleanNick(nameParam);
+    if (saved) writeProfileName(saved); // ?name= carry saves to profile
+    if (!saved) saved = readProfileName();
     if (!saved) { try { saved = cleanNick(window.localStorage.getItem('darts-nickname')); } catch (e) {} }
-    input.value = saved || ('Darter-' + Math.floor(1000 + Math.random() * 9000));
-    try { window.localStorage.setItem('darts-nickname', input.value); } catch (e) {}
+    input.value = saved || '';
+    if (saved) writeProfileName(saved);
     input.addEventListener('change', function () { myNick(); });
     input.addEventListener('input', function () {
       var n = cleanNick(input.value);
-      if (n) { try { window.localStorage.setItem('darts-nickname', n); } catch (e) {} }
+      if (n) writeProfileName(n);
     });
   })();
   var STORAGE_KEY = 'darts-web-v1';
@@ -586,7 +606,7 @@
       ? 'Count-Up · 8 rounds, highest total'
       : state.startScore + ' · double out') + ' · first to ' +
       state.legsToWin + (state.legsToWin === 1 ? ' leg' : ' legs');
-    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221j-web';
+    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221k-web';
     el('mode-line').textContent = practice ? 'Practice · ' + state.startScore + ' counts down' : (state.startScore === 'cricket' ? 'Cricket' : state.startScore === 'countup' ? 'Count-Up · round ' + Math.min(8, ((state.turns || {})[state.players[state.currentIdx] ? state.players[state.currentIdx].id : ''] || 0) + 1) + '/8' : state.startScore) +
       ' · Leg ' + state.legNumber + ' · first to ' + state.legsToWin;
     drawBoard();
@@ -1312,7 +1332,7 @@
       setRoomStatus(colyHost ? 'Match over — tap Rematch for the same players.'
         : 'Match over — host taps Rematch, or Leave.');
     }
-    syncQueueBtn(); renderChat();
+    syncQueueBtn(); renderChat(); setJoinBusy(false);
     render();
   }
   var colyKind = 'private', colyReconnects = 0, colyLeaving = false;
@@ -1324,7 +1344,18 @@
     // rejection path; the no-warmup path defers the same way.
     var promise = warmup ? warmup.queueJoin(kind, makePromise)
       : Promise.resolve().then(makePromise);
+    var joinDone = false;
+    var joinTimer = window.setTimeout(function () {
+      if (joinDone) return;
+      joinDone = true;
+      role = null; netReady = false; roomStarted = false; roster = [];
+      setJoinBusy(false);
+      setRoomStatus('⚠ Join timed out — server may be waking. Tap Join again.');
+      render();
+    }, 20000);
     promise.then(function (room) {
+      if (joinDone) { try { room.leave(); } catch (e) {} return; }
+      joinDone = true; window.clearTimeout(joinTimer);
       var handle = Coly.wireRoom(room, {
         onWelcome: function (m) {
           myPlayerId = m.sessionId || room.sessionId;
@@ -1390,16 +1421,18 @@
       colyReconnects = 0;
       render();
     }, function (err) {
+      if (joinDone) return;
+      joinDone = true; window.clearTimeout(joinTimer);
       if (/superseded|cancelled/.test(String(err && err.message || err)))
         return; // newer tap / Leave owns the state now
       role = null; coly = null; netReady = false; roomStarted = false;
-      colySnap = null; chatMsgs = []; syncQueueBtn(); renderChat();
+      colySnap = null; chatMsgs = []; syncQueueBtn(); renderChat(); setJoinBusy(false);
       if (err && /no rooms found/i.test(err.message || '')) {
-        setRoomStatus('No room ' + (state.roomCode || '') +
+        setRoomStatus('⚠ No room ' + (state.roomCode || '') +
           ' — check the code; the host must have it open.');
         render(); return;
       }
-      setRoomStatus("Can't reach the game server at " + colyCfg.url +
+      setRoomStatus("⚠ Can't reach the game server — check connection and tap Join again. (" + colyCfg.url +
         ' — is it running? On the Mac: npm start in colyseus-server. ' +
         ((err && err.message) || '') + '');
       render();
@@ -1426,7 +1459,13 @@
       return Coly.createPrivate(colyCfg.url, colyName(), code, colyMode);
     }, 'private');
   }
+  function setJoinBusy(busy) {
+    var b = el('join-room'); if (!b) return;
+    b.disabled = !!busy;
+    b.textContent = busy ? 'Joining…' : 'Join';
+  }
   function joinColyPrivate(code) {
+    setJoinBusy(true);
     colyBegin('private');
     role = 'guest'; colyHost = false; myPlayerId = null;
     state.roomCode = code; roomStarted = false; roster = [];
