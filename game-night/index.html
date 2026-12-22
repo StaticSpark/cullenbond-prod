@@ -66,18 +66,18 @@
   .addrow input{font-size:19px;padding:12px 14px;border-radius:14px}
   .addbtn{flex:0 0 58px;border:1px solid rgba(245,196,81,.5);border-radius:14px;background:rgba(3,32,18,.72);color:#f5c451;font-size:30px;font-weight:900;cursor:pointer}
   /* near-me QR (host, same room) */
-  #qrCard{margin:10px auto 0;text-align:center;background:#fff;color:#0a2e1a;border-radius:20px;
+  #qrCard{margin:8px auto 0;text-align:center;background:#fff;color:#0a2e1a;border-radius:20px;
     padding:10px 14px 8px;width:fit-content;box-shadow:0 10px 24px rgba(0,0,0,.35)}
   #qrCard .qrTitle{font-size:20px;font-weight:900;line-height:1.15}
-  #qrImg{width:196px;height:196px;display:block;margin:6px auto 2px;image-rendering:pixelated;background:#fff}
+  #qrImg{width:128px;height:128px;display:block;margin:6px auto 2px;image-rendering:pixelated;background:#fff}
   #qrCard .qrSub{font-size:14px;font-weight:700;color:#44507a}
   #scr-lobby .roomhead h2{font-size:29px}
   #scr-lobby .logo.small{width:50px;height:55px}
   #scr-lobby .codebar{margin:10px 0 0;padding:7px 12px}
-  #scr-lobby .codebar .code{font-size:26px}
+  #scr-lobby .codebar .code{font-size:24px;white-space:nowrap}
   #scr-lobby .share{min-height:46px}
   #scr-lobby h3{margin:11px 2px 6px}
-  #members{flex:0 1 auto;max-height:122px}
+  #members{flex:1 1 auto;min-height:44px}
   #members li{padding:8px 12px;margin-bottom:7px;font-size:20px}
   #members .ava{width:34px;height:34px;flex-basis:34px}
   #members .remove{width:42px;height:42px;flex-basis:42px}
@@ -87,9 +87,9 @@
     font-size:19px;font-weight:700;margin-top:12px}
   /* games */
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-  .tile{border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.3);color:#fff8ea;border-radius:19px;
+  .tile{min-height:96px;padding:10px 8px 8px;border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.3);color:#fff8ea;border-radius:19px;
     padding:14px 10px 12px;cursor:pointer;text-align:center;min-height:104px}
-  .tile .ico{font-size:37px;line-height:1.1;display:block}
+  .tile .ico{font-size:37px;line-height:1.1;display:block}.dom{display:inline-flex;flex-direction:column;width:28px;height:50px;background:#fff8ea;border-radius:7px;border:2px solid #231a02;overflow:hidden;vertical-align:middle}.dom i{flex:1;display:grid;grid-template-columns:1fr 1fr;place-items:center;padding:3px}.dom i+i{border-top:3px solid #231a02}.dom b{width:7px;height:7px;border-radius:50%;background:#231a02;display:block}
   .tile .nm{font-size:22px;font-weight:900;display:block;margin-top:3px}
   .tile .ds{font-size:14px;color:#c8e6cb;display:block;margin-top:2px}
   .tile.sel{border-color:#f5c451;background:rgba(245,196,81,.16);box-shadow:0 0 0 2px #f5c451 inset}
@@ -99,13 +99,28 @@
   .tile.wide .ds{display:inline;margin-left:8px}
   footer{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(3,26,14,.96);
     border-top:1px solid rgba(245,196,81,.4);padding:10px 14px calc(10px + env(safe-area-inset-bottom));
-    text-align:center;font-size:14px;color:#bcd8c0}
+    text-align:center;font-size:13px;color:#bcd8c0;white-space:nowrap}
   footer b{color:#f5c451}
   #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%) translateY(20px);z-index:9;
     background:#fff8ea;color:#0a4527;font-size:17px;font-weight:800;border-radius:999px;padding:11px 20px;
     opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
   #toast.on{opacity:1;transform:translateX(-50%)}
   @media (max-height:700px){.logo{width:104px;height:114px}h1{font-size:39px}.tile{min-height:92px}}
+
+  .textbtn{width:100%;min-height:64px;margin-top:12px;border:0;border-radius:20px;cursor:pointer;
+    background:linear-gradient(180deg,#7ee2a0,#2fae5f);color:#06280f;font-size:25px;font-weight:900;
+    box-shadow:0 7px 0 #1c6b3a,0 12px 22px rgba(0,0,0,.4);display:block;text-align:center;
+    text-decoration:none;line-height:64px}
+  .textbtn:active{transform:translateY(4px);box-shadow:0 3px 0 #1c6b3a}
+  .rowlinks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .rowlinks .link{width:auto;margin-top:12px;font-size:17px}
+  .reset{color:#ffb3b3}
+  #liveStatus{text-align:center;font-size:15px;font-weight:700;color:#b7d8bb;margin-top:8px}
+  #liveStatus.live{color:#7ee2a0}
+  .tile .pl{font-size:13px;color:#ffd873;font-weight:800;display:block;margin-top:2px}
+  @media (max-height:760px){.logo{width:96px;height:106px}h1{font-size:36px}.tag{font-size:17px;margin-bottom:10px}
+    .chips{margin-top:16px}.tile{min-height:88px;padding:10px 8px}.tile .ico{font-size:30px}
+    #qrImg{width:104px;height:104px}}
 </style>
 </head>
 <body>
@@ -125,12 +140,16 @@
     </svg>
     <h1>Game Night</h1>
     <p class="tag" id="tagline">Make a party. Pick a game.<br>Everybody plays.</p>
+    <div id="inviteCard" hidden style="background:rgba(245,196,81,.2);border:2px solid #f5c451;border-radius:18px;padding:14px;margin-bottom:14px;text-align:center"><div id="inviteText" style="font-size:20px;font-weight:900"></div><div style="display:flex;gap:10px;margin-top:12px"><button class="big" id="inviteJoin" style="margin-top:0;min-height:56px;font-size:22px">▶ Join</button><button class="big" id="inviteDecline" style="margin-top:0;min-height:56px;font-size:22px;background:#fff8ea">Decline</button></div></div>
     <label for="name">Your name</label>
-    <input id="name" maxlength="18" autocomplete="name" placeholder="e.g. Cullen" enterkeyhint="go">
-    <button class="big" id="primary">▶ Create party</button>
-    <a class="link" id="joinLink" href="#">Have a code? Join a party</a>
+    <input id="name" maxlength="18" autocomplete="name" placeholder="John Smith" enterkeyhint="go">
+    <button class="big" id="primary">+ Create party</button>
+    <a class="link" id="joinLink" href="#">Join with code</a>
+    <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Back to my party</button>
+    <a class="link reset" id="resetHome" href="#" hidden>↺ Reset — clear party &amp; start over</a>
     <div class="chips"><span>⚅ Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>⬢ Octagon</span><span>🂡 Solitaire</span></div>
-    <p class="hint">📷 Same room? Scan the host's QR code<br><span style="font-size:13px">Free · no sign-up · Bluetooth join coming later</span></p>
+    <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends &amp; invites</a>
+    <p class="hint">💬 Text the invite — friends tap, type a name, they're in<br><span style="font-size:13px">Free · no sign-up · Bluetooth join coming later</span></p>
   </section>
 
   <!-- JOIN BY CODE -->
@@ -138,11 +157,12 @@
     <h1 style="font-size:38px;margin-top:26px">Join a party</h1>
     <p class="tag">Type the code your host<br>is showing you.</p>
     <label for="joinName">Your name</label>
-    <input id="joinName" maxlength="18" placeholder="e.g. Greg" enterkeyhint="next">
+    <input id="joinName" maxlength="18" placeholder="John Smith" enterkeyhint="next">
     <div style="height:16px"></div>
     <label for="joinCode">Party code</label>
-    <input id="joinCode" maxlength="4" placeholder="ABCD" autocapitalize="characters"
-      style="text-transform:uppercase;letter-spacing:.3em;text-align:center;font-size:32px" enterkeyhint="go">
+    <input id="joinCode" maxlength="9" placeholder="Code or paste invite link" autocapitalize="characters"
+      style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-size:30px" enterkeyhint="go">
+    <div id="joinErr" hidden style="color:#ffb3b3;font-size:17px;font-weight:800;text-align:center;margin-top:12px"></div>
     <button class="big" id="joinBtn">▶ Join party</button>
     <a class="link" id="backHome" href="#">← Back</a>
     <p class="hint">Tip: the invite link fills<br>the code in for you.</p>
@@ -164,11 +184,13 @@
       </div>
     </div>
     <div class="codebar">
-      <div><div class="lbl">Party code</div><div class="code" id="codeOut">ABCD</div></div>
-      <button class="share" id="shareBtn">Share invite</button>
+      <div><div class="lbl">Party code</div><div class="code" id="codeOut">ABCD-EFGH</div></div>
+      <button class="share" id="copyBtn">📋 Copy code + link</button>
     </div>
+    <a class="textbtn" id="textBtn" href="#">💬 Text invite</a>
+    <div id="liveStatus">Connecting to live lobby…</div>
     <div id="qrCard" hidden>
-      <div class="qrTitle">📷 Scan to join — same room</div>
+      <div class="qrTitle" style="font-size:16px">📷 Same room? Scan to join</div>
       <img id="qrImg" alt="QR code — scan with a phone camera to join this party">
       <div class="qrSub" id="qrSub">Near me? Point a camera here</div>
     </div>
@@ -182,23 +204,40 @@
       </div>
     </div>
     <button class="big" id="toGames">▶ Pick a game</button>
-    <a class="link" id="leaveBtn" href="#" style="margin-top:14px">Leave party</a>
-    <p class="hint" id="lobbyHint">Near me: guests scan the QR,<br>type their name, they're in.</p>
+    <div class="rowlinks">
+      <a class="link" id="shareBtn" href="#">Share invite</a>
+      <a class="link" id="leaveBtn" href="#">Leave party</a>
+      <a class="link reset" id="resetBtn" href="#">↺ Reset party</a>
+    </div>
+  </section>
+
+  <!-- FRIENDS -->
+  <section class="screen" id="scr-friends">
+    <h1 style="font-size:34px;margin-top:10px">👥 Friends</h1>
+    <p class="tag" id="myCode" style="margin-bottom:8px"></p>
+    <ul id="friendList" style="list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0"></ul>
+    <div class="addrow"><input id="friendCodeIn" maxlength="14" placeholder="Add by friend code" autocapitalize="characters" style="text-transform:uppercase">
+    <button class="addbtn" id="friendAdd" aria-label="Add friend">+</button></div>
+    <p class="hint" style="margin-top:10px">Friends are saved on this device.<br>Sign-in + push invites coming later — text invite works now.</p>
+    <a class="link" id="friendsBack" href="#" style="margin-top:10px">← Back</a>
   </section>
 
   <!-- GAME SELECT -->
   <section class="screen" id="scr-games">
     <h1 style="font-size:36px;margin-top:4px" id="gamesTitle">Pick a game</h1>
     <p class="tag" style="margin-bottom:12px" id="gamesSub">Whole party plays this one.</p>
+    <div id="modeRow" hidden style="display:flex;gap:10px;justify-content:center;margin-bottom:12px"><button class="share" id="modeHost">Host picks</button><button class="share" id="modeVote">🗳 Vote</button></div>
     <div class="tiles" id="tiles"></div>
     <button class="big" id="startBtn">▶ Start Dominoes</button>
-    <a class="link" id="backLobby" href="#" style="margin-top:14px">← Back to party</a>
+    <a class="link" id="expoBtn" href="#" hidden style="margin-top:14px">Open in Expo app instead</a>
+    <a class="link" id="backLobby" href="#" style="margin-top:10px">← Back to party</a>
   </section>
 </main>
 
-<footer><b>♞ Game Night</b> · v20261221c · demo lobby — names stay on this phone for now</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave</button><b>♞ Game Night</b> · v20261221d · live lobby · text invite · Bluetooth later</footer>
 <div id="toast" role="status"></div>
 
+<script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
 <script>
 /* Vendored local QR encoder: toqr 0.1.1 (MIT) — generated on-device, no external QR API/network. */
 // Local QR encoder — vendored toqr 0.1.1 (MIT, Phil Pluckthun), no network:
@@ -765,127 +804,318 @@ return {toQR:toQR,qrMatrix:qrMatrix,qrBmpDataUri:qrBmpDataUri};
 </script>
 <script>
 "use strict";
+/* Game Night v20261221d — live lobby sync via the existing Colyseus server.
+   Party room = private 'darts' room type, code 'GN-'+partyCode (no server
+   change needed; verified live two-client 2026-12-21). Party code is
+   XXXX-XXXX so it carries straight into Dominoes (?join=) / Darts (?join=)
+   / Octagon (?room=) as their room code. Text invite is the main path;
+   QR is secondary for same-room. Bluetooth: later, not claimed. */
 const $=id=>document.getElementById(id);
+const SERVER=new URLSearchParams(location.search).get("server")||"wss://colyseus-server-production-41edf067.up.railway.app";
 const GAMES=[
- {id:"dominoes", name:"Dominoes", ico:"⚅", ds:"party game", url:"https://cullenbond.com/dominoes/"},
- {id:"darts",    name:"Darts",    ico:"🎯", ds:"party game", url:"https://cullenbond.com/darts/"},
- {id:"spades",   name:"Spades",   ico:"♠",  ds:"2v2 · bots fill seats", url:"https://cullenbond.com/spades/"},
- {id:"octagon",  name:"Octagon",  ico:"⬢",  ds:"arena battle", url:"https://cullenbond.com/games/octagon/"},
- {id:"solitaire",name:"Solitaire",ico:"🂡", ds:"solo", url:"https://cullenbond.com/solitaire/", wide:true},
+ {id:"dominoes",name:"Dominoes",ico:'<span class="dom"><i><b></b><b></b><b></b><b></b><b></b><b></b></i><i><b></b><span></span><span></span><b></b><span></span><b></b></i></span>',ds:"real people · party room",pl:"2–4 players",
+  url:"https://cullenbond.com/dominoes/",
+  expo:"exp://u.expo.dev/15b8488a-ab3b-4015-90e1-a6295fc4b0aa?channel-name=main&runtime-version=1.0.0",
+  carry:u=>{u.searchParams.set("join",S.code);}},
+ {id:"darts",name:"Darts",ico:"🎯",ds:"real people · party room",pl:"2–4 players",
+  url:"https://cullenbond.com/darts/",
+  expo:"exp://u.expo.dev/c8f335e0-fa39-4111-8e7b-6989d2bb5357?channel-name=main&runtime-version=1.0.0",
+  carry:u=>{u.searchParams.set("join",S.code);}},
+ {id:"spades",name:"Spades",ico:"♠",ds:"2v2 vs bots · online not wired yet",pl:"you + partner vs 2 bots",
+  url:"https://cullenbond.com/spades/",carry:()=>{}},
+ {id:"octagon",name:"Octagon",ico:"⬢",ds:"PvP arena · 0 bots in party room",pl:"2–6 players",
+  url:"https://cullenbond.com/games/octagon/",
+  carry:u=>{u.searchParams.set("room",S.code);}},
+ {id:"solitaire",name:"Solitaire",ico:"🂡",ds:"solo",pl:"1 player",wide:true,
+  url:"https://cullenbond.com/solitaire/",carry:()=>{}},
 ];
 const q=new URLSearchParams(location.search);
-const invite={code:(q.get("code")||"").toUpperCase().slice(0,4),host:(q.get("host")||"").slice(0,18),game:q.get("game")||""};
-let S=null; // {code,host,me,members:[names in join order],game}
+const normCode=c=>{c=String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  return c.length===8?c.slice(0,4)+"-"+c.slice(4):(c.length===4?c:"");};
+const invite={code:normCode(q.get("code")||q.get("party")||""),
+  host:(q.get("host")||"").slice(0,18),game:q.get("game")||""};
+let S=null;          // {code,host,me,local:[names added on this phone],game}
 let picked="dominoes";
+let room=null, liveNames=[], liveIds={}, removed={}, connecting=false, hostSeen=false;
+let votes={}; // name -> gameId
 
-const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clean=s=>(s||"").trim().replace(/\s+/g," ").slice(0,18);
 const poss=n=>/s$/i.test(n)?n+"'":n+"'s";
 let toastT;
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600);}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2800);}
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));}
-function save(){try{localStorage.setItem("gn_party",JSON.stringify(S));localStorage.setItem("gn_name",S?S.me:$("name").value);}catch(e){}}
-function inviteLink(){
-  const u=new URL(location.href.split("?")[0]);
-  u.searchParams.set("code",S.code);
+/* Shared identity contract (leg E): gamenight.profile.v1 / friends.v1,
+   params party/name/friend. Login/voice/push/Bluetooth = staged plan only. */
+const ID=window.GameNightIdentity||null;
+function profile(){try{
+  const raw=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"null");
+  if(raw&&raw.friendCode&&!/^PLAYER-/.test(raw.friendCode))return raw;
+  const name=clean($("name").value)||(S&&S.me)||"";
+  if(!name)return{nickname:"",friendCode:""};
+  if(raw)localStorage.removeItem("gamenight.profile.v1"); // PLAYER- placeholder
+  return ID?ID.getOrCreateProfile(localStorage,name):{nickname:name,friendCode:""};
+  }catch(e){return{nickname:"",friendCode:""};}}
+function saveProfile(name){try{if(ID)ID.getOrCreateProfile(localStorage,name);}catch(e){}}
+function friends(){try{return ID?ID.listFriends(localStorage):[];}catch(e){return[];}}
+function storeInvite(status){try{
+  const list=JSON.parse(localStorage.getItem("gamenight.invites.v1")||"[]");
+  list.push({from:invite.host,party:invite.code,game:invite.game||"",
+    friend:q.get("friend")||"",at:new Date().toISOString(),status});
+  localStorage.setItem("gamenight.invites.v1",JSON.stringify(list.slice(-20)));}catch(e){}}
+function save(){try{if(S){localStorage.setItem("gn_party",JSON.stringify(S));saveProfile(S.me);}
+  localStorage.setItem("gn_name",S?S.me:$("name").value);}catch(e){}}
+function loadSaved(){try{const p=JSON.parse(localStorage.getItem("gn_party")||"null");
+  return p&&p.code&&p.me?p:null;}catch(e){return null;}}
+function inviteLink(){const u=new URL(location.href.split("?")[0]);
+  u.searchParams.set("party",S.code);u.searchParams.set("code",S.code);
   if(S.host)u.searchParams.set("host",S.host);
-  if(S.game)u.searchParams.set("game",S.game);
-  return u.toString();
-}
-function gameUrl(g){
-  const u=new URL(g.url);
+  u.searchParams.set("name",S.me);
+  const fc=profile().friendCode;if(fc)u.searchParams.set("friend",fc);
+  if(S.game)u.searchParams.set("game",S.game);return u.toString();}
+function inviteText(){return "Join my Game Night party 🎉 "+inviteLink()+
+  "  (party code "+S.code+")";}
+function gameUrl(g){const u=new URL(g.url);g.carry(u);
   u.searchParams.set("party",S.code);u.searchParams.set("name",S.me);
-  if(S.host)u.searchParams.set("host",S.host);
-  return u.toString();
+  const fc=profile().friendCode;if(fc)u.searchParams.set("friend",fc);
+  if(S.host)u.searchParams.set("host",S.host);return u.toString();}
+function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c="";
+  for(let i=0;i<8;i++)c+=A[Math.floor(Math.random()*A.length)];
+  return c.slice(0,4)+"-"+c.slice(4);}
+function myName(input){const n=clean(input.value);
+  if(!n){toast("Type your name first 🙂");input.focus();
+    input.style.borderColor="#ff9d9d";setTimeout(()=>input.style.borderColor="",2000);
+    return null;}return n;}
+function busy(btn,label){if(!btn)return;btn.dataset.label=btn.textContent;
+  btn.textContent=label;btn.disabled=true;
+  setTimeout(()=>{btn.textContent=btn.dataset.label;btn.disabled=false;},4000);}
+function members(){
+  const out=[],seen={};
+  const push=n=>{const k=n.toLowerCase();if(!seen[k]&&!removed[k]){seen[k]=1;out.push(n);}};
+  if(S.host)push(S.host);
+  liveNames.forEach(push);
+  (S.local||[]).forEach(push);
+  push(S.me);
+  return out;
 }
-function newCode(){
-  const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c="";
-  for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
-  return c;
+
+/* ---- live lobby sync (existing server, no server change) ---- */
+function setLive(txt,live){const el=$("liveStatus");if(!el)return;
+  el.textContent=txt;el.className=live?"live":"";}
+async function connectLive(){
+  if(room||connecting||!S)return;
+  if(!window.Colyseus){setLive("Offline lobby — names stay on this phone",false);return;}
+  connecting=true;setLive("Connecting to live lobby… (server may be waking up)",false);
+  try{
+    const client=new window.Colyseus.Client(SERVER);
+    room=await client.joinOrCreate("darts",
+      {queue:"private",code:"GN-"+S.code,name:S.me});
+    connecting=false;
+    const sync=()=>{
+      if(!room||!room.state||!room.state.players)return;
+      const names=[],ids={};
+      room.state.players.forEach((p,id)=>{if(p.connected!==false){names.push(p.name);ids[p.name.toLowerCase()]=id;}});
+      const before=liveNames.join("|");liveNames=names;liveIds=ids;
+      if(S.host&&names.includes(S.host))hostSeen=true;
+      if(hostSeen&&S.host&&S.host!==S.me&&!names.includes(S.host)&&names[0]===S.me){
+        S.host=S.me;save();
+        try{room.send("chat",{text:"GN_HOST:"+S.me});}catch(e){}
+        toast("Host left — you're host now 👑");renderLobby();
+      }
+      setLive("🟢 Live lobby — everybody here sees the party",true);
+      if(before!==names.join("|")){
+        const fresh=names.filter(n=>!before.split("|").includes(n)&&n!==S.me);
+        if(fresh.length&&before)toast(fresh.join(", ")+" joined the party 🎉");
+        if(S.me===S.host){if(S.game)announcePick();try{room.send('chat',{text:'GN_HOST:'+S.host});}catch(e){}}
+        renderLobby();
+      }
+    };
+    room.onStateChange(sync);sync();
+    room.onMessage("chat",m=>{
+      const t=String(m&&m.text||"");
+      if(t.startsWith("GN_HOST:")){
+        const next=t.slice(8);
+        if(next&&S.host!==next){S.host=next;save();renderLobby();
+          toast(next===S.me?"You're host now 👑":next+" is host now 👑");}
+        return;
+      }
+      if(t.startsWith("GN_VOTE:")){const parts=t.slice(8).split(":");
+        if(parts.length===2){votes[parts[0]]=parts[1];
+          if($("scr-games").classList.contains("on"))renderTiles();}return;}
+      if(t.startsWith("GN_MODE:")){S.mode=t.slice(8);save();
+        toast(S.mode==="vote"?"🗳 Vote for a game!":"Host picks the game");
+        if($("scr-games").classList.contains("on"))renderTiles();return;}
+      if(t.startsWith("GN_START:")){const g=GAMES.find(x=>x.id===t.slice(9));
+        if(g&&S.me!==S.host){S.game=g.id;S.started=true;save();renderLobby();show("scr-lobby");
+          $("pickedBanner").hidden=false;
+          $("pickedBanner").textContent="🎮 Host started "+g.name+" — tap Join game!";
+          $("toGames").textContent="▶ Join game: "+g.name;
+          toast("Host started "+g.name+" 🎮");}return;}
+      if(t.startsWith("GN_PICK:")&&S.me!==S.host){
+        const g=t.slice(8);if(GAMES.some(x=>x.id===g)&&S.game!==g){
+          S.game=g;save();renderLobby();
+          toast((S.host||"Host")+" picked "+GAMES.find(x=>x.id===g).name+" 🎮");}
+      }
+    });
+    room.onMessage("welcome",()=>{});
+    room.onLeave(code=>{
+      const wasRoom=room;room=null;liveNames=[];liveIds={};
+      if(S&&code===4001){toast("The host removed you from the party");resetAll(false);}
+      else if(S&&wasRoom){setLive("Live lobby disconnected — names on this phone",false);renderLobby();}
+    });
+  }catch(e){
+    connecting=false;room=null;
+    setLive("Couldn't reach live lobby — names stay on this phone. Text invite still works.",false);
+  }
 }
-function myName(input){
-  const n=clean(input.value);
-  if(!n){toast("Type your name first 🙂");input.focus();return null;}
-  return n;
+function announcePick(){if(room&&S.game)try{room.send("chat",{text:"GN_PICK:"+S.game});}catch(e){}}
+function disconnectLive(){if(room){const r=room;room=null;liveNames=[];liveIds={};
+  try{r.leave();}catch(e){}}}
+
+/* ---- reset (Cullen: "Reset it") ---- */
+function resetAll(announce=true){
+  disconnectLive();S=null;removed={};hostSeen=false;
+  $("footerLeave").hidden=true;
+  try{localStorage.removeItem("gn_party");}catch(e){}
+  history.replaceState(null,"",location.pathname);
+  $("primary").textContent="+ Create party";
+  $("tagline").innerHTML="Make a party. Pick a game.<br>Everybody plays.";
+  $("joinLink").style.display="";
+  refreshHome();show("scr-home");
+  if(announce)toast("Party cleared — start over fresh ↺");
 }
-function enterLobby(){
-  save();renderLobby();show("scr-lobby");
+function refreshHome(){
+  const saved=loadSaved();
+  $("resumeBtn").hidden=!saved;$("resetHome").hidden=!saved;
+  if(saved)$("resumeBtn").textContent="▶ Back to "+(saved.host?poss(saved.host)+" room":"party "+saved.code);
+}
+
+function enterLobby(){save();$("footerLeave").hidden=false;renderLobby();show("scr-lobby");connectLive();}
+function leaveParty(){
+  if(!S){resetAll(false);return;}
+  if(!confirm("Leave "+(S.host?poss(S.host)+" party":"this party")+"?"))return;
+  if(S.me===S.host){
+    const next=members().find(m=>m!==S.me);
+    if(next&&room)try{room.send("chat",{text:"GN_HOST:"+next});}catch(e){}
+  }
+  resetAll(false);toast("You left the party 🚪");
 }
 function renderLobby(){
-  const isHost=S.me===S.host;
+  if(!S)return;
+  const isHost=S.me===S.host, mem=members();
   $("roomName").textContent=S.host?poss(S.host)+" room":"Party "+S.code;
-  $("roomSub").textContent=isHost?"You're the host 👑":(S.host?poss(S.host)+" party — you're in! 🎉":"You're in! 🎉");
+  $("roomSub").textContent=isHost?"You're the host 👑":
+    (S.host?poss(S.host)+" party — you're in! 🎉":"You're in! 🎉");
   $("codeOut").textContent=S.code;
-  $("partyHead").textContent="Party · "+S.members.length;
-  $("members").innerHTML=S.members.map((m,i)=>{
+  $("partyHead").textContent="Party · "+mem.length;
+  $("members").innerHTML=mem.map(m=>{
     const host=m===S.host;
-    return `<li><span class="ava">${esc(m[0].toUpperCase())}</span>`+
-      `<span>${esc(m)}</span>`+
+    return `<li><span class="ava">${esc(m[0].toUpperCase())}</span><span>${esc(m)}</span>`+
       (host?`<span class="crown">👑</span><span class="hosttag">HOST</span>`:"")+
       (m===S.me&&!host?`<span class="you">you</span>`:"")+
-      (isHost&&!host?`<button class="remove" data-remove="${i}" aria-label="Remove ${esc(m)}">✕</button>`:"")+
-      `</li>`;
-  }).join("");
+      (isHost&&!host?`<button class="share" data-makehost="${esc(m)}" style="margin-left:auto;min-height:42px;font-size:15px">Make host</button>`+
+        `<button class="remove" data-remove="${esc(m)}" aria-label="Remove ${esc(m)}">✕</button>`:"")+
+      `</li>`;}).join("");
+  document.querySelectorAll("[data-makehost]").forEach(b=>b.onclick=()=>{
+    const next=b.dataset.makehost;
+    S.host=next;save();
+    if(room)try{room.send("chat",{text:"GN_HOST:"+next});}catch(e){}
+    renderLobby();toast(next+" is host now 👑");});
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
-    const gone=S.members.splice(+b.dataset.remove,1)[0];
-    save();renderLobby();toast(gone+" removed");
-  });
+    const gone=b.dataset.remove;
+    removed[gone.toLowerCase()]=1;
+    S.local=(S.local||[]).filter(n=>n!==gone);
+    const sid=liveIds[gone.toLowerCase()];
+    if(room&&sid)try{room.send("kick",{sessionId:sid});}catch(e){}
+    save();renderLobby();toast(gone+" removed");});
   $("addWrap").style.display=isHost?"":"none";
-  $("lobbyHint").innerHTML=isHost?"Near me: guests scan the QR,<br>type their name, they're in.":"You're in — the host picks the game.";
+  const link=inviteLink();
+  $("textBtn").href="sms:?&body="+encodeURIComponent(inviteText());
   if(isHost){
-    const link=inviteLink();
     $("qrCard").hidden=false;
     const img=$("qrImg");
     if(img.dataset.url!==link){img.src=QR.qrBmpDataUri(link,8);img.dataset.url=link;}
     const pg=GAMES.find(x=>x.id===S.game);
-    $("qrSub").textContent=pg?("Near me? Scan to join "+pg.name):"Near me? Point a camera here";
+    $("qrSub").textContent=pg?("Scan to join "+pg.name+" · "+S.code):("Point a camera here · "+S.code);
   }else{$("qrCard").hidden=true;}
   const g=GAMES.find(x=>x.id===S.game);
   if(g&&!isHost){
     $("pickedBanner").hidden=false;
-    $("pickedBanner").textContent="🎮 "+(S.host||"Your host")+" picked "+g.name+" — tap below to join the game!";
+    $("pickedBanner").textContent="🎮 "+(S.host||"Your host")+" picked "+g.name+" — tap below to join!";
     $("toGames").textContent="▶ Join "+g.name;
   }else{
     $("pickedBanner").hidden=true;
     $("toGames").textContent=isHost?"▶ Pick a game":"▶ See the games";
   }
 }
+function voteCounts(){const c={};Object.entries(votes).forEach(([n,g])=>{
+  c[g]=c[g]||[];c[g].push(n);});return c;}
+function winner(){const c=voteCounts();let best=null,bn=0;
+  GAMES.forEach(g=>{const n=(c[g.id]||[]).length;if(n>bn){bn=n;best=g.id;}});
+  return best||picked;}
 function renderTiles(){
-  $("tiles").innerHTML=GAMES.map(g=>
-    `<button class="tile${g.wide?" wide":""}${g.id===picked?" sel":""}" data-game="${g.id}">`+
-    `<span class="ico">${g.ico}</span><span class="nm">${g.name}</span><span class="ds">${g.ds}</span></button>`).join("");
-  document.querySelectorAll("[data-game]").forEach(t=>t.onclick=()=>{picked=t.dataset.game;if(S&&S.me===S.host){S.game=picked;save();}renderTiles();});
-  const g=GAMES.find(x=>x.id===picked);
-  $("startBtn").textContent="▶ Start "+g.name;
+  const isHost=S&&S.me===S.host, mode=(S&&S.mode)||"host", vc=voteCounts();
+  $("modeRow").hidden=!isHost;
+  $("modeHost").style.outline=mode==="host"?"3px solid #f5c451":"";
+  $("modeVote").style.outline=mode==="vote"?"3px solid #f5c451":"";
+  $("gamesSub").textContent=mode==="vote"
+    ?"🗳 Tap a game to vote — host starts the winner. Party "+S.code
+    :"Party "+S.code+" — code carries into the game.";
+  $("tiles").innerHTML=GAMES.map(g=>{
+    const v=vc[g.id]||[];
+    return `<button class="tile${g.wide?" wide":""}${g.id===picked?" sel":""}" data-game="${g.id}">`+
+    `<span class="ico">${g.ico}</span><span class="nm">${g.name}</span>`+
+    `<span class="ds">${g.ds}</span><span class="pl">${g.pl}</span>`+
+    (mode==="vote"?`<span class="pl">🗳 ${v.length}${v.length?" · "+esc(v.join(", ")):""}</span>`:"")+
+    `</button>`;}).join("");
+  document.querySelectorAll("[data-game]").forEach(t=>t.onclick=()=>{
+    picked=t.dataset.game;
+    if(mode==="vote"){votes[S.me]=picked;
+      if(room)try{room.send("chat",{text:"GN_VOTE:"+S.me+":"+picked});}catch(e){}
+      toast("Voted "+GAMES.find(g=>g.id===picked).name+" 🗳");}
+    else if(isHost){S.game=picked;save();announcePick();}
+    renderTiles();});
+  const g=GAMES.find(x=>x.id===((S.mode==="vote"&&isHost)?winner():picked));
+  $("startBtn").textContent=isHost?("▶ Start "+g.name+" for everyone")
+    :("▶ Start "+g.name+" (just me)");
   $("startBtn").dataset.url=gameUrl(g);
+  const ex=$("expoBtn");
+  if(g.expo){ex.hidden=false;ex.textContent="Open "+g.name+" in Expo app instead";
+    ex.href=g.expo+"&party="+encodeURIComponent(S.code)+"&name="+encodeURIComponent(S.me);}
+  else ex.hidden=true;
 }
 
 /* home */
-try{$("name").value=localStorage.getItem("gn_name")||"";}catch(e){}
+try{$("name").value=profile().nickname||localStorage.getItem("gn_name")||"";}catch(e){}
 if(invite.code&&invite.host){
-  $("tagline").innerHTML="You're invited to<br><b>"+esc(poss(invite.host))+" room</b> 🎉";
-  $("primary").textContent="▶ Join "+poss(invite.host)+" room";
-  $("joinLink").style.display="none";
+  $("tagline").innerHTML="You're invited to<br><b>"+esc(poss(invite.host))+" room</b> 🎉<br>or create your own party below.";
 }
+refreshHome();
 $("primary").onclick=()=>{
   const me=myName($("name"));if(!me)return;
-  if(invite.code&&invite.host){
-    S={code:invite.code,host:invite.host,me,members:[invite.host],game:invite.game||""};
-    if(me!==invite.host)S.members.push(me);
-    picked=S.game&&GAMES.some(g=>g.id===S.game)?S.game:picked;
-  }else{
-    S={code:newCode(),host:me,me,members:[me],game:""};
-  }
+  disconnectLive();removed={};
+  S={code:newCode(),host:me,me,local:[],game:""};
   enterLobby();
 };
 $("name").addEventListener("keydown",e=>{if(e.key==="Enter")$("primary").click();});
-$("joinLink").onclick=e=>{e.preventDefault();$("joinName").value=$("name").value;show("scr-join");$("joinName").focus();};
+$("resumeBtn").onclick=()=>{const saved=loadSaved();if(!saved)return;
+  S=saved;removed={};enterLobby();};
+$("resetHome").onclick=e=>{e.preventDefault();resetAll();};
+$("joinLink").onclick=e=>{e.preventDefault();$("joinName").value=$("name").value;
+  show("scr-join");$("joinName").focus();};
 $("backHome").onclick=e=>{e.preventDefault();show("scr-home");};
 $("joinBtn").onclick=()=>{
   const me=myName($("joinName"));if(!me)return;
-  const code=clean($("joinCode").value).toUpperCase();
-  if(code.length<4){toast("Type the 4-letter code");$("joinCode").focus();return;}
-  S={code,host:"",me,members:[me],game:""};
+  let raw=$("joinCode").value;
+  try{const u=new URL(raw);raw=u.searchParams.get("party")||u.searchParams.get("code")||raw;}catch(e){}
+  const code=normCode(raw);
+  if(!code){const e=$("joinErr");e.hidden=false;
+    e.textContent="⚠️ That code doesn't look right — check it and try again (like ABCD-EFGH), or paste the full invite link.";
+    toast("Code doesn't look right ⚠️");$("joinCode").focus();return;}
+  $("joinErr").hidden=true;busy($("joinBtn"),"Joining…");
+  disconnectLive();removed={};
+  S={code,host:"",me,local:[],game:""};
   enterLobby();
 };
 $("joinCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("joinBtn").click();});
@@ -894,38 +1124,107 @@ $("joinCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("joinBtn").cli
 $("addBtn").onclick=()=>{
   const n=clean($("addName").value);
   if(!n){toast("Type a name to add");return;}
-  if(S.members.some(m=>m.toLowerCase()===n.toLowerCase())){toast(n+" is already in the party");return;}
-  S.members.push(n);$("addName").value="";save();renderLobby();toast(n+" joined the party 🎉");
+  if(members().some(m=>m.toLowerCase()===n.toLowerCase())){
+    toast(n+" is already in the party");return;}
+  delete removed[n.toLowerCase()];
+  S.local=S.local||[];S.local.push(n);$("addName").value="";
+  save();renderLobby();toast(n+" added on this phone 🎉");
 };
 $("addName").addEventListener("keydown",e=>{if(e.key==="Enter")$("addBtn").click();});
-$("shareBtn").onclick=async()=>{
-  const link=inviteLink(),text="Join my Game Night party! Code "+S.code+" — "+link;
-  if(navigator.share){try{await navigator.share({title:"Game Night",text,url:link});return;}catch(e){if(e.name==="AbortError")return;}}
+$("copyBtn").onclick=async()=>{
+  try{await navigator.clipboard.writeText(inviteLink());
+    $("copyBtn").textContent="Copied ✓";setTimeout(()=>$("copyBtn").textContent="📋 Copy code + link",2000);
+    toast("Copied ✓ party "+S.code);}
+  catch(e){prompt("Copy your invite link:",inviteLink());}};
+$("shareBtn").onclick=async e=>{
+  e.preventDefault();
+  const link=inviteLink();
+  if(navigator.share){try{await navigator.share(
+    {title:"Game Night",text:inviteText(),url:link});return;}
+    catch(err){if(err.name==="AbortError")return;}}
   try{await navigator.clipboard.writeText(link);toast("Invite link copied 📋");}
-  catch(e){prompt("Copy your invite link:",link);}
-};
+  catch(err){prompt("Copy your invite link:",link);}};
 $("toGames").onclick=()=>{
   const g=GAMES.find(x=>x.id===S.game);
-  if(g&&S.me!==S.host){location.href=gameUrl(g);return;}
-  $("gamesTitle").textContent=S.me===S.host?"Pick a game":"Games";
-  $("gamesSub").textContent=S.me===S.host?"Whole party plays this one.":"Tap one to play it now.";
-  renderTiles();show("scr-games");
-};
-$("leaveBtn").onclick=e=>{
-  e.preventDefault();S=null;
-  try{localStorage.removeItem("gn_party");}catch(err){}
+  if(g&&S.me!==S.host&&S.started){location.href=gameUrl(g);return;}
+  $("gamesTitle").textContent=S.me===S.host?"Pick a game":((S.mode==="vote")?"🗳 Vote":"Games — waiting on "+(S.host||"host"));
+  $("gamesSub").textContent="Party "+S.code+" — code carries into the game.";
+  renderTiles();show("scr-games");};
+$("leaveBtn").onclick=e=>{e.preventDefault();leaveParty();};
+$("footerLeave").onclick=()=>leaveParty();
+$("resetBtn").onclick=e=>{e.preventDefault();resetAll();};
+
+/* invite banner (Roblox-style) + friends */
+if(invite.code&&invite.host){
+  const g=GAMES.find(x=>x.id===invite.game);
+  $("inviteText").textContent="🎉 "+invite.host+" invited you to "+
+    (g?g.name:"Game Night")+" — party "+invite.code;
+  $("inviteCard").hidden=false;
+  storeInvite("received");
+  const fc=q.get("friend");
+  if(fc&&ID){const r=ID.addFriend(localStorage,fc,invite.host);
+    if(r.ok)setTimeout(()=>toast(invite.host+" added to Friends 👥 ("+fc+")"),600);}
+}
+$("inviteJoin").onclick=()=>{const me=myName($("name"));
+  if(!me){toast("Type your name above, then tap Join 🙂");return;}
+  busy($("inviteJoin"),"Joining…");
+  $("inviteCard").hidden=true;storeInvite("accepted");
+  disconnectLive();removed={};
+  S={code:invite.code,host:invite.host,me,local:[],game:invite.game||""};
+  picked=S.game&&GAMES.some(g=>g.id===S.game)?S.game:picked;
+  enterLobby();};
+$("inviteDecline").onclick=()=>{$("inviteCard").hidden=true;storeInvite("declined");
   history.replaceState(null,"",location.pathname);
-  show("scr-home");toast("You left the party");
-};
+  $("primary").textContent="+ Create party";
+  $("tagline").innerHTML="Make a party. Pick a game.<br>Everybody plays.";
+  $("joinLink").style.display="";toast("Invite declined");};
+function renderFriends(){
+  const p=profile();
+  $("myCode").innerHTML="Your friend code<br><b style='color:#f5c451;font-size:24px'>"+
+    esc(p.friendCode||"—")+"</b>";
+  const list=friends();
+  $("friendList").innerHTML=list.length?list.map(f=>
+    `<li style="display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.2);border-radius:15px;padding:10px 12px;margin-bottom:8px">`+
+    `<span class="ava">${esc((f.nickname||"?")[0].toUpperCase())}</span>`+
+    `<span style="font-size:19px;font-weight:800">${esc(f.nickname)}</span>`+
+    `<span style="font-size:13px;color:#b7d8bb">${esc(f.friendCode)}</span>`+
+    `<a class="share" data-invite="${esc(f.friendCode)}" href="#" style="margin-left:auto;text-decoration:none;line-height:50px">Invite</a>`+
+    `<button class="remove" data-unfriend="${esc(f.friendCode)}" aria-label="Remove friend">✕</button></li>`).join("")
+    :`<li style="text-align:center;color:#b7d8bb;font-size:17px;padding:18px">No friends yet — add one by their code below, or tap a text invite and they're added.</li>`;
+  document.querySelectorAll("[data-invite]").forEach(a=>a.onclick=e=>{
+    e.preventDefault();
+    const me=myName($("name"));if(!me){show("scr-home");return;}
+    if(!S||S.me!==me){disconnectLive();removed={};
+      S={code:newCode(),host:me,me,local:[],game:""};save();}
+    const body="Join my Game Night party 🎉 "+inviteLink()+" (party code "+S.code+")";
+    location.href="sms:?&body="+encodeURIComponent(body);});
+  document.querySelectorAll("[data-unfriend]").forEach(b=>b.onclick=()=>{
+    if(ID)ID.removeFriend(localStorage,b.dataset.unfriend);renderFriends();});
+}
+$("friendsLink").onclick=e=>{e.preventDefault();renderFriends();show("scr-friends");};
+$("friendsBack").onclick=e=>{e.preventDefault();show(S?"scr-lobby":"scr-home");};
+$("friendAdd").onclick=()=>{
+  const code=clean($("friendCodeIn").value).toUpperCase();
+  if(!ID||!code){toast("Type a friend code like NAME-AB12");return;}
+  const r=ID.addFriend(localStorage,code);
+  if(r.ok){$("friendCodeIn").value="";renderFriends();toast("Friend added 👥");}
+  else toast(r.error==="self"?"That's your own code 🙂":
+    r.error==="duplicate"?"Already in your friends":"Code looks wrong — like NAME-AB12");};
 
 /* games */
 $("backLobby").onclick=e=>{e.preventDefault();renderLobby();show("scr-lobby");};
+$("modeHost").onclick=()=>{S.mode="host";save();
+  if(room)try{room.send("chat",{text:"GN_MODE:host"});}catch(e){}renderTiles();};
+$("modeVote").onclick=()=>{S.mode="vote";save();
+  if(room)try{room.send("chat",{text:"GN_MODE:vote"});}catch(e){}
+  toast("🗳 Vote started — everybody tap a game");renderTiles();};
 $("startBtn").onclick=()=>{
-  const g=GAMES.find(x=>x.id===picked);
-  S.game=g.id;save();
-  toast("Starting "+g.name+" — share the invite so the party follows!");
-  setTimeout(()=>{location.href=gameUrl(g);},450);
-};
+  const g=GAMES.find(x=>x.id===((S.mode==="vote"&&S.me===S.host)?winner():picked));
+  if(S.me===S.host){S.game=g.id;save();announcePick();
+    if(room)try{room.send("chat",{text:"GN_START:"+g.id});}catch(e){}}
+  toast("Starting "+g.name+" — party "+S.code+" carries in 🎉");
+  setTimeout(()=>{location.href=gameUrl(g);},450);};
+
 </script>
 </body>
 </html>
