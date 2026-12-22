@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081 ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:* wss://colyseus-server-production-41edf067.up.railway.app https://colyseus-server-production-41edf067.up.railway.app wss://*.trycloudflare.com https://*.trycloudflare.com wss://*.lhr.life https://*.lhr.life; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b2418">
+<meta name="theme-color" content="#0a4527">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -695,6 +695,22 @@ body.playing #dom-footer,body.lobby #dom-footer{display:none!important}
   #home-more summary,#friends-wrap summary,#home-options summary{padding:8px 0!important}
 }
 </style>
+<style id="felt-logo-20261221">
+/* felt-logo-20261221: same horse+shield logo + green felt as Game Night */
+body{background:radial-gradient(115% 80% at 50% 42%,transparent 52%,rgba(0,0,0,.55) 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,rgba(0,0,0,.03) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 0%,#1d7a46 0%,#116137 42%,#0a4527 74%,#052b17 100%);background-size:auto,160px 160px,auto,auto,auto;background-color:#0a4527;color:#fff8ea}
+body::before{content:"";position:fixed;inset:8px;border:1.5px solid rgba(245,196,81,.4);border-radius:20px;pointer-events:none;z-index:40}
+.hs-head{display:flex;align-items:center;justify-content:center;gap:12px;flex:none;position:sticky;top:0;z-index:20;padding:4px 0 0}
+.hs-logo{width:72px;height:79px;flex:none;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+.hs-head h1{margin:0;padding:0;color:#fff8ea}
+@media (max-height:780px){.hs-logo{width:60px;height:66px}}
+@media (max-height:680px){.hs-logo{width:52px;height:57px}}
+
+main>.note{color:#dcf0dc}
+#play{background:rgba(0,0,0,.18);border:1px solid rgba(245,196,81,.35)}
+#dom-footer{background:rgba(3,26,14,.96);border-top:1px solid rgba(245,196,81,.4)}
+#dom-footer button{color:#bcd8c0;border-color:rgba(245,196,81,.4)}
+body.playing .hs-head{display:none!important}
+</style>
 </head>
 <body>
 <main>
@@ -711,7 +727,7 @@ body.playing #dom-footer,body.lobby #dom-footer{display:none!important}
     <div class="row"><input id="splash-join-code" class="grow" type="text" maxlength="64" placeholder="CODE or paste link" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button id="splash-join" class="gold" type="button">Join room</button></div>
     <p class="note">Or <a href="?play=1" style="color:#ffd76a">play in the browser</a>.</p>
   </section>
-  <h1>DOMIN<span class="pip">•</span>ES</h1>
+  <div class="hs-head"><svg class="hs-logo" viewBox="0 0 200 220" role="img" aria-label="Horse and shield logo"><path d="M100 6 L174 30 V104 C174 160 142 196 100 214 C58 196 26 160 26 104 V30 Z" fill="#0a3a20" stroke="#f5c451" stroke-width="7" stroke-linejoin="round"/><path d="M100 22 L158 41 V103 C158 148 134 178 100 194 C66 178 42 148 42 103 V41 Z" fill="none" stroke="#f5c451" stroke-width="2.5" opacity=".55"/><path d="M126 34 L112 54 C96 58 82 68 72 84 L54 116 C51 122 55 129 62 129 L76 129 C84 129 90 124 93 117 L96 110 C92 128 88 146 84 168 L140 168 C136 146 137 124 133 102 C130 84 128 58 126 34 Z" fill="#fff3d6"/><path d="M126 34 C132 62 134 84 137 104 C139 126 138 148 140 168 L122 168 C124 140 122 112 116 88 C112 70 114 50 126 34 Z" fill="#f5b93e"/><path d="M112 54 L104 38 L122 46 Z" fill="#fff3d6"/><circle cx="90" cy="88" r="5" fill="#0a3a20"/><circle cx="64" cy="118" r="3.6" fill="#0a3a20"/><path d="M78 168 L146 168 L150 182 L74 182 Z" fill="#f5c451"/></svg><h1>DOMIN<span class="pip">•</span>ES</h1></div>
   <p class="note" style="margin:0 0 14px">All Fives · first to 150</p>
 
   <section id="play">
@@ -769,7 +785,7 @@ body.playing #dom-footer,body.lobby #dom-footer{display:none!important}
     <p class="note" id="privacy-line">Credits only — no real money.</p>
     <p class="note">Zero tolerance for abusive names. Block / Report below; reports reviewed within 24 hours.</p>
     <p class="note"><a href="support.html">Support — report a player</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy policy</a></p>
-    <p class="note">Build swarm-2026-12-21c · noscroll-footer · web</p>
+    <p class="note">Build swarm-2026-12-21d · felt-logo · noscroll-footer · web</p>
     </details>
   </section>
 
