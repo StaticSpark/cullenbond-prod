@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cullen Bond — AI models for business</title>
-    <meta name="description" content="Alpha and Omega AI models for individuals and organizations. Token plans for every size, plus Octagon on Roblox." />
+    <title>Cullen Bond — Game Night, games & AI models for business</title>
+    <meta name="description" content="Game Night party lobby and free games on your phone, Slow Drive, downloads, and Alpha and Omega AI models for business." />
     <link rel="canonical" href="https://cullenbond.com/" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta property="og:title" content="Cullen Bond — AI models for business" />
@@ -19,24 +19,59 @@
     <script type="module" crossorigin src="./assets/index-BQjsjMPt.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <style>
+.cb{font-family:system-ui,sans-serif;color:#14231a;background:#f7f5ee;margin:0}
+.cb a{color:inherit}
+.cb a.cb-card{color:#fff}
+.cb-nav{position:sticky;top:0;z-index:5;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:12px;background:#0d3b24}
+.cb-nav a{color:#fff;text-decoration:none;font-weight:700}
+.cb-hero{background:radial-gradient(circle at 50% 0,#1d7a3a,#0d3b24 70%);color:#fff;text-align:center;padding:44px 20px 40px}
+.cb-hero img{width:150px;height:150px;border-radius:32px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.cb-hero h1{font-size:48px;margin:16px 0 6px}
+.cb-hero p{font-size:19px;max-width:640px;margin:0 auto 20px}
+.cb-btn{display:inline-block;background:#f2c14e;color:#14231a;font-weight:900;font-size:20px;padding:15px 30px;border-radius:999px;text-decoration:none}
+.cb-sec{max-width:980px;margin:0 auto;padding:38px 18px 8px}
+.cb-sec h2{text-align:center;font-size:32px;margin:0 0 6px}
+.cb-sub{text-align:center;margin:0 0 18px;color:#445}
+.cb-grid{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.cb-card{flex:1 1 240px;max-width:310px;padding:24px;border-radius:18px;color:#fff;text-decoration:none;text-align:center}
+.cb-card b{display:block;font-size:25px;margin:8px 0 6px}
+.cb-ico{font-size:42px}
+.cb-foot{text-align:center;padding:34px 18px;color:#445}
+</style>
+<div class="cb">
+<nav class="cb-nav"><a href="/game-night/">Game Night</a><a href="#games">Games</a><a href="#drive">Drive</a><a href="/downloads/">Downloads</a><a href="#ai">AI for business</a></nav>
+<header class="cb-hero">
+<img src="/game-night-horse.png" alt="Game Night horse with shield">
+<h1>Game Night</h1>
+<p>One lobby for your friends. Host a party, share the 4-letter code, vote on a game, and play together — everyone on their own phone, right from the web.</p>
+<a class="cb-btn" href="/game-night/">▶ Start Game Night</a>
+</header>
+<section class="cb-sec" id="games"><h2>Games</h2><p class="cb-sub">Free to play in your browser. Pick one in the lobby, or jump straight in.</p>
+<div class="cb-grid">
+<a class="cb-card" style="background:#1d7a3a" href="/dominoes/"><span class="cb-ico">🁢</span><b>Dominoes</b>All Fives with friends, your own private hand on your phone.</a>
+<a class="cb-card" style="background:#7a3a1d" href="/darts/"><span class="cb-ico">🎯</span><b>Darts</b>301, 501 &amp; Cricket online. Free credits only — no cash value.</a>
+<a class="cb-card" style="background:#2e5e8a" href="/spades/"><span class="cb-ico">♠️</span><b>Spades</b>2v2 spades with bidding, Nil, and bags.</a>
+<a class="cb-card" style="background:#5e2e8a" href="/solitaire/"><span class="cb-ico">🃏</span><b>Solitaire</b>Klondike, tap to play, undo and hints.</a>
+<a class="cb-card" style="background:#333" href="/games/octagon/"><span class="cb-ico">⬢</span><b>Octagon</b>Fast PvP arena shooting in the browser.</a>
+<a class="cb-card" style="background:#0d3b24" href="/game-night/"><span class="cb-ico">🐴</span><b>Party lobby</b>Vote, chat, and move together from game to game.</a>
+</div></section>
+<section class="cb-sec" id="drive"><h2>Slow Drive</h2><p class="cb-sub">Shorter miles. Less fuel.</p>
+<div class="cb-grid"><a class="cb-card" style="background:#1d4a7a;max-width:640px" href="/drive/"><span class="cb-ico">🚐</span><b>Slow Drive</b>Compare routes by miles, time, gallons, and fuel cost before you drive. Free for drivers.</a></div></section>
+<section class="cb-sec" id="downloads"><h2>Downloads</h2><p class="cb-sub">Android apps and more.</p>
+<div class="cb-grid"><a class="cb-card" style="background:#444;max-width:640px" href="/downloads/"><span class="cb-ico">⬇️</span><b>Get the apps</b>Download Game Night games and Slow Drive for Android, or play instantly on the web.</a></div></section>
+<section class="cb-sec" id="ai"><h2>AI models for business</h2><p class="cb-sub">Alpha and Omega AI models for individuals and organizations.</p></section>
+</div>
+<div id="root"></div>
   
-<section id="apps" style="max-width:900px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif">
-  <h2 style="text-align:center">Free apps</h2>
-  <p style="text-align:center">Free to try in Expo Go or the browser. No account needed to look.</p>
-  <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">
-    <a href="/drive/" style="flex:1;min-width:200px;padding:24px;border-radius:16px;background:#1d4a7a;color:#fff;text-decoration:none;text-align:center"><div style="font-size:40px">🚐</div><div style="font-size:24px;font-weight:800">Slow Drive</div><div>Shortest route, less fuel. Compare miles, time, gallons, and fuel cost before you drive. Free for drivers</div></a>
-    <a href="/darts/" style="flex:1;min-width:200px;padding:24px;border-radius:16px;background:#8a1d1d;color:#fff;text-decoration:none;text-align:center"><div style="font-size:40px">🎯</div><div style="font-size:24px;font-weight:800">Darts</div><div>Play 301, 501 &amp; Cricket online free. Free credits only — no cash value, no cashout</div></a>
-    <a href="/dominoes/" style="flex:1;min-width:200px;padding:24px;border-radius:16px;background:#1d7a3a;color:#fff;text-decoration:none;text-align:center"><div style="font-size:40px">🁢</div><div style="font-size:24px;font-weight:800">Dominoes</div><div>All Fives dominoes online with friends, your own private hand on your phone</div></a>
-  </div>
-</section>
-<section id="websites" style="max-width:900px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif">
-  <h2 style="text-align:center">Websites</h2>
-  <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">
-    <a href="https://www.roundupfree.com/" style="flex:1;min-width:200px;padding:24px;border-radius:16px;background:#2e5e2e;color:#fff;text-decoration:none;text-align:center"><div style="font-size:24px;font-weight:800">RoundupFree</div><div>How to avoid glyphosate in food: testing, labels, test kits, and growing your own</div></a>
-    <a href="https://www.sprayfreefoods.com/" style="flex:1;min-width:200px;padding:24px;border-radius:16px;background:#3a6b35;color:#fff;text-decoration:none;text-align:center"><div style="font-size:24px;font-weight:800">SprayFreeFoods</div><div>Finding food grown without spraying: sourcing, labels, and questions to ask growers</div></a>
-    <a href="https://www.etcatm.com/" style="flex:1;min-width:200px;padding:24px;border-radius:16px;background:#444;color:#fff;text-decoration:none;text-align:center"><div style="font-size:24px;font-weight:800">EtcAtm</div><div>Ethereum Classic ATM guide: fees, safety, and verifying a machine actually lists ETC before you go</div></a>
-  </div>
-</section>
+
+<div class="cb"><section class="cb-sec" id="websites"><h2>Websites</h2>
+<div class="cb-grid">
+<a class="cb-card" style="background:#2e5e2e" href="https://www.roundupfree.com/"><b>RoundupFree</b>How to avoid glyphosate in food: testing, labels, and growing your own.</a>
+<a class="cb-card" style="background:#3a6b35" href="https://www.sprayfreefoods.com/"><b>SprayFreeFoods</b>Finding food grown without spraying.</a>
+<a class="cb-card" style="background:#444" href="https://www.etcatm.com/"><b>EtcAtm</b>Ethereum Classic ATM guide: fees and safety.</a>
+</div></section>
+<footer class="cb-foot">Cullen Bond · Game Night · Slow Drive · AI models for business</footer></div>
+<!-- cb-redesign-20261221 -->
 </body>
 </html>
