@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 domino-icon-20261221b
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -93,8 +93,8 @@
   var noName = !users.length;
   var voiceHtml = '<div id="gnVoice"><div id="gnFaces">' + (noName ? '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/game-night/" style="color:#ffd75e;font-weight:900">pick your name in Game Night</a> and your animal shows here.</div>' : users.map(function(u,i){
       return '<div class="gnFace" id="gnFace'+i+'"><span class="animal">'+animal(u[0])+'<span class="mouth"></span></span><div class="nm">'+esc(u[0])+(u[1]==="host"?" 👑":"")+'</div></div>';
-    }).join("")) + '</div><div id="gnVoiceBtns"><button id="gnMic">🎤 Mic</button><button id="gnCamBtn">📷 Camera</button></div>' +
-    '<video id="gnCam" autoplay muted playsinline></video><div id="gnVoiceMsg">Tap Mic — your animal mouth moves with your voice.</div></div>';
+    }).join("")) + '</div><div id="gnVoiceBtns"><button id="gnMic">🎤 Join voice</button><button id="gnCamBtn">📷 Camera</button></div>' +
+    '<video id="gnCam" autoplay muted playsinline></video><div id="gnVoiceMsg">Tap 🎤 Join voice to talk with your party. You start muted.</div></div>';
   function friendRow(name, on) {
     return '<div class="fr"><span class="dot ' + (on ? "on" : "off") + '"></span>' +
       esc(name) + '<span class="st">' + (on ? "In party" : "Offline") + "</span></div>";
@@ -267,35 +267,282 @@
   setInterval(refreshPanel, 2000);
   refreshPanel();
   if (/[?&]mode=panel\b/.test(location.search)) panel.classList.add("open");
-  var stream = null, audioCtx = null, raf = 0;
+  /* ---- Multi-user voice (gn-voice-20261221) ----
+     WebRTC mesh (max 4). Signaling rides the existing Colyseus chat relay
+     in a voice-only private room GNV-<partycode> on the same Railway
+     server — no server change. Chat caps 200 chars / 5 per 5s, so SDP is
+     deflated+base64, chunked, and paced. Muted by default: joining voice
+     never opens a live mic; tap again to talk. No TURN server yet, so
+     some strict NATs may fail to connect (said honestly in the panel). */
+  var vRoom = null, vStream = null, vMuted = true, vJoined = false, vJoining = false;
+  var vPeers = {}; // sessionId -> {pc,name,el,an,muted}
+  var vChunks = {}; // from|id -> {parts:[],n,kind}
+  var vSendQ = [], vSendTimes = [], vSeq = 0;
   var micBtn = panel.querySelector("#gnMic"), camBtn = panel.querySelector("#gnCamBtn");
-  var msg = panel.querySelector("#gnVoiceMsg"), face0 = panel.querySelector("#gnFace0");
-  function setMouth(v){ if(face0){ face0.style.setProperty("--mouth", String(v)); face0.classList.toggle("talking", v > 0.7); } }
-  function stopStream(kind){
-    if(!stream) return;
-    stream.getTracks().forEach(function(tr){ if(tr.kind===kind) tr.stop(); });
+  var msg = panel.querySelector("#gnVoiceMsg");
+  var facesEl = panel.querySelector("#gnFaces");
+  function vMe() {
+    var p = null; try { p = JSON.parse(store("gn_party") || "null"); } catch (e) {}
+    return { code: (p && p.code) || "", me: (p && p.me) || store("gn_name") || "" };
   }
-  micBtn.onclick = function(){
-    if (micBtn.classList.contains("on")) {
-      stopStream("audio"); cancelAnimationFrame(raf); setMouth(.35);
-      micBtn.classList.remove("on"); micBtn.textContent="🎤 Mic"; msg.textContent="Mic off."; return;
+  function renderFaces(list) {
+    if (!facesEl) return;
+    facesEl.innerHTML = list.map(function (u) {
+      return '<div class="gnFace" data-vname="' + esc(u.name) + '"><span class="animal">' + animal(u.name) +
+        '<span class="mouth"></span></span><div class="nm">' + esc(u.name) +
+        (u.me ? " (you)" : "") + (u.muted ? " 🔇" : "") + "</div></div>";
+    }).join("");
+  }
+  function faceOf(name) { return facesEl ? facesEl.querySelector('[data-vname="' + name.replace(/"/g, "") + '"]') : null; }
+  function setMouthEl(face, v) {
+    if (!face) return;
+    face.style.setProperty("--mouth", String(v));
+    face.classList.toggle("talking", v > 0.7);
+  }
+  var vCtx = null;
+  function analyserFor(stream, faceName) {
+    try {
+      vCtx = vCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (vCtx.state === "suspended") vCtx.resume();
+      var src = vCtx.createMediaStreamSource(stream), an = vCtx.createAnalyser();
+      an.fftSize = 256; src.connect(an);
+      var data = new Uint8Array(an.frequencyBinCount);
+      (function tick() {
+        if (!vJoined && faceName === vMe().me) return;
+        an.getByteTimeDomainData(data); var sum = 0;
+        for (var i = 0; i < data.length; i++) { var d = (data[i] - 128) / 128; sum += d * d; }
+        var rms = Math.sqrt(sum / data.length);
+        setMouthEl(faceOf(faceName), Math.min(2.4, 0.35 + rms * 9));
+        requestAnimationFrame(tick);
+      })();
+      return an;
+    } catch (e) { return null; }
+  }
+  function b64(buf) { var s = "", b = new Uint8Array(buf); for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); }
+  function unb64(s) { var bin = atob(s), b = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+  function packSdp(sdp) {
+    if (window.CompressionStream) {
+      var cs = new CompressionStream("deflate-raw");
+      return new Response(new Blob([sdp]).stream().pipeThrough(cs)).arrayBuffer()
+        .then(function (buf) { return "z" + b64(buf); })
+        .catch(function () { return "r" + b64(new TextEncoder().encode(sdp)); });
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent="Mic not available in this browser."; return; }
-    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
-      stream = s; micBtn.classList.add("on"); micBtn.textContent="🎤 On";
-      msg.textContent="Mic on — talk, watch the mouth.";
-      try{
-        audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-        var src = audioCtx.createMediaStreamSource(s), an = audioCtx.createAnalyser();
-        an.fftSize = 256; src.connect(an);
-        var data = new Uint8Array(an.frequencyBinCount);
-        (function tick(){ an.getByteTimeDomainData(data); var sum=0;
-          for(var i=0;i<data.length;i++){var d=(data[i]-128)/128; sum+=d*d;}
-          var rms=Math.sqrt(sum/data.length);
-          setMouth(Math.min(2.4, .35 + rms*9)); raf=requestAnimationFrame(tick); })();
-      }catch(e){ setMouth(1.4); }
-    }).catch(function(){ msg.textContent="Mic blocked — allow microphone to talk."; });
+    return Promise.resolve("r" + b64(new TextEncoder().encode(sdp)));
+  }
+  function unpackSdp(data) {
+    if (data[0] === "z" && window.DecompressionStream) {
+      var ds = new DecompressionStream("deflate-raw");
+      return new Response(new Blob([unb64(data.slice(1))]).stream().pipeThrough(ds)).text();
+    }
+    return Promise.resolve(new TextDecoder().decode(unb64(data.slice(1))));
+  }
+  function vPump() {
+    if (!vRoom || !vSendQ.length) return;
+    var now = Date.now();
+    vSendTimes = vSendTimes.filter(function (t) { return now - t < 5200; });
+    while (vSendQ.length && vSendTimes.length < 5) {
+      try { vRoom.send("chat", { text: vSendQ.shift() }); } catch (e) {}
+      vSendTimes.push(Date.now());
+    }
+    if (vSendQ.length) setTimeout(vPump, 1100);
+  }
+  function vSignal(to, kind, data) {
+    var id = (++vSeq).toString(36) + Math.random().toString(36).slice(2, 6);
+    var head = "GNV1|" + to + "|" + kind + "|" + id + "|";
+    var room = 188 - head.length - 6; // stay under server 200 cap
+    var n = Math.max(1, Math.ceil(data.length / room));
+    for (var i = 0; i < n; i++)
+      vSendQ.push(head + i + "/" + n + "|" + data.slice(i * room, (i + 1) * room));
+    vPump();
+  }
+  function waitIce(pc) {
+    return new Promise(function (res) {
+      if (pc.iceGatheringState === "complete") return res();
+      var done = false;
+      function fin() { if (!done) { done = true; res(); } }
+      pc.addEventListener("icegatheringstatechange", function () {
+        if (pc.iceGatheringState === "complete") fin();
+      });
+      setTimeout(fin, 4000);
+    });
+  }
+  function vStatus() {
+    var names = Object.keys(vPeers).map(function (k) { return vPeers[k].name; });
+    var connected = Object.keys(vPeers).filter(function (k) {
+      return vPeers[k].pc && vPeers[k].pc.connectionState === "connected";
+    }).length;
+    if (!vJoined) return;
+    msg.textContent = (vMuted ? "🔇 You're muted. " : "🎤 You're live. ") +
+      (names.length ? "In voice: " + names.join(", ") + (connected ? " · connected ✓" : " · connecting…")
+                    : "You're first in voice — friends tap 🎤 Join voice to talk.");
+    window.__gnVoice = { joined: vJoined, muted: vMuted, peers: names, connected: connected,
+      states: Object.keys(vPeers).map(function (k) { return vPeers[k].pc ? vPeers[k].pc.connectionState : "?"; }) };
+  }
+  function refreshVoiceFaces() {
+    var mine = vMe().me;
+    var list = [{ name: mine, me: true, muted: vMuted }];
+    Object.keys(vPeers).forEach(function (k) {
+      list.push({ name: vPeers[k].name, muted: vPeers[k].muted !== false });
+    });
+    renderFaces(list); vStatus();
+  }
+  function makePeer(sid, name) {
+    var pc = new RTCPeerConnection({ iceServers: [
+      { urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] });
+    var peer = { pc: pc, name: name, muted: true, el: null };
+    vPeers[sid] = peer;
+    if (vStream) vStream.getTracks().forEach(function (tr) { pc.addTrack(tr, vStream); });
+    pc.ontrack = function (ev) {
+      var stream = ev.streams[0];
+      var el = document.createElement("audio");
+      el.autoplay = true; el.playsInline = true; el.srcObject = stream;
+      el.style.display = "none"; panel.appendChild(el); peer.el = el;
+      el.play().catch(function () {});
+      analyserFor(stream, name);
+    };
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === "failed")
+        msg.textContent = "Voice couldn't connect to " + name + " (network blocks it). Chat still works.";
+      vStatus();
+    };
+    return peer;
+  }
+  function dropPeer(sid) {
+    var p = vPeers[sid]; if (!p) return;
+    try { p.pc.close(); } catch (e) {}
+    if (p.el) p.el.remove();
+    delete vPeers[sid];
+  }
+  function offerTo(sid, name) {
+    var peer = (vPeers[sid] && vPeers[sid].pc) ? vPeers[sid] : makePeer(sid, name);
+    peer.pc.createOffer().then(function (o) { return peer.pc.setLocalDescription(o); })
+      .then(function () { return waitIce(peer.pc); })
+      .then(function () { return packSdp(peer.pc.localDescription.sdp); })
+      .then(function (data) { vSignal(sid, "o", data); vStatus(); })
+      .catch(function () {});
+  }
+  function onSignal(from, name, kind, data) {
+    if (kind === "m") { if (vPeers[from]) { vPeers[from].muted = data === "1"; refreshVoiceFaces(); } return; }
+    unpackSdp(data).then(function (sdp) {
+      var peer = (vPeers[from] && vPeers[from].pc) ? vPeers[from] : makePeer(from, name);
+      if (kind === "o") {
+        peer.pc.setRemoteDescription({ type: "offer", sdp: sdp })
+          .then(function () { return peer.pc.createAnswer(); })
+          .then(function (a) { return peer.pc.setLocalDescription(a); })
+          .then(function () { return waitIce(peer.pc); })
+          .then(function () { return packSdp(peer.pc.localDescription.sdp); })
+          .then(function (d) { vSignal(from, "a", d); vSignal(from, "m", vMuted ? "1" : "0"); refreshVoiceFaces(); })
+          .catch(function () {});
+      } else if (kind === "a") {
+        peer.pc.setRemoteDescription({ type: "answer", sdp: sdp })
+          .then(function () { vSignal(from, "m", vMuted ? "1" : "0"); refreshVoiceFaces(); })
+          .catch(function () {});
+      }
+    }).catch(function () {});
+  }
+  function loadColyseus() {
+    if (window.Colyseus && window.Colyseus.Client) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script");
+      s.src = "/game-night/colyseus.js"; s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  function setMicBtn() {
+    micBtn.classList.toggle("on", vJoined && !vMuted);
+    micBtn.textContent = !vJoined ? "🎤 Join voice" : (vMuted ? "🔇 Muted · tap to talk" : "🎤 Talking · tap to mute");
+  }
+  function leaveVoice() {
+    Object.keys(vPeers).forEach(dropPeer);
+    if (vStream) vStream.getTracks().forEach(function (t) { t.stop(); });
+    vStream = null;
+    if (vRoom) { try { vRoom.leave(); } catch (e) {} vRoom = null; }
+    vJoined = false; vMuted = true; vSendQ = [];
+    setMicBtn(); msg.textContent = "Voice off. Tap 🎤 Join voice to talk with your party.";
+    window.__gnVoice = { joined: false, muted: true, peers: [], connected: 0, states: [] };
+  }
+  function joinVoice() {
+    var who = vMe();
+    if (!who.code || !who.me) { msg.textContent = "Join a party first — voice is for your party."; return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) {
+      msg.textContent = "Voice not available in this browser."; return;
+    }
+    vJoining = true; micBtn.textContent = "🎤 Joining…";
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      .then(function (s) {
+        vStream = s; vMuted = true;
+        s.getAudioTracks().forEach(function (t) { t.enabled = false; }); // muted by default
+        return loadColyseus();
+      })
+      .then(function () {
+        var server = store("gn_voice_server") || "wss://colyseus-server-production-41edf067.up.railway.app";
+        var client = new window.Colyseus.Client(server);
+        return client.joinOrCreate("darts", { queue: "private", code: "GNV-" + who.code, name: who.me });
+      })
+      .then(function (room) {
+        vRoom = room; vJoined = true; vJoining = false;
+        setMicBtn(); refreshVoiceFaces();
+        analyserFor(vStream, who.me);
+        room.onMessage("chat", function (m) {
+          if (!m || typeof m.text !== "string" || m.text.indexOf("GNV1|") !== 0) return;
+          if (m.from === room.sessionId) return;
+          var parts = m.text.split("|");
+          if (parts.length < 6) return;
+          var to = parts[1], kind = parts[2], id = parts[3], frac = parts[4].split("/");
+          var data = parts.slice(5).join("|");
+          if (to !== room.sessionId && to !== "*") return;
+          var key = m.from + "|" + id, i = +frac[0], n = +frac[1];
+          if (!vChunks[key]) vChunks[key] = { parts: [], n: n, kind: kind, name: m.name };
+          vChunks[key].parts[i] = data;
+          if (vChunks[key].parts.filter(Boolean).length === n) {
+            var full = vChunks[key].parts.join(""); delete vChunks[key];
+            onSignal(m.from, m.name, kind, full);
+          }
+        });
+        function syncRoster() {
+          if (!room.state || !room.state.players) return;
+          var seen = {};
+          room.state.players.forEach(function (p, sid) {
+            if (sid === room.sessionId || p.connected === false) return;
+            seen[sid] = p.name;
+            if (!vPeers[sid]) {
+              vPeers[sid] = { pc: null, name: p.name, muted: true, el: null };
+              // lower sessionId offers, so exactly one side starts
+              if (room.sessionId < sid) setTimeout(function () { if (vJoined && vPeers[sid] && !vPeers[sid].pc) offerTo(sid, p.name); }, 400);
+            } else vPeers[sid].name = p.name;
+          });
+          Object.keys(vPeers).forEach(function (sid) { if (!seen[sid]) dropPeer(sid); });
+          refreshVoiceFaces();
+        }
+        room.onStateChange(syncRoster); syncRoster();
+        room.onLeave(function () { if (vJoined) { leaveVoice(); msg.textContent = "Voice disconnected — tap 🎤 Join voice to rejoin."; } });
+      })
+      .catch(function (e) {
+        vJoining = false; setMicBtn();
+        msg.textContent = "Couldn't join voice — allow microphone, check connection, tap again.";
+      });
+  }
+  micBtn.onclick = function () {
+    if (vJoining) return;
+    if (!vJoined) { joinVoice(); return; }
+    vMuted = !vMuted;
+    if (vStream) vStream.getAudioTracks().forEach(function (t) { t.enabled = !vMuted; });
+    setMicBtn(); refreshVoiceFaces();
+    Object.keys(vPeers).forEach(function (sid) { vSignal(sid, "m", vMuted ? "1" : "0"); });
   };
+  var leaveBtn = document.createElement("button");
+  leaveBtn.id = "gnVoiceLeave"; leaveBtn.textContent = "Leave voice";
+  leaveBtn.style.cssText = "display:none;margin-top:7px;background:none;border:0;color:#ffd75e;font:800 13px system-ui;cursor:pointer;padding:2px";
+  leaveBtn.onclick = leaveVoice;
+  msg.parentNode.insertBefore(leaveBtn, msg.nextSibling);
+  setInterval(function () { leaveBtn.style.display = vJoined ? "block" : "none"; }, 800);
+  window.addEventListener("beforeunload", function () { if (vRoom) try { vRoom.leave(); } catch (e) {} });
+  setMicBtn();
+  var stream = null;
+  function stopStream(kind) {
+    if (!stream) return;
+    stream.getTracks().forEach(function (tr) { if (tr.kind === kind) tr.stop(); });
+  }
   camBtn.onclick = function(){
     var vid = panel.querySelector("#gnCam");
     if (camBtn.classList.contains("on")) {
