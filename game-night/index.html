@@ -147,7 +147,7 @@
     <button class="big" id="primary">+ Create a party</button>
     <a class="link" id="joinLink" href="#">Join with code</a>
     <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Rejoin party</button>
-    <div class="chips"><span>⚅ Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>⬢ Octagon</span><span>🂡 Solitaire</span></div>
+    <div class="chips"><span>⚅ Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>⬢ Octagon</span><span><span style="display:inline-block;background:#fff;color:#C7431F;border-radius:4px;padding:0 4px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span> Solitaire</span></div>
     <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends &amp; invites</a>
     <p class="hint">💬 Text the invite — friends tap, type a name, they're in<br><span style="font-size:13px">Free · no sign-up</span></p>
   </section>
@@ -827,12 +827,12 @@ const GAMES=[
   url:"https://cullenbond.com/darts/",
   expo:"exp://u.expo.dev/c8f335e0-fa39-4111-8e7b-6989d2bb5357?channel-name=main&runtime-version=1.0.0",
   carry:u=>{u.searchParams.set("join",S.code);}},
- {id:"spades",wide:true,,name:"Spades",ico:"♠",ds:"2v2 vs bots · online coming later",pl:"you + partner vs 2 bots",
+ {id:"spades",wide:true,name:"Spades",ico:"♠",ds:"real people · party room",pl:"4 players · 2v2 partners",
   url:"https://cullenbond.com/spades/",carry:()=>{}},
- {id:"octagon",wide:true,,name:"Octagon",ico:"⬢",ds:"PvP arena · 0 bots in party room",pl:"2–6 players",
+ {id:"octagon",wide:true,name:"Octagon",ico:"⬢",ds:"PvP arena · 0 bots in party room",pl:"2–6 players",
   url:"https://cullenbond.com/games/octagon/",
   carry:u=>{u.searchParams.set("room",S.code);}},
- {id:"solitaire",name:"Solitaire",ico:"🂡",ds:"solo",pl:"1 player",wide:true,
+ {id:"solitaire",name:"Solitaire",ico:'<span style="display:inline-flex;gap:2px"><span style="background:#fff;color:#C7431F;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span><span style="background:#fff;color:#111;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">K♠</span></span>',ds:"solo",pl:"1 player",wide:true,
   url:"https://cullenbond.com/solitaire/",carry:()=>{}},
 ];
 const q=new URLSearchParams(location.search);
