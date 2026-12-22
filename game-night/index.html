@@ -144,9 +144,9 @@
     <div id="inviteCard" hidden style="background:rgba(245,196,81,.2);border:2px solid #f5c451;border-radius:18px;padding:14px;margin-bottom:14px;text-align:center"><div id="inviteText" style="font-size:20px;font-weight:900"></div><div style="display:flex;gap:10px;margin-top:12px"><button class="big" id="inviteJoin" style="margin-top:0;min-height:56px;font-size:22px">▶ Join</button><button class="big" id="inviteDecline" style="margin-top:0;min-height:56px;font-size:22px;background:#fff8ea">Decline</button></div></div>
     <label for="name">Your name</label>
     <input id="name" maxlength="18" autocomplete="name" placeholder="John Smith" enterkeyhint="go">
-    <button class="big" id="primary">+ Create party</button>
+    <button class="big" id="primary">+ Create a party</button>
     <a class="link" id="joinLink" href="#">Join with code</a>
-    <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Back to my party</button>
+    <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Rejoin party</button>
     <div class="chips"><span>⚅ Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>⬢ Octagon</span><span>🂡 Solitaire</span></div>
     <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends &amp; invites</a>
     <p class="hint">💬 Text the invite — friends tap, type a name, they're in<br><span style="font-size:13px">Free · no sign-up</span></p>
@@ -232,7 +232,7 @@
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221e</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221f</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -802,7 +802,7 @@ return {toQR:toQR,qrMatrix:qrMatrix,qrBmpDataUri:qrBmpDataUri};
 </script>
 <script>
 "use strict";
-/* Game Night v20261221e — people choose by default: every new party
+/* Game Night v20261221f — people choose by default: every new party
    starts in vote mode (mode='vote'); host-pick is secondary, host-only.
    Live lobby sync via the existing Colyseus server.
    Party room = private 'darts' room type, code 'GN-'+partyCode (no server
@@ -1005,7 +1005,7 @@ function resetAll(announce=true){
   $("footerLeave").hidden=true;
   try{localStorage.removeItem("gn_party");}catch(e){}
   history.replaceState(null,"",location.pathname);
-  $("primary").textContent="+ Create party";
+  $("primary").textContent="+ Create a party";
   $("tagline").innerHTML="Make a party. Everybody votes on a game.<br>Everybody plays.";
   $("joinLink").style.display="";
   refreshHome();show("scr-home");
@@ -1014,7 +1014,7 @@ function resetAll(announce=true){
 function refreshHome(){
   const saved=loadSaved();
   $("resumeBtn").hidden=!saved;
-  if(saved)$("resumeBtn").textContent="▶ Back to "+(saved.host?poss(saved.host)+" room":"party "+saved.code);
+  if(saved)$("resumeBtn").textContent="▶ Rejoin party "+saved.code;
 }
 
 function enterLobby(){if(S&&!S.mode)S.mode="vote";votes={};save();$("footerLeave").hidden=false;renderLobby();show("scr-lobby");connectLive();}
@@ -1259,7 +1259,7 @@ $("inviteJoin").onclick=()=>{const me=myName($("name"));
   enterLobby();};
 $("inviteDecline").onclick=()=>{$("inviteCard").hidden=true;storeInvite("declined");
   history.replaceState(null,"",location.pathname);
-  $("primary").textContent="+ Create party";
+  $("primary").textContent="+ Create a party";
   $("tagline").innerHTML="Make a party. Everybody votes on a game.<br>Everybody plays.";
   $("joinLink").style.display="";toast("Invite declined");};
 function renderFriends(){
