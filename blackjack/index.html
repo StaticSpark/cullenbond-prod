@@ -496,4 +496,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="blackjack"?normCod
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script></body></html>
+</script><script src="/gn-menu.js" defer></script><!-- gn-menu-20261221 -->
+</body></html>

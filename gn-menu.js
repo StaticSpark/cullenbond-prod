@@ -1,0 +1,146 @@
+/* Game Night menu + party right panel — gn-menu-20261221
+   Stays across every game, outside the lobby the whole time.
+   Party/host/chat read from memory (localStorage), code only in links. */
+(function () {
+  if (window.__gnMenu) return; window.__gnMenu = 1;
+  var GAMES = [
+    ["Game Night", "/game-night/", "♢"],
+    ["Dominoes", "/dominoes/", "🁢"],
+    ["Darts", "/darts/", "🎯"],
+    ["Spades", "/spades/", "♠"],
+    ["Poker", "/poker/", "🃏"],
+    ["Blackjack", "/blackjack/", "21"],
+    ["Pong", "/pong/", "🔴"],
+    ["Solitaire", "/solitaire/", "A♥"],
+    ["Octagon", "/games/octagon/", "⬢"]
+  ];
+  function store(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var party = null; try { party = JSON.parse(store("gn_party") || "null"); } catch (e) {}
+  var code = (party && party.code) || "";
+  var me = (party && party.me) || store("gn_name") || "";
+  var host = (party && party.host) || "";
+  var chat = [];
+  if (code) { try { chat = JSON.parse(store("gn_chat_" + code) || "[]"); } catch (e) {} }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function href(path) { return code && path !== "/game-night/" ? path + "?party=" + encodeURIComponent(code) : path; }
+  var here = location.pathname.replace(/\/?$/, "/");
+
+  var css = document.createElement("style");
+  css.textContent =
+    "#gnTab{position:fixed;right:0;top:42%;z-index:99998;background:#0b3d24;color:#ffd75e;border:2px solid #ffd75e;border-right:0;border-radius:12px 0 0 12px;padding:12px 7px;font:900 14px system-ui;writing-mode:vertical-rl;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}" +
+    "#gnPanel{position:fixed;right:0;top:0;height:100dvh;width:min(300px,82vw);z-index:99999;background:#07281a;color:#fff;font-family:system-ui;box-shadow:-8px 0 28px rgba(0,0,0,.5);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;overflow-y:auto}" +
+    "#gnPanel.open{transform:none}" +
+    "#gnPanel h2{margin:0;font-size:22px;color:#ffd75e}#gnPanel .sub{opacity:.85;font-size:13px;margin:2px 0 12px}" +
+    "#gnPanel .party{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px;margin-bottom:12px}" +
+    "#gnPanel .code{font-size:26px;font-weight:900;letter-spacing:3px}" +
+    "#gnPanel .who{font-size:16px;line-height:1.45;margin-top:4px}#gnPanel .who b{color:#ffd75e}" +
+    "#gnCopy{background:#ffd75e;color:#07281a;border:0;border-radius:10px;font-size:18px;font-weight:900;padding:6px 12px;margin-left:8px;cursor:pointer;vertical-align:3px}" +
+    "#gnPanel nav{display:flex;flex-direction:column;gap:7px}" +
+    "#gnPanel nav a{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:11px 12px;font-size:17px;font-weight:800}" +
+    "#gnPanel nav a.cur{background:#ffd75e;color:#07281a}" +
+    "#gnPanel nav .ic{width:30px;text-align:center;font-size:18px}" +
+    "#gnClose{align-self:flex-end;background:none;border:0;color:#fff;font-size:26px;cursor:pointer;padding:2px 6px}" +
+    "#gnChat{margin-top:14px;font-size:14px;line-height:1.5}#gnChat h3{margin:0 0 6px;font-size:15px;color:#ffd75e}" +
+    "#gnChat .m{background:rgba(255,255,255,.07);border-radius:10px;padding:6px 9px;margin-bottom:5px;word-break:break-word}" +
+    "#gnVoice{margin-bottom:12px}#gnFaces{display:flex;gap:10px;flex-wrap:wrap}"+
+    ".gnFace{text-align:center;width:72px}.gnFace .animal{font-size:44px;line-height:1;position:relative;display:inline-block}"+
+    ".gnFace .mouth{position:absolute;left:50%;bottom:2px;width:16px;height:5px;margin-left:-8px;background:#3a0d12;border-radius:50%;transform:scaleY(var(--mouth,.35));transition:transform .06s}"+
+    ".gnFace .nm{font-size:13px;font-weight:800;word-break:break-word}.gnFace.talking .animal{filter:drop-shadow(0 0 8px #ffd75e)}"+
+    "#gnVoiceBtns{display:flex;gap:8px;margin-top:9px}#gnVoiceBtns button{flex:1;border:0;border-radius:12px;padding:11px 6px;font:900 15px system-ui;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}"+
+    "#gnVoiceBtns button.on{background:#ffd75e;color:#07281a}#gnCam{width:100%;border-radius:12px;margin-top:8px;display:none;background:#000}"+
+    "#gnVoiceMsg{font-size:12px;opacity:.85;margin-top:6px}"+
+    "@media(min-width:900px){#gnPanel{transform:none;width:262px}#gnTab{display:none}body{padding-right:262px;box-sizing:border-box}}";
+  document.head.appendChild(css);
+
+  var chatHtml = "";
+  if (chat && chat.length) {
+    chatHtml = '<div id="gnChat"><h3>💬 Party chat</h3>' + chat.slice(-5).map(function (m) {
+      var who = m.name || m.from || m.who || "", text = m.text || m.msg || m.message || "";
+      return '<div class="m"><b>' + esc(who) + "</b> " + esc(text) + "</div>";
+    }).join("") + "</div>";
+  }
+  var partyHtml = code
+    ? '<div class="party"><div><span class="code">' + esc(code) + '</span>' +
+      '<button id="gnCopy" title="Copy code" aria-label="Copy code">⧉</button></div>' +
+      '<div class="who">' + (me ? "You: <b>" + esc(me) + "</b><br>" : "") +
+      (host ? "Host: <b>" + esc(host) + "</b>" : "Host picks the game") + "</div></div>"
+    : '<div class="party"><div class="who">No party yet.<br><b>Game Night</b> to create or join one.</div></div>';
+
+  var ANIMALS = ["🦊","🐼","🦉","🐸","🐵","🦁","🐯","🐰"];
+  function animal(name){var h=0;for(var i=0;i<String(name).length;i++)h=(h*31+String(name).charCodeAt(i))>>>0;return ANIMALS[h%ANIMALS.length];}
+  var users = [];
+  if (me) users.push([me, "you"]);
+  if (host && host !== me) users.push([host, "host"]);
+  if (!users.length) users.push(["John Smith", "you"]);
+  var voiceHtml = '<div id="gnVoice"><div id="gnFaces">' + users.map(function(u,i){
+      return '<div class="gnFace" id="gnFace'+i+'"><span class="animal">'+animal(u[0])+'<span class="mouth"></span></span><div class="nm">'+esc(u[0])+(u[1]==="host"?" 👑":"")+'</div></div>';
+    }).join("") + '</div><div id="gnVoiceBtns"><button id="gnMic">🎤 Mic</button><button id="gnCamBtn">📷 Camera</button></div>' +
+    '<video id="gnCam" autoplay muted playsinline></video><div id="gnVoiceMsg">Tap Mic — your animal mouth moves with your voice.</div></div>';
+  var panel = document.createElement("aside");
+  panel.id = "gnPanel"; panel.setAttribute("aria-label", "Game Night menu and party");
+  panel.innerHTML =
+    '<button id="gnClose" aria-label="Close menu">✕</button>' +
+    "<h2>♢ Game Night</h2><div class=\"sub\">Party stays with you, every game.</div>" +
+    partyHtml + voiceHtml +
+    "<nav>" + GAMES.map(function (g) {
+      var cur = here === g[1] ? ' class="cur"' : "";
+      return '<a' + cur + ' href="' + href(g[1]) + '"><span class="ic">' + g[2] + "</span>" + g[0] + "</a>";
+    }).join("") + "</nav>" + chatHtml;
+  document.body.appendChild(panel);
+
+  var tab = document.createElement("button");
+  tab.id = "gnTab"; tab.textContent = code ? "☰ Party " + code : "☰ Game Night";
+  tab.setAttribute("aria-label", "Open Game Night menu and party panel");
+  document.body.appendChild(tab);
+  tab.onclick = function () { panel.classList.add("open"); };
+  panel.querySelector("#gnClose").onclick = function () { panel.classList.remove("open"); };
+  var copy = panel.querySelector("#gnCopy");
+  if (copy) copy.onclick = function () {
+    function done() { copy.textContent = "✓"; setTimeout(function () { copy.textContent = "⧉"; }, 1200); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+    else done();
+  };
+  if (/[?&]mode=panel\b/.test(location.search)) panel.classList.add("open");
+  var stream = null, audioCtx = null, raf = 0;
+  var micBtn = panel.querySelector("#gnMic"), camBtn = panel.querySelector("#gnCamBtn");
+  var msg = panel.querySelector("#gnVoiceMsg"), face0 = panel.querySelector("#gnFace0");
+  function setMouth(v){ if(face0){ face0.style.setProperty("--mouth", String(v)); face0.classList.toggle("talking", v > 0.7); } }
+  function stopStream(kind){
+    if(!stream) return;
+    stream.getTracks().forEach(function(tr){ if(tr.kind===kind) tr.stop(); });
+  }
+  micBtn.onclick = function(){
+    if (micBtn.classList.contains("on")) {
+      stopStream("audio"); cancelAnimationFrame(raf); setMouth(.35);
+      micBtn.classList.remove("on"); micBtn.textContent="🎤 Mic"; msg.textContent="Mic off."; return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent="Mic not available in this browser."; return; }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+      stream = s; micBtn.classList.add("on"); micBtn.textContent="🎤 On";
+      msg.textContent="Mic on — talk, watch the mouth.";
+      try{
+        audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+        var src = audioCtx.createMediaStreamSource(s), an = audioCtx.createAnalyser();
+        an.fftSize = 256; src.connect(an);
+        var data = new Uint8Array(an.frequencyBinCount);
+        (function tick(){ an.getByteTimeDomainData(data); var sum=0;
+          for(var i=0;i<data.length;i++){var d=(data[i]-128)/128; sum+=d*d;}
+          var rms=Math.sqrt(sum/data.length);
+          setMouth(Math.min(2.4, .35 + rms*9)); raf=requestAnimationFrame(tick); })();
+      }catch(e){ setMouth(1.4); }
+    }).catch(function(){ msg.textContent="Mic blocked — allow microphone to talk."; });
+  };
+  camBtn.onclick = function(){
+    var vid = panel.querySelector("#gnCam");
+    if (camBtn.classList.contains("on")) {
+      stopStream("video"); vid.style.display="none"; vid.srcObject=null;
+      camBtn.classList.remove("on"); camBtn.textContent="📷 Camera"; return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent="Camera not available in this browser."; return; }
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}}).then(function(s){
+      stream = s; vid.srcObject=s; vid.style.display="block";
+      camBtn.classList.add("on"); camBtn.textContent="📷 On";
+    }).catch(function(){ msg.textContent="Camera blocked — allow camera to show your face."; });
+  };
+})();
