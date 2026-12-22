@@ -250,7 +250,7 @@
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221i</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221j</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -820,7 +820,11 @@ return {toQR:toQR,qrMatrix:qrMatrix,qrBmpDataUri:qrBmpDataUri};
 </script>
 <script>
 "use strict";
-/* Game Night v20261221i — lobby chat + quick actions (Nice game / No way)
+/* Game Night v20261221j — real invites only: a link/QR only carries a party
+   code, it never proves who sent it, so no 'X invited you' claim, no
+   auto-added friend, no fake host. Host is whoever the live server room
+   says (GN_HOST). Stale unverified stored invites are cleared on load.
+   v20261221i — lobby chat + quick actions (Nice game / No way)
    + block/report, over the same live room (GN_CHAT: prefix on the server's
    chat relay; names are server-derived, history arrives on join).
    v20261221f — people choose by default: every new party
@@ -958,26 +962,19 @@ function profile(){try{
   }catch(e){return{nickname:"",friendCode:""};}}
 function saveProfile(name){try{if(ID)ID.getOrCreateProfile(localStorage,name);}catch(e){}}
 function friends(){try{return ID?ID.listFriends(localStorage):[];}catch(e){return[];}}
-function storeInvite(status){try{
-  const list=JSON.parse(localStorage.getItem("gamenight.invites.v1")||"[]");
-  list.push({from:invite.host,party:invite.code,game:invite.game||"",
-    friend:q.get("friend")||"",at:new Date().toISOString(),status});
-  localStorage.setItem("gamenight.invites.v1",JSON.stringify(list.slice(-20)));}catch(e){}}
 function save(){try{if(S){localStorage.setItem("gn_party",JSON.stringify(S));saveProfile(S.me);}
   localStorage.setItem("gn_name",S?S.me:$("name").value);}catch(e){}}
 function loadSaved(){try{const p=JSON.parse(localStorage.getItem("gn_party")||"null");
   if(p&&p.code&&p.me){p.code=normCode(p.code)||p.code;return p;}return null;}catch(e){return null;}}
+/* Invite link carries ONLY the party code (+game): no host name, no friend
+   code — a link cannot prove who sent it. */
 function inviteLink(){const u=new URL(location.href.split("?")[0]);
   u.searchParams.set("party",S.code);u.searchParams.set("code",S.code);
-  if(S.host)u.searchParams.set("host",S.host);
-  u.searchParams.set("name",S.me);
-  const fc=profile().friendCode;if(fc)u.searchParams.set("friend",fc);
   if(S.game)u.searchParams.set("game",S.game);return u.toString();}
 function inviteText(){return "Join my Game Night party 🎉 "+inviteLink()+
   "  (party code "+S.code+")";}
 function gameUrl(g){const u=new URL(g.url);g.carry(u);
   u.searchParams.set("party",S.code);u.searchParams.set("name",S.me);
-  const fc=profile().friendCode;if(fc)u.searchParams.set("friend",fc);
   if(S.host)u.searchParams.set("host",S.host);return u.toString();}
 function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c=""; // no I/L/O, no digits
   for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
@@ -1197,8 +1194,7 @@ function pruneVotes(live){Object.keys(votes).forEach(n=>{
   if(n!==(S&&S.me)&&!live.includes(n))delete votes[n];});}
 function addFriendFromLobby(name){
   if(!ID){toast("Friends aren't available on this phone yet");return;}
-  let code=friendCodes[name]||"";
-  if(!code&&invite.host===name)code=q.get("friend")||"";
+  const code=friendCodes[name]||""; // only from live GN_FRIEND in-room, never link params
   if(!code){
     code=prompt("Add "+name+" as a friend 👥\nType their friend code (like NAME-AB12) — they can find it under 👥 Friends:","")||"";
     if(!code.trim())return;
@@ -1261,8 +1257,8 @@ function renderTiles(){
 
 /* home */
 try{$("name").value=profile().nickname||localStorage.getItem("gn_name")||"";}catch(e){}
-if(invite.code&&invite.host){
-  $("tagline").innerHTML="You're invited to<br><b>"+esc(poss(invite.host))+" room</b> 🎉<br>or create your own party below.";
+if(invite.code){
+  $("tagline").innerHTML="Party code <b>"+esc(invite.code)+"</b> from your link 🎉<br>Type your name, tap Join — or create your own party below.";
 }
 refreshHome();
 $("primary").onclick=()=>{
@@ -1331,30 +1327,30 @@ $("toGames").onclick=()=>{
   renderTiles();show("scr-games");};
 $("footerLeave").onclick=()=>leaveParty();
 
-/* invite banner (Roblox-style) + friends */
-if(invite.code&&invite.host){
+/* Link/QR card: code only. A link cannot prove who sent it, so we never
+   claim "X invited you", never auto-add a friend from link params, and
+   never store it as a received invite. Real host/friends come from the
+   live party room after joining. */
+try{localStorage.removeItem("gamenight.invites.v1");}catch(e){}
+if(invite.code){
   const g=GAMES.find(x=>x.id===invite.game);
-  $("inviteText").textContent="🎉 "+invite.host+" invited you to "+
-    (g?g.name:"Game Night")+" — party "+invite.code;
+  $("inviteText").textContent="🎉 Party "+invite.code+
+    (g?" · "+g.name:"")+" — join this party?";
   $("inviteCard").hidden=false;
-  storeInvite("received");
-  const fc=q.get("friend");
-  if(fc&&ID){const r=ID.addFriend(localStorage,fc,invite.host);
-    if(r.ok)setTimeout(()=>toast(invite.host+" added to Friends 👥 ("+fc+")"),600);}
 }
 $("inviteJoin").onclick=()=>{const me=myName($("name"));
   if(!me){toast("Type your name above, then tap Join 🙂");return;}
   busy($("inviteJoin"),"Joining…");
-  $("inviteCard").hidden=true;storeInvite("accepted");
+  $("inviteCard").hidden=true;
   disconnectLive();removed={};
-  S={code:invite.code,host:invite.host,me,local:[],game:invite.game||"",mode:"vote"};
+  S={code:invite.code,host:"",me,local:[],game:invite.game||"",mode:"vote"};
   picked=S.game&&GAMES.some(g=>g.id===S.game)?S.game:picked;
   enterLobby();};
-$("inviteDecline").onclick=()=>{$("inviteCard").hidden=true;storeInvite("declined");
+$("inviteDecline").onclick=()=>{$("inviteCard").hidden=true;
   history.replaceState(null,"",location.pathname);
   $("primary").textContent="+ Create a party";
   $("tagline").innerHTML="Make a party. Everybody votes on a game.<br>Everybody plays.";
-  $("joinLink").style.display="";toast("Invite declined");};
+  $("joinLink").style.display="";toast("Okay — create your own party below");};
 function renderFriends(){
   const p=profile();
   $("myCode").innerHTML="Your friend code<br><b style='color:#f5c451;font-size:24px'>"+
