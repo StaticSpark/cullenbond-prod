@@ -1367,7 +1367,7 @@
   }
 
   // ---------- events ----------
-  el('bot-picker').addEventListener('click', function (e) {
+  if (el('bot-picker')) el('bot-picker').addEventListener('click', function (e) {
     var btn = e.target.closest('button[data-bots]');
     if (!btn) return;
     botCount = Number(btn.dataset.bots);
@@ -1375,7 +1375,7 @@
       b.className = Number(b.dataset.bots) === botCount ? 'gold' : 'out';
     });
   });
-  el('set-picker').addEventListener('click', function (e) {
+  if (el('set-picker')) el('set-picker').addEventListener('click', function (e) {
     var btn = e.target.closest('button[data-set]'); if (!btn) return;
     setSize = Number(btn.dataset.set);
     Array.prototype.forEach.call(el('set-picker').children, function (b) {
@@ -1404,7 +1404,7 @@
     el('join-panel').hidden = false;
     el('join-code').focus();
   });
-  el('join-toggle').addEventListener('click', function () {
+  if (el('join-toggle')) el('join-toggle').addEventListener('click', function () {
     var p = el('join-panel'); p.hidden = !p.hidden;
     document.body.classList.toggle('joining', !p.hidden);
     if (!p.hidden) {
@@ -1545,8 +1545,9 @@
   // 21h Game Night: ?party=CODE&name=Nick — name persists via myName(),
   // party code prefills the join box (server codes auto-join below).
   try {
+    if (window.__DOMINOES_TRANSPORT__ !== 'colyseus' && el('mqtt-home')) el('mqtt-home').hidden = false; if (window.__DOMINOES_TRANSPORT__ !== 'colyseus' && el('solo-start')) el('solo-start').style.display = '';
     var partyParam = new URLSearchParams(window.location.search).get('party');
-    if (partyParam && el('join-code') && !el('join-code').value) {
+    if (partyParam && window.__DOMINOES_TRANSPORT__ !== 'colyseus' && el('join-code') && !el('join-code').value) {
       el('join-code').value = partyParam;
       el('join-panel').hidden = false;
     }
@@ -1564,7 +1565,7 @@
     el('join-code').value = joinCodeNorm || '';
     el('join-panel').hidden = false;
     el('join-error').textContent = joinCodeNorm
-      ? 'Room ' + joinCodeNorm + ' — add your name, then Join.'
+      ? 'Room ' + joinCodeNorm + ' — your name, then Join.'
       : 'Codes are 6 letters (older 4-letter codes still work).';
     if (el('join-name')) el('join-name').focus();
     renderGame();

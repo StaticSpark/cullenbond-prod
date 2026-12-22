@@ -145,17 +145,33 @@
   }
   function normalizePrivateCode(code) {
     var raw = String(code || '');
-    // 21h: pasted invite link (?join=XXXX-XXXX / ?party=XXXX-XXXX)
-    // or a bare code anywhere in pasted text.
-    var m = /[?&](?:join|party)=([A-Za-z0-9-]{8,9})/.exec(raw) ||
+    // Pasted invite link (?join=XXXX-XXXX / ?party=ABCD) or bare code.
+    // 21i: a 4-char Game Night party code maps deterministically to
+    // CODE-CODE, so host + every guest derive the SAME server room
+    // from the one party code on their own phones.
+    var m = /[?&](?:join|party)=([A-Za-z0-9-]{4,9})/.exec(raw) ||
       /\b([A-Za-z0-9]{4}-[A-Za-z0-9]{4})\b/.exec(raw);
     var c = (m ? m[1] : raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length === 4) return c + '-' + c;
     return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : '';
+  }
+  // Game Night handoff: ?party=ABCD&name=Nick&host=HostName.
+  // isHost when your name is the host name (host opens the room,
+  // guests join it). No host param: isHost null (join, then create).
+  function partyArrival(search) {
+    var party = (queryVal(search, 'party') || '').toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    if (party.length !== 4) return null;
+    var host = (queryVal(search, 'host') || '').trim().slice(0, 24);
+    var name = (queryVal(search, 'name') || '').trim().slice(0, 24);
+    return { party: party, code: party + '-' + party, host: host,
+      name: name,
+      isHost: host ? (!!name && name.toLowerCase() === host.toLowerCase()) : null };
   }
   // Arrival routing: ?join=XXXX-XXXX (also bare XXXXXXXX) is a server
   // code; XXX-XXX MQTT codes deliberately do NOT match (8 chars only).
   function parseJoinCode(search) {
-    // 21h Game Night handoff: ?party=XXXX-XXXX works like ?join=.
+    // Game Night handoff: ?party=ABCD (4-char) or ?join=XXXX-XXXX.
     var v = queryVal(search, 'join') || queryVal(search, 'party');
     if (!v) { var m = /[?&]join=([A-Za-z0-9-]{8,9})(?![A-Za-z0-9-])/.exec(String(search||'')); v = m ? m[1] : ''; }
     return normalizePrivateCode(v);
@@ -329,7 +345,7 @@
     };
     self.joinPrivate = function (code) {
       var c = normalizePrivateCode(code);
-      if (!c) return Promise.reject(new Error('Private codes look like XXXX-XXXX'));
+      if (!c) return Promise.reject(new Error('Codes are 4 letters, or XXXX-XXXX'));
       // 21h: join ONLY an existing room. joinOrCreate silently made a
       // brand-new room for a wrong/expired code, stranding the guest
       // alone "waiting" — now it errors visibly instead.
@@ -628,6 +644,7 @@
     resolveConfig: resolveConfig, isEphemeralUrl: isEphemeralUrl,
     mixedContentBlocked: mixedContentBlocked,
     genPrivateCode: genPrivateCode, normalizePrivateCode: normalizePrivateCode,
+    partyArrival: partyArrival,
     cleanName: cleanName, createDominoesClient: createDominoesClient,
     parseJoinCode: parseJoinCode, buildInviteLink: buildInviteLink,
     healthUrl: healthUrl, warmupStatusText: warmupStatusText,

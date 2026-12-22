@@ -87,7 +87,7 @@
 
   // MQTT queue/presence mounts are skipped under this flag; hide
   // their empty styled shells so no blank gold box sits on home.
-  ['public-queue', 'presence', 'play-online', 'create-party', 'join-open', 'home-cards', 'home-more'].forEach(function (id) {
+  ['public-queue', 'presence', 'mqtt-home'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -220,8 +220,8 @@
       (msgs.length ? ' (' + msgs.length + ')' : '') + '</button> <span>' +
       (latest ? esc(latest.name) + ': ' + esc(latest.text) : 'Say hi') + '</span>' +
       (chatOpen ? (hiddenCount ? '<p class="note" id="cx-chat-hidden">' + hiddenCount +
-        ' message(s) hidden — friends-only chat is on (change it in Friends below).</p>' : '') +
-      (!canSend ? '<p class="note" id="cx-chat-held">Friends-only chat: sending opens when a saved friend is in the room, or turn it off in Friends below.</p>' : '') +
+        ' message(s) hidden — friends-only chat is on.</p>' : '') +
+      (!canSend ? '<p class="note" id="cx-chat-held">Friends-only chat: sending opens when a saved friend is in the room.</p>' : '') +
       '<div id="cx-chat-list">' + msgs.slice(-6).map(function (m) {
         return '<p style="margin:4px 0"><b>' + esc(m.from === client.sessionId ? myName() + ' (you)' : (namesFor(client.pub ? client.pub.players : client.roster)[m.from] || m.name)) + '</b>: ' + esc(m.text) + '</p>';
       }).join('') + '</div><div style="display:flex;gap:8px">' +
@@ -392,7 +392,7 @@
       }).join('');
     }
     mount.innerHTML =
-      '<p class="note" id="cx-marker-top" style="text-align:right;margin:0">21h</p>' +
+      '<p class="note" id="cx-marker-top" style="text-align:right;margin:0">21i</p>' +
       (!inRoom && invitePending
         ? '<div id="cx-invite-banner" role="alertdialog" aria-label="Game invite" style="border:3px solid #f2c14e;border-radius:16px;padding:14px;margin:10px 0;background:rgba(242,193,78,.18);text-align:center">' +
           '<p style="font-size:1.4rem;font-weight:900;margin:4px 0">Join ' + esc(invitePending.from) + '\'s game?</p>' +
@@ -402,15 +402,15 @@
         : '') +
       (inRoom ? '<p class="note">Server game \u00b7 real people</p>' : '') + ephemeralNote +
       (!inRoom
-        ? '<label class="note" style="display:block;text-align:left" for="cx-name">Your nickname (shown to everyone)</label>' +
-          '<input id="cx-name" maxlength="24" placeholder="John Smith" aria-label="Your nickname" value="' +
+        ? '<label class="note" style="display:block;text-align:left" for="cx-name">Your name</label>' +
+          '<input id="cx-name" maxlength="24" placeholder="John Smith" autocomplete="name" aria-label="Your name" value="' +
             esc(/^Guest-/.test(myName()) ? '' : myName()) + '">' +
           '<button type="button" class="cx-big" id="cx-create">+ Create party</button>' +
           '<div class="cx-joinbox"><h3>Join someone\'s game</h3>' +
           '<input id="cx-code" maxlength="80" placeholder="CODE or paste invite link" aria-label="Room code or invite link" autocapitalize="characters" value="' + esc(savedCode) + '">' +
           '<button type="button" class="cx-big" id="cx-join" style="background:#f2c14e;margin-top:8px">Join with code</button></div>' +
-          '<button type="button" class="cx-big" id="cx-queue" style="background:#f2c14e">\u25b6 Play \u00b7 public game</button>' +
-          '<p class="note"><a href="../game-night/" style="color:#ffd76a">\u2190 Game Night</a></p>' +
+          '<p class="note" style="text-align:center"><button type="button" id="cx-practice">Practice vs bots</button> ' +
+          '<a href="../game-night/" style="color:#ffd76a">\u2190 Game Night</a></p>' +
           (warmup.snapshot().state === 'unreachable'
             ? '<button type="button" id="cx-warm-retry">Retry waking server</button>' : '') +
           (warmup.snapshot().queued
@@ -466,9 +466,9 @@
         }).join('') + '</div>' : '') +
       (pub && pub.phase === 'matchOver'
         ? '<div><button type="button" id="cx-invite-again">Invite again</button>' +
-          '<span class="note"> Rematch keeps this room; Invite again re-shares it from Friends below.</span></div>'
+          '<span class="note"> Rematch keeps this room; Invite again copies the invite link.</span></div>'
         : '') +
-      '<p class="note" id="cx-marker">Build swarm-2026-12-21h \u00b7 names-join-scoreboard \u00b7 web</p>';
+      '<p class="note" id="cx-marker">Build swarm-2026-12-21i \u00b7 clean-home \u00b7 party-4char \u00b7 web</p>';
     wire();
     if (focusId === 'cx-code' || focusId === 'cx-name') {
       var fe = document.getElementById(focusId);
@@ -566,7 +566,7 @@
       var raw = document.getElementById('cx-code').value;
       var code = T.normalizePrivateCode(raw);
       if (!code) {
-        notice = 'That code doesn\'t look right \u2014 codes look like XXXX-XXXX. ' +
+        notice = 'That code doesn\'t look right \u2014 codes are 4 letters, or XXXX-XXXX. ' +
           'Check it, or paste the whole invite link.';
         draw();
         var ce = document.getElementById('cx-code');
@@ -647,10 +647,14 @@
     });
     var ia = document.getElementById('cx-invite-again');
     if (ia) ia.onclick = function () {
-      var fp = document.getElementById('friends-panel');
-      if (fp) fp.scrollIntoView();
-      notice = 'Use Invite again by a friend below to re-share this room.';
-      draw();
+      var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) + '&friend=' + encodeURIComponent(myName()));
+      var done = function () { notice = 'Invite link copied! Paste it to join.'; draw(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
+      else done();
+    };
+    var pr = document.getElementById('cx-practice');
+    if (pr) pr.onclick = function () {
+      var s = document.getElementById('solo-start'); if (s) s.click();
     };
     mount.querySelectorAll('[data-cx-tile]').forEach(function (b) {
       b.onclick = function () {
@@ -688,29 +692,63 @@
     }
   }, true);
   draw();
-  // Arrival routing: ?join=XXXX-XXXX&transport=colyseus&server=... auto-joins.
-  // Else a saved reconnect token (same server, <2h) rejoins the same seat.
+  // Arrival routing: Game Night party (?party=ABCD&name=&host=) lands
+  // the WHOLE party in one Dominoes room: host creates CODE-CODE,
+  // guests join it (retrying while the host is still opening the
+  // game). ?join=XXXX-XXXX auto-joins. A saved reconnect token
+  // (same server, <2h) rejoins the same seat first.
   var arrival = T.parseJoinCode(location.search);
+  var party = T.partyArrival ? T.partyArrival(location.search) : null;
+  function partyJoin(c, tries) {
+    return c.joinPrivate(party.code).catch(function (e) {
+      if (tries <= 0) throw e;
+      notice = 'Party ' + party.party + ' \u2014 waiting for ' +
+        (party.host || 'the host') + ' to open Dominoes\u2026';
+      draw();
+      return new Promise(function (res) { setTimeout(res, 2000); })
+        .then(function () { return partyJoin(c, tries - 1); });
+    });
+  }
+  function partyConnect() {
+    notice = 'Joining party ' + party.party + '\u2026'; draw();
+    connect(function (c) {
+      if (party.isHost) {
+        return c.createPrivate(party.code).catch(function () {
+          // Room already open (host reload): rejoin the same party.
+          return c.joinPrivate(party.code);
+        });
+      }
+      if (party.isHost === false) return partyJoin(c, 30);
+      // No host named: join if open, else open it for the party.
+      return partyJoin(c, 3).catch(function () {
+        return c.createPrivate(party.code);
+      });
+    });
+  }
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem('dominoes.cxReconnect') || 'null'); } catch (e) {}
   var canReconnect = saved && saved.token && saved.url === serverUrl && Date.now() - saved.at < 2*3600*1000;
   if (canReconnect) {
-    // Reload mid-game: same seat wins over the ?join= in the URL
-    // (re-joining would create a second room once the match locked).
-    notice = 'Reconnecting to your seat…'; draw();
+    notice = 'Reconnecting to your seat\u2026'; draw();
     connect(function (c) {
       return c.reconnect(saved.token).catch(function (e) {
         try { localStorage.removeItem('dominoes.cxReconnect'); } catch (x) {}
+        if (party) {
+          if (party.isHost) return c.createPrivate(party.code)
+            .catch(function () { return c.joinPrivate(party.code); });
+          return partyJoin(c, 30);
+        }
         if (arrival) return c.joinPrivate(arrival);
         throw e;
       });
     });
+  } else if (party) {
+    partyConnect();
   } else if (arrival && urlParam('friend')) {
-    // Roblox-style: ask first, join only on Accept.
     invitePending = { code: arrival, from: urlParam('friend').slice(0, 24) };
     notice = ''; draw();
   } else if (arrival) {
-    notice = 'Joining room ' + arrival + '…'; draw();
+    notice = 'Joining room ' + arrival + '\u2026'; draw();
     connect(function (c) { return c.joinPrivate(arrival); });
   }
 })();

@@ -719,7 +719,7 @@ body.playing .hs-head{display:none!important}
 .o-half{flex:1;display:flex;align-items:center;justify-content:center;gap:.09em}
 .o-half i{width:clamp(5px,1.6vw,7px);height:clamp(5px,1.6vw,7px);border-radius:50%;background:#173d28;display:block}
 .o-divider{height:.045em;background:#333;flex:none}
-.dom-hero{display:flex;gap:14px;justify-content:center;padding:6px 0 16px}.dom-tile{width:64px;height:128px;background:#f5efdd;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;place-items:center;padding:14px 10px;box-sizing:border-box;transform:rotate(-6deg);box-shadow:0 8px 20px rgba(0,0,0,.4)}.dom-tile.alt{transform:rotate(7deg);grid-template-columns:1fr}.dom-tile i{width:14px;height:14px;border-radius:50%;background:#173d28;display:block}@media (max-height:780px){.dom-tile{width:52px;height:104px}.dom-hero{padding:2px 0 10px}}
+.dom-hero{display:flex;gap:14px;justify-content:center;padding:2px 0 8px}.dom-tile{width:48px;height:96px;background:#f5efdd;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;place-items:center;padding:14px 10px;box-sizing:border-box;transform:rotate(-6deg);box-shadow:0 8px 20px rgba(0,0,0,.4)}.dom-tile.alt{transform:rotate(7deg);grid-template-columns:1fr}.dom-tile i{width:14px;height:14px;border-radius:50%;background:#173d28;display:block}@media (max-height:780px){.dom-tile{width:52px;height:104px}.dom-hero{padding:2px 0 10px}}
 </style>
 </head>
 <body>
@@ -742,64 +742,28 @@ body.playing .hs-head{display:none!important}
 
   <section id="play">
     <div class="dom-hero" aria-hidden="true"><span class="dom-tile" role="img" aria-label="Tile 6-3"><span class="dom-half" data-pips="6"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="dom-divider"></span><span class="dom-half" data-pips="3"><i></i><i></i><i></i></span></span><span class="dom-tile alt" role="img" aria-label="Tile 6-6"><span class="dom-half" data-pips="6"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="dom-divider"></span><span class="dom-half" data-pips="6"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></div>
-    <button id="play-online" class="start-btn" type="button">Start / Join</button>
-    <button id="create-party" class="start-btn" type="button" style="background:#f2c14e;color:#241a02;box-shadow:0 6px 0 #9a7414;margin-top:12px">+ Create party</button>
-    <button id="join-open" class="start-btn" type="button" style="background:#f2c14e;color:#241a02;box-shadow:0 6px 0 #9a7414;margin-top:12px;font-size:clamp(22px,7vw,32px);white-space:nowrap">Join someone's game</button>
-    <details id="home-more">
-    <summary>Practice vs bots</summary>
-    <div id="home-cards">
-      <button id="solo-start" class="ghost small" type="button">Practice vs bots</button>
-      <button id="join-toggle" class="ghost small" type="button">Join with code</button>
-    </div>
-    </details>
-    <div id="join-panel" hidden>
-      <input id="join-name" type="text" maxlength="24" placeholder="John Smith" autocomplete="name" aria-label="Your name" style="margin-bottom:10px">
-      <div class="row">
-        <input id="join-code" class="grow" type="text" maxlength="64" placeholder="CODE or paste link" autocomplete="off" autocapitalize="characters" aria-label="Room code">
-        <button id="join-party" type="button">Join</button>
+    <div id="mqtt-home" hidden>
+      <label class="note" style="display:block;text-align:left" for="play-name">Your name</label>
+      <input id="play-name" type="text" maxlength="24" placeholder="John Smith" autocomplete="name" aria-label="Your name">
+      <button id="create-party" class="start-btn" type="button" style="background:#f2c14e;color:#241a02;box-shadow:0 6px 0 #9a7414;margin-top:12px">+ Create party</button>
+      <div id="join-panel">
+        <input id="join-name" type="text" maxlength="24" placeholder="John Smith" autocomplete="name" aria-label="Your name" style="margin:10px 0">
+        <div class="row">
+          <input id="join-code" class="grow" type="text" maxlength="64" placeholder="CODE or paste link" autocomplete="off" autocapitalize="characters" aria-label="Room code">
+          <button id="join-party" type="button">Join</button>
+        </div>
       </div>
     </div>
+    <button id="solo-start" class="ghost small" type="button" style="display:none">Practice vs bots</button>
     <p class="note" id="share-feedback" role="status"></p>
     <p id="join-error" role="alert"></p>
     <p id="game-loading" hidden>Loading…</p>
     <p id="net-status"></p>
     <div id="colyseus-panel"></div>
-    <details id="friends-wrap"><summary>Friends</summary>
-    <section id="friends-panel" aria-label="Friends" style="border:2px solid #f2c14e;border-radius:18px;padding:12px;box-sizing:border-box;overflow-wrap:anywhere;background:var(--card,#1a4630);max-width:640px;margin:10px auto;text-align:left"></section></details>
     <div id="public-queue"></div>
     <div id="presence"></div>
-    <details id="home-options">
-    <summary>Options</summary>
-    <input id="play-name" type="text" maxlength="24" placeholder="John Smith" autocomplete="off" aria-label="Your name">
-    <div id="bot-picker" role="group" aria-label="How many bots">
-      <button type="button" data-bots="1" class="gold">1 bot</button>
-      <button type="button" data-bots="2" class="out">2 bots</button>
-      <button type="button" data-bots="3" class="out">3 bots</button>
-    </div>
-    <div id="set-picker" role="group" aria-label="Domino set size">
-      <button type="button" data-set="6" class="gold">Double-6 · 28</button>
-      <button type="button" data-set="9" class="out">Double-9 · 55</button>
-      <button type="button" data-set="12" class="out">Double-12 · 91</button>
-    </div>
-    <p class="note">Credits/round:</p>
-    <div id="stake-picker" role="group" aria-label="Credits per round">
-      <button type="button" data-stake="0" class="out">Off</button>
-      <button type="button" data-stake="1" class="out">1 credit</button>
-      <button type="button" data-stake="5" class="gold">5 credits</button>
-      <button type="button" data-stake="10" class="out">10 credits</button>
-    </div>
-    <div id="theme-picker">
-      <p class="note">Tiles &amp; table — Classic free, Supporter preview free.</p>
-      <div class="theme-row" id="tile-theme-row" role="group" aria-label="Tile themes"></div>
-      <div class="theme-row" id="table-theme-row" role="group" aria-label="Table colors"></div>
-      <p class="note" id="theme-preview-note" role="status"></p>
-    </div>
-    <p class="note" id="privacy-line">Credits only — no real money.</p>
-    <p class="note">Zero tolerance for abusive names. Block / Report below; reports reviewed within 24 hours.</p>
-    <p class="note"><a href="../game-night/" style="color:#ffd76a">← Game Night</a></p>
     <p class="note"><a href="support.html">Support — report a player</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy policy</a></p>
-    <p class="note">Build swarm-2026-12-21h · names-join-scoreboard · felt-logo · noscroll-footer · web</p>
-    </details>
+    <p class="note">Build swarm-2026-12-21i · clean-home · party-4char · web</p>
   </section>
 
   <section id="game" hidden>
@@ -852,11 +816,8 @@ body.playing .hs-head{display:none!important}
   </section>
 
 <!-- ad-slot: insert AdSense Auto ads / direct sponsor here after approval; no placeholder ads -->
-<nav id="dom-footer" aria-label="Dominoes menu">
-    <button type="button" data-nav="play" aria-current="page">Play</button>
-    <button type="button" data-nav="join">Join</button>
-    <button type="button" data-nav="friends">Friends</button>
-    <button type="button" data-nav="options">Options</button>
+<nav id="dom-footer" aria-label="Dominoes">
+    <button type="button" data-nav="start">Start</button>
   </nav>
 </main>
 <script src="themes.js"></script>
@@ -868,12 +829,12 @@ body.playing .hs-head{display:none!important}
 <script src="public-queue.js"></script>
 <script src="fx.js"></script>
 <script src="colyseus.js"></script>
-<script src="colyseus-transport.js?v=20261221h"></script>
-<script src="app.js?v=20261221h"></script>
-<script src="colyseus-ui.js?v=20261221h"></script>
+<script src="colyseus-transport.js?v=20261221i"></script>
+<script src="app.js?v=20261221i"></script>
+<script src="colyseus-ui.js?v=20261221i"></script>
 <script src="friends.js"></script>
-<script src="themes-init.js"></script>
+<script src="themes-init.js?v=20261221i"></script>
 <script src="install.js"></script>
-<script src="footer-nav.js?v=20261221h"></script>
+<script src="footer-nav.js?v=20261221i"></script>
 </body>
 </html>

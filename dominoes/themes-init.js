@@ -10,12 +10,12 @@
     // unowned preview never persisted as owned
     localStorage.setItem('dominoes-theme-v1',JSON.stringify(T.persistedSelection(sel,false)));
     var previewing=!tile.free||!table.free;
-    document.getElementById('theme-preview-note').textContent=previewing?T.COPY.previewReverts:'';
+    var _tn=document.getElementById('theme-preview-note'); if(_tn)_tn.textContent=previewing?T.COPY.previewReverts:'';
     document.querySelectorAll('#tile-theme-row button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.id===sel.tileThemeId));});
     document.querySelectorAll('#table-theme-row button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.id===sel.tableId));});
   }
   function row(id,items,key){
-    var host=document.getElementById(id);
+    var host=document.getElementById(id); if(!host)return;
     items.forEach(function(it){
       var b=document.createElement('button'); b.type='button'; b.dataset.id=it.id;
       b.textContent=it.name+(it.free?' · FREE':' · PREVIEW');
