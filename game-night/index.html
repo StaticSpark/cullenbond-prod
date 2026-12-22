@@ -141,7 +141,21 @@
 #scr-lobby .addrow input{font-size:18px;padding:11px 14px}
 #scr-lobby .textbtn{min-height:56px;line-height:56px;margin-top:10px}
 #copyBtn,#qrBtn{white-space:nowrap;font-size:16px;padding:0 12px}
-/*gn21h-tap*/main{padding-bottom:110px!important}.link{min-height:56px;display:flex!important;align-items:center;justify-content:center;padding:14px 10px;touch-action:manipulation}button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.big{min-height:64px;position:relative;z-index:6}footer{z-index:3}/*gn21i-qr*/#qrImg{width:min(72vw,280px)!important;height:auto!important;aspect-ratio:1;background:#fff;padding:14px;box-sizing:border-box}#qrCard{background:#fff!important;padding:18px!important;max-width:340px}#qrCard .qrTitle{font-size:22px!important;color:#000}#qrCard .qrSub{font-size:17px;color:#000;font-weight:800}.topicons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}.topicons a{background:rgba(255,248,234,.14);border:2px solid rgba(245,196,81,.55);color:#fff8ea;border-radius:999px;padding:10px 14px;font-weight:900;text-decoration:none;min-height:48px;display:flex;align-items:center}</style>
+/*gn21h-tap*/main{padding-bottom:110px!important}.link{min-height:56px;display:flex!important;align-items:center;justify-content:center;padding:14px 10px;touch-action:manipulation}button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.big{min-height:64px;position:relative;z-index:6}footer{z-index:3}/*gn21i-qr*/#qrImg{width:min(72vw,280px)!important;height:auto!important;aspect-ratio:1;background:#fff;padding:14px;box-sizing:border-box}#qrCard{background:#fff!important;padding:18px!important;max-width:340px}#qrCard .qrTitle{font-size:22px!important;color:#000}#qrCard .qrSub{font-size:17px;color:#000;font-weight:800}.topicons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}.topicons a{background:rgba(255,248,234,.14);border:2px solid rgba(245,196,81,.55);color:#fff8ea;border-radius:999px;padding:10px 14px;font-weight:900;text-decoration:none;min-height:48px;display:flex;align-items:center}/*gn21k-simplify*/#members{max-height:none!important;overflow:visible;flex:none}
+#members li{padding:7px 10px;margin-bottom:5px;font-size:20px}
+#members li .nm{font-weight:900}
+.codebar{display:flex;align-items:center;gap:8px}
+#copyBtn{font-size:22px!important;padding:0 14px;min-height:48px}
+#qrBtn{min-height:48px}
+#textBtn{display:inline-flex!important;align-items:center;justify-content:center;width:auto;min-height:48px!important;line-height:1!important;font-size:17px;padding:0 16px;margin:0;border-radius:14px;box-shadow:0 4px 0 #1c6b3a}
+#liveStatus{font-size:14px;margin-top:6px;text-align:left}
+.banner{font-size:15px;padding:7px 11px}
+#partyHead{margin:10px 0 6px}
+.cmsg.new{background:rgba(245,196,81,.35);outline:2px solid #f5c451}
+#chatIn:focus{outline:3px solid #f5c451;box-shadow:0 0 0 4px rgba(245,196,81,.35)}
+#chatMsgs{min-height:96px;max-height:190px}
+#toGames:disabled{opacity:.65}
+</style>
 </head>
 <body>
 <main>
@@ -204,9 +218,8 @@
     </div>
     <div class="codebar">
       <div><div class="lbl">Party code</div><div class="code" id="codeOut">ABCD</div></div>
-      <button class="share" id="qrBtn" style="margin-left:auto;padding:0 12px">📷 QR</button><button class="share" id="copyBtn" style="margin-left:8px">📋 Copy code + link</button>
+      <button class="share" id="copyBtn" title="Copy code" aria-label="Copy code" style="margin-left:auto">⧉</button><button class="share" id="qrBtn" style="padding:0 12px">📷 QR</button><a class="textbtn" id="textBtn" href="#">💬 Text</a>
     </div>
-    <a class="textbtn" id="textBtn" href="#">💬 Text invite</a>
     <div id="liveStatus">Connecting…</div>
     <div id="qrCard" hidden>
       <div class="qrTitle" style="font-size:16px">📷 Same room? Scan to join</div>
@@ -250,7 +263,7 @@
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221j</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221k</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -820,7 +833,10 @@ return {toQR:toQR,qrMatrix:qrMatrix,qrBmpDataUri:qrBmpDataUri};
 </script>
 <script>
 "use strict";
-/* Game Night v20261221j — real invites only: a link/QR only carries a party
+/* Game Night v20261221k — roster readable (names unclipped, chat under names),
+   reconnect+throttled GN sends (web parity with Expo), host-picks default,
+   copy = code only (two-squares icon), chat popup/highlight, host-only Start.
+   v20261221j — real invites only: a link/QR only carries a party
    code, it never proves who sent it, so no 'X invited you' claim, no
    auto-added friend, no fake host. Host is whoever the live server room
    says (GN_HOST). Stale unverified stored invites are cleared on load.
@@ -857,7 +873,7 @@ const GAMES=[
  {id:"octagon",wide:true,name:"Octagon",ico:"⬢",ds:"PvP arena · 0 bots in party room",pl:"2–6 players",
   url:"https://cullenbond.com/games/octagon/",
   carry:u=>{u.searchParams.set("room",S.code);}},
- {id:"solitaire",name:"Solitaire",ico:'<span style="display:inline-flex;gap:2px"><span style="background:#fff;color:#C7431F;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span><span style="background:#fff;color:#111;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">K♠</span></span>',ds:"solo",pl:"1 player",wide:true,
+ {id:"solitaire",name:"Solitaire",ico:'<span style="display:inline-flex;gap:2px"><span style="background:#fff;color:#C7431F;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span><span style="background:#fff;color:#111;border-radius:5px;padding:2px 5px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">K♠</span></span>',ds:"solo · own board",pl:"1–4 players",wide:true,
   url:"https://cullenbond.com/solitaire/",carry:()=>{}},
 ];
 const q=new URLSearchParams(location.search);
@@ -871,7 +887,10 @@ const invite={code:normCode(q.get("code")||q.get("party")||""),
   host:(q.get("host")||"").slice(0,18),game:q.get("game")||""};
 let S=null;          // {code,host,me,local:[names added on this phone],game,mode:'vote'|'host'}
 let picked="dominoes";
-let room=null, liveNames=[], liveIds={}, removed={}, connecting=false, hostSeen=false;
+let room=null, liveNames=[], liveIds={}, removed={}, connecting=false, hostSeen=false, hostGoneAt=0;
+const gnSent={};function gnSend(t,force){if(!room)return;const now=Date.now();
+  if(!force&&gnSent[t]&&now-gnSent[t]<4000)return;gnSent[t]=now;
+  try{room.send('chat',{text:t});}catch(e){}}
 let votes={}; // name -> gameId
 let friendCodes={}; // name -> friend code (GN_FRIEND / invite param)
 /* ---- lobby chat (v21g) ---- */
@@ -879,7 +898,7 @@ let chatMsgs=[]; // {id,name,text,ts} GN_CHAT only, deduped by server id
 let chatSeen={}, reportedIds={}, reportCounts={}, chatSel="";
 let blockedNames=[];try{blockedNames=JSON.parse(localStorage.getItem("gn_blocked")||"[]");}catch(e){}
 const QUICK=["Nice game! 👏","No way! 😲","Good luck! 🍀","Let's go! 🎉","Rematch? 🔁","😂"];
-let lastChatAt=0,pendingChat=null; // {text,tries,at} until server echo
+let lastChatAt=0,pendingChat=null,lastChatId=""; // {text,tries,at} until server echo
 function isBlocked(name){return blockedNames.includes(String(name||"").toLowerCase());}
 function addChatMsg(m){
   const t=String(m&&m.text||"");
@@ -894,8 +913,9 @@ function addChatMsg(m){
   const msg={id,name:String(m.name||"Someone"),text:t.slice(8).slice(0,200),ts:m.ts||Date.now()};
   if(pendingChat&&S&&msg.name===S.me&&msg.text===pendingChat.text)pendingChat=null;
   chatMsgs.push(msg);if(chatMsgs.length>60)chatMsgs=chatMsgs.slice(-60);
-  renderChat();
-  if(S&&msg.name!==S.me&&!isBlocked(msg.name)&&!$("scr-lobby").classList.contains("on"))
+  try{if(S)localStorage.setItem("gn_chat_"+S.code,JSON.stringify(chatMsgs.slice(-40)));}catch(e){}
+  lastChatId=id;renderChat();
+  if(S&&msg.name!==S.me&&!isBlocked(msg.name))
     toast("💬 "+msg.name+": "+msg.text.slice(0,60));
 }
 function renderChat(){
@@ -903,7 +923,7 @@ function renderChat(){
   const vis=chatMsgs.filter(m=>!isBlocked(m.name)&&!reportedIds[m.id]);
   box.innerHTML=vis.length?vis.map(m=>{
     const mine=S&&m.name===S.me;
-    let h=`<div class="cmsg${mine?" mine":""}" data-cmsg="${esc(m.id)}"><b>${esc(m.name)}</b> ${esc(m.text)}</div>`;
+    let h=`<div class="cmsg${mine?" mine":""}${m.id===lastChatId?" new":""}" data-cmsg="${esc(m.id)}"><b>${esc(m.name)}</b> ${esc(m.text)}</div>`;
     if(chatSel===m.id&&!mine)h+=`<div class="cacts"><button data-cblock="${esc(m.name)}">🚫 Block ${esc(m.name)}</button><button data-creport="${esc(m.id)}">⚑ Report message</button></div>`;
     return h;}).join("")
     :`<div class="cempty">Say hi to your party 👋</div>`;
@@ -1015,21 +1035,22 @@ async function connectLive(){
       room.state.players.forEach((p,id)=>{if(p.connected!==false){names.push(p.name);ids[p.name.toLowerCase()]=id;}});
       const before=liveNames.join("|");liveNames=names;liveIds=ids;
       pruneVotes(names);
-      if(S.host&&names.includes(S.host))hostSeen=true;
-      if(hostSeen&&S.host&&S.host!==S.me&&!names.includes(S.host)&&names[0]===S.me){
-        S.host=S.me;save();
-        try{room.send("chat",{text:"GN_HOST:"+S.me});}catch(e){}
-        try{room.send("chat",{text:"GN_MODE:"+(S.mode||"vote")});}catch(e){}
-        toast("Host left — you're host now 👑");renderLobby();
+      if(S.host&&names.includes(S.host)){hostSeen=true;hostGoneAt=0;}
+      if(!S.host&&names.length){S.host=names[0];hostSeen=true;save();renderLobby();}
+      if(hostSeen&&S.host&&S.host!==S.me&&names.length&&!names.includes(S.host)&&
+         (hostGoneAt?Date.now()-hostGoneAt>6000:(hostGoneAt=Date.now(),setTimeout(sync,6500),false))){
+        S.host=names[0];hostGoneAt=0;save();
+        if(S.host===S.me){gnSend("GN_HOST:"+S.me,true);gnSend("GN_MODE:"+(S.mode||"host"),true);
+          toast("Host left — you're host now 👑");}
+        renderLobby();
       }
-      setLive("🟢 Connected — everybody here sees the party",true);
+      setLive("🟢 Connected",true);
       if(before!==names.join("|")){
         const fresh=names.filter(n=>!before.split("|").includes(n)&&n!==S.me);
         if(fresh.length&&before)toast(fresh.join(", ")+" joined the party 🎉");
-        if(S.me===S.host){if(S.game)announcePick();try{room.send('chat',{text:'GN_HOST:'+S.host});}catch(e){}
-        try{room.send('chat',{text:'GN_MODE:'+(S.mode||'vote')});}catch(e){}}
+        if(S.me===S.host){if(S.game)announcePick();gnSend('GN_HOST:'+S.host);gnSend('GN_MODE:'+(S.mode||'host'));}
         const fc=profile().friendCode;
-        if(fc)try{room.send("chat",{text:"GN_FRIEND:"+S.me+":"+fc});}catch(e){}
+        if(fc)gnSend("GN_FRIEND:"+S.me+":"+fc);
         renderLobby();
         if($("scr-games").classList.contains("on"))renderTiles();
       }
@@ -1055,11 +1076,9 @@ async function connectLive(){
         renderLobby();
         if($("scr-games").classList.contains("on"))renderTiles();return;}
       if(t.startsWith("GN_START:")){const g=GAMES.find(x=>x.id===t.slice(9));
-        if(g&&S.me!==S.host){S.game=g.id;S.started=true;save();renderLobby();show("scr-lobby");
-          $("pickedBanner").hidden=false;
-          $("pickedBanner").textContent="🎮 Host started "+g.name+" — tap Join game!";
-          $("toGames").textContent="▶ Join game: "+g.name;
-          toast("Host started "+g.name+" 🎮");}return;}
+        if(g&&S.me!==S.host){S.game=g.id;S.started=true;save();renderLobby();
+          toast("🎮 "+(S.host||"Host")+" started "+g.name+" — going together!");
+          setTimeout(()=>{location.href=gameUrl(g);},700);}return;}
       if(t.startsWith("GN_PICK:")&&S.me!==S.host){
         const g=t.slice(8);if(GAMES.some(x=>x.id===g)&&S.game!==g){
           S.game=g;S.started=false;save();renderLobby();
@@ -1080,13 +1099,15 @@ async function connectLive(){
     room.onLeave(code=>{
       const wasRoom=room;room=null;liveNames=[];liveIds={};
       if(S&&code===4001){toast("The host removed you from the party");resetAll(false);}
-      else if(S&&wasRoom){setLive("Disconnected — names stay on this phone",false);renderLobby();}
+      else if(S&&wasRoom){setLive("Reconnecting…",false);renderLobby();
+        setTimeout(()=>{if(S&&!room)connectLive();},1500);}
     });
   }catch(e){
     connecting=false;room=null;
     const why=String(e&&e.message||e||"unknown error").slice(0,140);
     if(window.console)console.warn("Game Night connect failed:",why);
-    setLive("Couldn't connect — names stay on this phone for now. Text invite still works. ("+why+")",false);
+    setLive("Couldn't connect — retrying… ("+why+")",false);
+    setTimeout(()=>{if(S&&!room)connectLive();},3000);
   }
 }
 function announcePick(){if(room&&S.game)try{room.send("chat",{text:"GN_PICK:"+S.game});}catch(e){}}
@@ -1111,7 +1132,7 @@ function refreshHome(){
   if(saved)$("resumeBtn").textContent="▶ Rejoin party "+saved.code;
 }
 
-function enterLobby(){if(S&&!S.mode)S.mode="vote";votes={};chatMsgs=[];chatSeen={};chatSel="";renderChat();renderBlocked();save();$("footerLeave").hidden=false;renderLobby();show("scr-lobby");connectLive();}
+function enterLobby(){if(S&&!S.mode)S.mode=(S.host===S.me?"host":"vote");votes={};chatMsgs=[];chatSeen={};chatSel="";try{chatMsgs=JSON.parse(localStorage.getItem("gn_chat_"+S.code)||"[]");chatMsgs.forEach(m=>chatSeen[m.id]=1);}catch(e){chatMsgs=[];}renderChat();renderBlocked();save();$("footerLeave").hidden=false;renderLobby();show("scr-lobby");connectLive();}
 function leaveParty(){
   if(!S){resetAll(false);return;}
   if(!confirm("Leave "+(S.host?poss(S.host)+" party":"this party")+"?"))return;
@@ -1171,20 +1192,22 @@ function renderLobby(){
   if(g&&!isHost&&S.started){
     $("pickedBanner").hidden=false;
     $("pickedBanner").textContent="🎮 Host started "+g.name+" — tap Join game!";
-    $("toGames").textContent="▶ Join game: "+g.name;
+    $("toGames").disabled=false;$("toGames").textContent="▶ Join game: "+g.name;
   }else if(g&&!isHost&&mode!=="vote"){
     $("pickedBanner").hidden=false;
     $("pickedBanner").textContent="🎮 "+(S.host||"Your host")+" picked "+g.name+" — tap below to join!";
-    $("toGames").textContent="▶ Join "+g.name;
+    $("toGames").disabled=false;$("toGames").textContent="▶ Join "+g.name;
   }else if(mode==="vote"){
     const lead=Object.keys(votes).length?GAMES.find(x=>x.id===winner()):null;
-    $("pickedBanner").hidden=false;
-    $("pickedBanner").textContent="🗳 Everybody chooses — tap Start, then vote for the game you want."+
-      (lead?" Leading: "+lead.name+" ("+(voteCounts()[lead.id]||[]).length+").":"");
-    $("toGames").textContent="▶ Start — choose a game";
+    $("pickedBanner").hidden=!lead;
+    if(lead)$("pickedBanner").textContent="🗳 Leading: "+lead.name+" ("+(voteCounts()[lead.id]||[]).length+")";
+    $("toGames").disabled=false;
+    $("toGames").textContent=isHost?"▶ Start — choose a game":"🗳 Vote for a game";
   }else{
     $("pickedBanner").hidden=true;
-    $("toGames").textContent=isHost?"▶ Pick a game":"▶ See the games";
+    $("toGames").disabled=!isHost;
+    $("toGames").textContent=isHost?"▶ Start — choose a game":
+      ("⏳ Waiting for "+(S.host||"host")+" to pick…");
   }
 }
 /* Disconnect = leave game/party: a player who drops off the live
@@ -1246,8 +1269,9 @@ function renderTiles(){
     else if(isHost){S.game=picked;save();announcePick();}
     renderTiles();});
   const g=GAMES.find(x=>x.id===((S.mode==="vote"&&isHost)?winner():picked));
+  $("startBtn").disabled=!isHost;
   $("startBtn").textContent=isHost?("▶ Start "+g.name+" for all")
-    :("▶ Start "+g.name+" (just me)");
+    :(mode==="vote"?"⏳ Waiting for host to start…":"⏳ Waiting for "+((S&&S.host)||"host")+"…");
   $("startBtn").dataset.url=gameUrl(g);
   const ex=$("expoBtn");
   if(g.expo){ex.hidden=false;ex.style.display="";ex.textContent="Open "+g.name+" on this phone instead";
@@ -1264,7 +1288,7 @@ refreshHome();
 $("primary").onclick=()=>{
   const me=myName($("name"));if(!me)return;
   disconnectLive();removed={};
-  S={code:newCode(),host:me,me,local:[],game:"",mode:"vote"};
+  S={code:newCode(),host:me,me,local:[],game:"",mode:"host"};
   enterLobby();
 };
 $("name").addEventListener("keydown",e=>{if(e.key==="Enter")$("primary").click();});
@@ -1306,10 +1330,10 @@ document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>sendChat(b.da
 $("chatSend").onclick=()=>{if(sendChat($("chatIn").value))$("chatIn").value="";};
 $("chatIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("chatSend").click();});
 $("copyBtn").onclick=async()=>{
-  try{await navigator.clipboard.writeText(inviteLink());
-    $("copyBtn").textContent="Copied ✓";setTimeout(()=>$("copyBtn").textContent="📋 Copy code + link",2000);
-    toast("Copied ✓ party "+S.code);}
-  catch(e){prompt("Copy your invite link:",inviteLink());}};
+  try{await navigator.clipboard.writeText(S.code);
+    $("copyBtn").textContent="✓";setTimeout(()=>$("copyBtn").textContent="⧉",2000);
+    toast("Code copied: "+S.code);}
+  catch(e){prompt("Copy your party code:",S.code);}};
 $("shareBtn").onclick=async e=>{
   e.preventDefault();
   const link=inviteLink();
@@ -1368,7 +1392,7 @@ function renderFriends(){
     e.preventDefault();
     const me=myName($("name"));if(!me){show("scr-home");return;}
     if(!S||S.me!==me){disconnectLive();removed={};
-      S={code:newCode(),host:me,me,local:[],game:"",mode:"vote"};save();}
+      S={code:newCode(),host:me,me,local:[],game:"",mode:"host"};save();}
     const body="Join my Game Night party 🎉 "+inviteLink()+" (party code "+S.code+")";
     location.href="sms:?&body="+encodeURIComponent(body);});
   document.querySelectorAll("[data-unfriend]").forEach(b=>b.onclick=()=>{
@@ -1393,9 +1417,11 @@ $("modeVote").onclick=()=>{if(!S||S.me!==S.host)return;S.mode="vote";save();
   if(room)try{room.send("chat",{text:"GN_MODE:vote"});}catch(e){}
   toast("🗳 Vote started — everybody tap a game");renderLobby();renderTiles();};
 $("startBtn").onclick=()=>{
+  if(S.me!==S.host){toast("Waiting for "+(S.host||"host")+" to start ⏳");return;}
   const g=GAMES.find(x=>x.id===((S.mode==="vote"&&S.me===S.host)?winner():picked));
-  if(S.me===S.host){S.game=g.id;save();announcePick();
-    if(room)try{room.send("chat",{text:"GN_START:"+g.id});}catch(e){}}
+  if(S.me===S.host){S.game=g.id;S.started=true;save();announcePick();
+    const sendStart=()=>{if(room)try{room.send("chat",{text:"GN_START:"+g.id});}catch(e){}};
+    sendStart();setTimeout(sendStart,1200);}
   toast("Starting "+g.name+" — party "+S.code+" carries in 🎉");
   setTimeout(()=>{location.href=gameUrl(g);},450);};
 
