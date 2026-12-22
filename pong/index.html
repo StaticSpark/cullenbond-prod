@@ -2,71 +2,79 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d2e"><title>Pong — Game Night party</title>
-<meta name="description" content="Pong with your Game Night party: same 4-letter code, sink the cups, most sunk wins. Free, no sign-up.">
+<meta name="description" content="Pong with your Game Night party: whole table, your cups vs their cups, bounce shots can be knocked out. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M22 18h56l-7 64H29z' fill='%23d92b2b'/%3E%3Cellipse cx='50' cy='18' rx='28' ry='8' fill='%23ffffff'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden}
 body{background:radial-gradient(120% 90% at 50% 0%,#14634a,#0b3d2e 70%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:10px 14px calc(8px + env(safe-area-inset-bottom))}
-.toprow{display:flex;align-items:center;gap:10px}
-.toprow a{color:#F2B33D;font-weight:800;text-decoration:none;font-size:.95rem}
-h1{flex:1;text-align:center;font-size:2rem;letter-spacing:4px;margin:2px 0}
-.sub{text-align:center;color:#cfe8d8;margin:0 0 6px;font-size:1rem}
-button{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation;min-height:48px;padding:8px 14px}
-.big{background:#F2B33D;color:#12100E;box-shadow:0 5px 0 #b57f14;font-size:1.15rem}
+main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 12px calc(6px + env(safe-area-inset-bottom))}
+.toprow{display:flex;align-items:center;gap:8px}
+.toprow a{color:#F2B33D;font-weight:800;text-decoration:none;font-size:.92rem;white-space:nowrap}
+h1{flex:1;text-align:center;font-size:1.7rem;letter-spacing:4px;margin:0}
+.sub{text-align:center;color:#cfe8d8;margin:0 0 4px;font-size:.95rem}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation;min-height:46px;padding:7px 12px}
+.big{background:#F2B33D;color:#12100E;box-shadow:0 5px 0 #b57f14;font-size:1.12rem}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #b57f14}
 .big:disabled{opacity:.45;box-shadow:none}
-.ghost{background:rgba(255,255,255,.14);color:#FAF6EF;font-size:1rem}
-.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.ghost{background:rgba(255,255,255,.14);color:#FAF6EF;font-size:.98rem}
+.row{display:flex;gap:8px;align-items:center;margin-top:9px}
 .row>*{flex:1}
 .row .sq{flex:none;width:52px;font-size:1.3rem}
-label{display:block;font-weight:800;margin:12px 0 4px}
+label{display:block;font-weight:800;margin:10px 0 4px}
 input{width:100%;min-height:50px;font:inherit;font-size:1.1rem;font-weight:700;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;padding:8px 12px}
 input::placeholder{color:#9fc7ae}
 #codeInput{text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:1.35rem}
-.note{text-align:center;color:#cfe8d8;font-size:.95rem;margin-top:12px}
+.note{text-align:center;color:#cfe8d8;font-size:.95rem;margin-top:10px;line-height:1.45}
 .err{text-align:center;color:#ffb4a2;font-weight:800;min-height:22px;margin-top:8px}
-.ver{text-align:center;color:#8fc7a8;font-size:.8rem;margin-top:auto;padding-top:6px}
+.ver{text-align:center;color:#8fc7a8;font-size:.78rem;margin-top:auto;padding-top:4px}
 [hidden]{display:none!important}
-/* hero cups */
-.hero{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}
+.hero{display:flex;justify-content:center;gap:6px;margin:8px 0 2px}
 .cup{width:44px;height:52px;background:linear-gradient(#e83a3a,#b81f1f);clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);position:relative;flex:none}
 .cup::before{content:"";position:absolute;top:0;left:0;right:0;height:12px;background:#fff;border-radius:50%}
-/* lobby */
 #partyCode{font-size:2.4rem;font-weight:900;letter-spacing:8px;color:#F2B33D}
 .roster{margin:8px 0}
-.roster div{background:rgba(0,0,0,.35);border-radius:12px;padding:11px 14px;margin:7px 0;font-weight:800;font-size:1.15rem;display:flex;justify-content:space-between;gap:8px}
-.roster span{color:#F2B33D;font-size:.9rem}
+.roster div{background:rgba(0,0,0,.35);border-radius:12px;padding:11px 14px;margin:7px 0;font-weight:800;font-size:1.12rem;display:flex;justify-content:space-between;gap:8px}
+.roster span{color:#F2B33D;font-size:.9rem;text-align:right}
 .roster .me{outline:2px solid #F2B33D}
-/* game */
-#scores{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0}
-.chip{background:rgba(0,0,0,.4);border-radius:999px;padding:6px 13px;font-weight:800;font-size:1rem}
-.chip b{color:#F2B33D}
+/* game: whole table */
+#scores{display:flex;gap:6px;justify-content:center;margin:2px 0}
+.chip{flex:1;text-align:center;background:rgba(0,0,0,.4);border-radius:12px;padding:6px 8px;font-weight:800;font-size:.98rem;line-height:1.25}
+.chip b{color:#F2B33D;font-size:1.15rem}
 .chip.turn{outline:3px solid #F2B33D;background:rgba(242,179,61,.22)}
-#msg{text-align:center;min-height:30px;font-weight:900;font-size:1.15rem;color:#ffe9b0;padding:4px 0}
-#table{position:relative;flex:1;min-height:300px;background:linear-gradient(#1a7a55,#0e4a37);border:3px solid rgba(255,255,255,.25);border-radius:18px;overflow:hidden}
-#table::after{content:"";position:absolute;left:8%;right:8%;top:52%;border-top:2px dashed rgba(255,255,255,.35)}
-.rackcup{position:absolute;width:56px;height:66px;transform:translate(-50%,-50%);background:linear-gradient(#f04444,#b81f1f);clip-path:polygon(0 0,100% 0,85% 100%,15% 100%);transition:opacity .35s,transform .35s}
-.rackcup::before{content:"";position:absolute;top:0;left:0;right:0;height:15px;background:#fff;border-radius:50%}
-.rackcup.sunk{opacity:0;transform:translate(-50%,-90%) scale(.4)}
-#ball{position:absolute;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfd8dc 70%);box-shadow:0 4px 8px rgba(0,0,0,.4);transform:translate(-50%,-50%);z-index:3}
-.meter{margin-top:10px}
-.meter label{margin:0 0 3px;font-size:.9rem;color:#cfe8d8}
-.track{position:relative;height:22px;background:rgba(0,0,0,.4);border-radius:999px;overflow:hidden}
+#msg{text-align:center;min-height:42px;font-weight:900;font-size:1.05rem;color:#ffe9b0;padding:3px 2px;line-height:1.3}
+#table{position:relative;flex:1;min-height:320px;background:linear-gradient(#1d8460,#0e4a37 55%,#14634a);border:3px solid rgba(255,255,255,.3);border-radius:18px;overflow:hidden}
+#table::after{content:"";position:absolute;left:4%;right:4%;top:50%;border-top:3px dashed rgba(255,255,255,.45)}
+.sidelabel{position:absolute;left:8px;right:8px;text-align:center;font-weight:900;font-size:.92rem;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,.6);z-index:2;pointer-events:none}
+.sidelabel.top{top:4px}.sidelabel.bottom{bottom:4px}
+.rackcup{position:absolute;transform:translate(-50%,-50%);clip-path:polygon(0 0,100% 0,85% 100%,15% 100%);transition:opacity .35s;z-index:1}
+.rackcup::before{content:"";position:absolute;top:0;left:0;right:0;height:24%;background:#fff;border-radius:50%}
+.rackcup.theirs{background:linear-gradient(#f04444,#a31616)}
+.rackcup.mine{background:linear-gradient(#3a8ef0,#1450a3)}
+#ball{position:absolute;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfd8dc 70%);box-shadow:0 4px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);z-index:4}
+#shotRow{display:flex;gap:8px;margin-top:8px}
+#shotRow button{flex:1;background:rgba(255,255,255,.14);color:#FAF6EF;font-size:1rem;min-height:46px}
+#shotRow button.sel{background:#F2B33D;color:#12100E}
+#shotRow button:disabled{opacity:.45}
+.meter{margin-top:7px}
+.meter label{margin:0 0 2px;font-size:.85rem;color:#cfe8d8}
+.track{position:relative;height:20px;background:rgba(0,0,0,.4);border-radius:999px;overflow:hidden}
 .sweet{position:absolute;top:0;bottom:0;background:rgba(242,179,61,.45)}
 .needle{position:absolute;top:-2px;bottom:-2px;width:6px;background:#fff;border-radius:3px;transform:translateX(-50%)}
-#throwBtn{width:100%;margin-top:12px;min-height:60px;font-size:1.35rem}
+#throwBtn{width:100%;margin-top:9px;min-height:56px;font-size:1.3rem}
+#throwBtn.defend{background:#ff5a3c;color:#fff;box-shadow:0 5px 0 #a32c14}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
-.panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:18px;width:100%;max-width:400px;text-align:center}
-.panel h2{margin:0 0 8px;font-size:1.5rem}
-.panel table{width:100%;border-collapse:collapse;font-size:1.1rem;margin:8px 0}
+.panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:18px;width:100%;max-width:410px;text-align:center;max-height:92dvh;overflow:auto}
+.panel h2{margin:0 0 8px;font-size:1.45rem}
+.panel table{width:100%;border-collapse:collapse;font-size:1.08rem;margin:8px 0}
 .panel td{padding:6px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left}
 .panel td:last-child{text-align:right;font-weight:900;color:#F2B33D}
 .panel .big{width:100%;margin-top:10px}
+.panel ul{text-align:left;line-height:1.5;font-size:1.02rem;padding-left:22px;margin:8px 0}
 </style></head><body><main>
-<div class="toprow"><a href="../game-night/">♞ Game Night</a><h1>PONG</h1><span style="width:86px"></span></div>
-<p class="sub">Sink the cups · most sunk wins</p>
+<div class="toprow"><a href="../game-night/">♞ Game Night</a><h1>PONG</h1>
+<button class="ghost" id="rulesBtn" style="flex:none;min-height:40px">Rules</button></div>
+<p class="sub">Whole table · your cups vs their cups</p>
 
 <section id="home">
 <div class="hero" aria-hidden="true"><div class="cup"></div><div class="cup"></div><div class="cup"></div></div>
@@ -77,7 +85,8 @@ input::placeholder{color:#9fc7ae}
 <label for="codeInput">Party code</label>
 <div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
 <button class="ghost" id="joinBtn" style="flex:none">Join</button></div>
-<p class="note">Same 4-letter code as Game Night.<br>Everyone throws at one rack — 10 cups, 20 throws.</p>
+<p class="note">Same 4-letter code as Game Night. 10 cups each side.<br>
+Arc = 1 cup, can't be touched. Bounce = 2 cups,<br>but they can <b>knock it out</b> after it bounces ✋</p>
 <p class="err" id="homeErr"></p>
 </section>
 
@@ -95,25 +104,37 @@ input::placeholder{color:#9fc7ae}
 <section id="game" hidden style="flex:1;display:flex;flex-direction:column;min-height:0">
 <div id="scores"></div>
 <div id="msg">…</div>
-<div id="table"><div id="ball" hidden></div></div>
+<div id="table"><div class="sidelabel top" id="labelTop"></div>
+<div class="sidelabel bottom" id="labelBottom"></div><div id="ball" hidden></div></div>
+<div id="shotRow">
+<button id="arcBtn" class="sel">Arc · 1 cup</button>
+<button id="bounceBtn">Bounce · 2 cups ✋</button></div>
 <div class="meter"><label>Aim</label><div class="track"><div class="sweet" style="left:32%;right:32%"></div><div class="needle" id="aimNeedle" style="left:50%"></div></div></div>
 <div class="meter"><label>Power</label><div class="track"><div class="sweet" style="left:38%;right:18%"></div><div class="needle" id="powNeedle" style="left:0%"></div></div></div>
 <button class="big" id="throwBtn" disabled>Lock aim 🎯</button>
-<div class="row"><button class="ghost" id="homeBtn">Leave</button>
+<div class="row" style="margin-top:7px"><button class="ghost" id="homeBtn" style="min-height:42px">Leave</button>
 <a href="../game-night/" style="text-align:center;color:#F2B33D;font-weight:800;text-decoration:none">♞ Back to party</a></div>
 </section>
-<p class="ver">Pong v20261221a · Game Night party · free</p>
+<p class="ver">Pong v20261221b · whole table · Game Night party · free</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
 <script>
 "use strict";
-/* Pong party game. Transport: private room on the live game server
-   (same interim pattern as Game Night / Spades: a private "darts" room,
-   code BP-<partyCode>) until a real pong room ships server-side.
-   Only throws travel (BP_START / BP_THROW over room chat, retry on
-   rate-reject); aim+power are integers so every phone computes the
-   identical hit/miss. */
+/* Pong, whole table: 10 cups each side, your side at the bottom,
+   their side at the top, you see all of it.
+   Rules (WSOBP-style, simplified for phones):
+   - Arc shot = 1 cup. Nobody may touch a ball in the air.
+   - Bounce shot = 2 cups, BUT once it bounces the defense may
+     knock / swat it out (tap KNOCK IT OUT). Defense picks the
+     second cup in real life; here the nearest cup goes.
+   - Both teammates sink in the same turn = balls back, shoot again.
+   - Re-rack tight at 6, 3 and 1 cups left.
+   - Last cup sunk: the other side gets redemption throws
+     (one per player). Clear theirs too = overtime, 3 cups each.
+   Transport: private BP-<partyCode> room on the live game server,
+   throws + knock-outs travel over room chat, retry on rate-reject.
+   Aim/power are integers so every phone computes the same result. */
 const SERVER=(()=>{const q=new URLSearchParams(location.search).get("server")||"";
   return /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q)?q
     :"wss://colyseus-server-production-41edf067.up.railway.app";})();
@@ -127,21 +148,40 @@ function normCode(raw){let s=String(raw||"").trim();
 function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c="";
   for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
 
-/* Rack: 10 cups, base row (4) far, point (1) near. x -1..1, depth 0..1 */
+/* Rack slots: 10 cups 4-3-2-1, point facing the other team.
+   x -1..1, depth: .92 = back row, .35 = point near center. */
 const CUPS=[];
 [4,3,2,1].forEach((n,row)=>{for(let i=0;i<n;i++)
-  CUPS.push({x:(i-(n-1)/2)*0.34,depth:0.92-row*0.19,row});});
-const MAX_THROWS=20;
+  CUPS.push({x:(i-(n-1)/2)*0.34,depth:0.92-row*0.19});});
+const FORM={6:[[3,.92],[2,.68],[1,.44]],5:[[3,.92],[2,.64]],
+ 4:[[1,.92],[2,.68],[1,.44]],3:[[2,.92],[1,.62]],2:[[1,.92],[1,.60]],1:[[1,.80]]};
+function slotsFor(defTeam){
+  const left=CUPS.map((c,i)=>i).filter(i=>!sunk[defTeam].has(i));
+  if(left.length>6||left.length===0)
+    return left.map(i=>({i,x:CUPS[i].x,depth:CUPS[i].depth}));
+  const out=[];let k=0;
+  for(const[n,depth]of FORM[left.length])
+    for(let j=0;j<n;j++)out.push({i:left[k++],x:(j-(n-1)/2)*0.36,depth});
+  return out;
+}
 
 let myName="",partyCode="",hostName=cleanName(qs.get("host")||"");
 let room=null,myId="",roster=[],solo=false,phase="home";
-let players=[],mySeat=-1,turn=0,throwsDone=0,sunk=new Set(),scores=[];
+let players=[],mySeat=-1,myTeam=0;
+let sunk=[new Set(),new Set()],indiv=[];
+let currentTeam=0,queue=[],qIndex=0,madeThisTurn=0,throwCount=0;
+let redemptionFor=null,overtime=false;
+let pending=null,incoming=[],replayPending=null;
 let busy=false,replaying=false,pendingEcho=null,echoTimer=null;
-let aimVal=0,powVal=0,meterMode=null,meterT0=0,rafId=null;
+let aimVal=0,powVal=0,meterMode=null,meterT0=0,rafId=null,shotType=0,lastResult="";
 
 function show(id){for(const s of["home","lobby","game"])$(s).hidden=s!==id;}
 function msg(t){$("msg").textContent=t;}
 function iAmLeader(){return solo||(roster.length&&roster[0].id===myId)||(hostName&&hostName===myName&&roster.length&&roster[0].name===myName);}
+function teamSeats(t){return players.map((p,i)=>i).filter(i=>players[i].team===t);}
+function teamNames(t){return teamSeats(t).map(i=>players[i].name+(players[i].bot?" 🤖":"")).join(" + ");}
+function cupsLeft(t){return 10-sunk[t].size;}
+function turnSeat(){return queue[qIndex];}
 
 /* ---------- meters ---------- */
 function sweep(t,period){const p=((t%period)+period)%period/period;return p<0.5?p*2:2-p*2;}
@@ -157,60 +197,198 @@ function startMeter(mode){meterMode=mode;meterT0=performance.now();
   cancelAnimationFrame(rafId);rafId=requestAnimationFrame(meterLoop);}
 function stopMeter(){meterMode=null;cancelAnimationFrame(rafId);}
 
-/* ---------- game logic (identical on every phone) ---------- */
-function hitCup(aim,power){
-  let best=-1,bestD=1e9;
-  CUPS.forEach((c,i)=>{if(sunk.has(i))return;
-    const dx=(aim-c.x)/0.17,dy=(power-c.depth)/0.115,d=dx*dx+dy*dy;
-    if(d<bestD){bestD=d;best=i;}});
-  return bestD<=1?best:-1;
+/* ---------- whole-table rendering ---------- */
+function rackY(depth,isBottom){
+  const top=14+(0.92-depth)/0.57*26;     /* back row 14%, point 40%, labels clear */
+  return isBottom?100-top:top;
 }
-function renderRack(){
+function renderTable(){
   const t=$("table");
   t.querySelectorAll(".rackcup").forEach(e=>e.remove());
-  CUPS.forEach((c,i)=>{const d=document.createElement("div");
-    d.className="rackcup"+(sunk.has(i)?" sunk":"");
-    d.style.left=((c.x+1)/2*100)+"%";
-    d.style.top=((1-c.depth)*72+10)+"%";
-    const s=0.72+c.depth*0.38;d.style.width=(56*s)+"px";d.style.height=(66*s)+"px";
-    t.appendChild(d);});
+  for(const team of[0,1]){
+    const mine=team===myTeam,isBottom=mine;
+    for(const s of slotsFor(team)){
+      const d=document.createElement("div");
+      d.className="rackcup "+(mine?"mine":"theirs");
+      d.dataset.team=team;
+      d.style.left=((s.x+1)/2*100)+"%";
+      d.style.top=rackY(s.depth,isBottom)+"%";
+      const base=isBottom?46:40,sc=0.82+s.depth*0.25;
+      d.style.width=(base*sc)+"px";d.style.height=(base*1.18*sc)+"px";
+      t.appendChild(d);
+    }
+  }
+  const topTeam=1-myTeam;
+  $("labelTop").textContent="🔴 THEIR CUPS · "+teamNames(topTeam)+" — "+cupsLeft(topTeam)+" left";
+  $("labelBottom").textContent="🔵 YOUR CUPS · "+teamNames(myTeam)+" — "+cupsLeft(myTeam)+" left";
+  renderScores();
 }
 function renderScores(){
-  $("scores").innerHTML=players.map((p,i)=>
-    `<span class="chip${i===turn&&phase==="playing"?" turn":""}">${esc(p.name)}${p.bot?" 🤖":""} <b>${scores[i]||0}</b></span>`).join("");
+  $("scores").innerHTML=[myTeam,1-myTeam].map(t=>
+    `<span class="chip${t===currentTeam&&phase==="playing"?" turn":""}">${t===myTeam?"🔵 You":"🔴 Them"} · ${esc(teamNames(t))}<br><b>${cupsLeft(t)}</b> cups left</span>`).join("");
 }
-function gameOver(){return sunk.size>=10||throwsDone>=MAX_THROWS;}
-function applyThrow(seat,aim,power,animate){
-  if(phase!=="playing"||seat!==turn||busy&&animate)return false;
-  const cup=hitCup(aim,power);
-  const finish=()=>{
-    busy=false;$("ball").hidden=true;
-    if(cup>=0){sunk.add(cup);scores[seat]++;}
-    throwsDone++;turn=(turn+1)%players.length;
-    renderRack();renderScores();
-    if(gameOver()){endGame();return;}
-    msg(cup>=0?`💦 ${players[seat].name} sunk it! (${sunk.size}/10)`
-              :`${players[seat].name} missed — ${MAX_THROWS-throwsDone} throws left`);
-    schedule();
-  };
-  if(!animate){finish();return true;}
-  busy=true;stopMeter();$("throwBtn").disabled=true;
-  const ball=$("ball"),t=$("table"),W=t.clientWidth,H=t.clientHeight;
-  const x0=W/2,y0=H-26,x1=(aim+1)/2*W,y1=(1-power)*0.72*H+0.10*H;
-  ball.hidden=false;const t0=performance.now();
-  (function step(now){const p=Math.min(1,(now-t0)/620);
-    ball.style.left=(x0+(x1-x0)*p)+"px";
-    ball.style.top=(y0+(y1-y0)*p-Math.sin(p*Math.PI)*70)+"px";
-    const s=1-p*0.45;ball.style.width=ball.style.height=(30*s)+"px";
-    if(p<1)requestAnimationFrame(step);else setTimeout(finish,180);})(t0);
+
+/* ---------- game logic (identical on every phone) ---------- */
+function hitCup(defTeam,aim,power){
+  let best=-1,bestD=1e9;
+  for(const s of slotsFor(defTeam)){
+    const dx=(aim-s.x)/0.17,dy=(power-s.depth)/0.13,d=dx*dx+dy*dy;
+    if(d<bestD){bestD=d;best=s.i;}}
+  return bestD<=1?best:-1;
+}
+function setShotType(t){shotType=t;
+  $("arcBtn").classList.toggle("sel",t===0);
+  $("bounceBtn").classList.toggle("sel",t===1);}
+function defenseBtn(state,text){
+  const b=$("throwBtn");
+  b.classList.toggle("defend",state==="knock");
+  b.disabled=state!=="knock";
+  b.textContent=text;
+}
+function applyThrow(seat,aim,power,type,id,animate){
+  if(phase!=="playing")return false;
+  if(pending){incoming.push([seat,aim,power,type,id,animate]);return true;}
+  if(seat!==turnSeat())return false;
+  const defTeam=1-players[seat].team;
+  pending={seat,aim,power,type,id,defTeam,swatted:false,timer:null,bounced:false};
+  if(replaying){replayPending=pending;return true;}
+  if(!animate){resolveThrow();return true;}
+  busy=true;stopMeter();lastResult="";
+  $("arcBtn").disabled=$("bounceBtn").disabled=true;
+  const thrower=players[seat];
+  if(type===1&&defTeam===myTeam&&mySeat>=0)
+    defenseBtn("wait","Bounce coming — get ready ✋");
+  else if(type===0&&defTeam===myTeam&&mySeat>=0)
+    defenseBtn("off","Arc — can't knock it out");
+  else defenseBtn("off",thrower.name+" is throwing…");
+  msg(type===1?`🏀 ${thrower.name} bounces it — defense can knock it out!`
+              :`${thrower.name} arcs it at ${defTeam===myTeam?"your":"their"} cups…`);
+  /* bot-only defense knocks out some bounce shots that would sink:
+     deterministic hash so every phone agrees */
+  const defSeats=teamSeats(defTeam);
+  const botDefense=defSeats.every(i=>players[i].bot);
+  if(type===1&&botDefense&&hitCup(defTeam,aim,power)>=0){
+    const h=Math.abs(Math.round(aim*1000)*31+Math.round(power*1000)*17+id*13)%100;
+    if(h<40)setTimeout(()=>{if(pending&&pending.id===id)markSwat(id,true);},950);
+  }
+  animateBall(pending);
+  pending.timer=setTimeout(resolveThrow,type===1?1550:820);
   return true;
 }
+function markSwat(id,byBot){
+  if(!pending||pending.id!==id||pending.swatted)return;
+  pending.swatted=true;
+  msg(byBot?"✋ Knocked out! The defense swatted the bounce away"
+           :"✋ KNOCKED OUT! You swatted the bounce away");
+  if(!replaying&&phase==="playing"){
+    clearTimeout(pending.timer);
+    pending.timer=setTimeout(resolveThrow,420);
+  }
+}
+function animateBall(p){
+  const ball=$("ball"),t=$("table"),W=t.clientWidth,H=t.clientHeight;
+  const fromBottom=players[p.seat].team===myTeam;
+  const x0=W/2,y0=fromBottom?H*0.96:H*0.04;
+  const x1=(p.aim+1)/2*W;
+  const y1=rackY(p.power,p.defTeam===myTeam)/100*H;
+  const dur=p.type===1?1450:760,t0=performance.now();
+  ball.hidden=false;
+  (function step(now){
+    if(!pending||pending.id!==p.id){ball.hidden=true;return;}
+    const q=Math.min(1,(now-t0)/dur);
+    let x,y;
+    if(p.swatted&&q>0.45){ /* knocked sideways off the table */
+      const k=Math.min(1,(q-0.45)*3);
+      x=x0+(x1-x0)*0.45+(x1>=W/2?1:-1)*k*W*0.55;
+      y=y0+(H/2-y0)*0.9+k*30;
+    }else if(p.type===1&&q<0.45){ /* to the bounce at center */
+      const k=q/0.45,bx=(x0+x1)/2,by=H/2;
+      x=x0+(bx-x0)*k;y=y0+(by-y0)*k-Math.sin(k*Math.PI)*55;
+      if(k>=0.98&&!p.bounced){p.bounced=true;
+        if(p.defTeam===myTeam&&mySeat>=0&&!p.swatted)
+          defenseBtn("knock","✋ KNOCK IT OUT!");}
+    }else if(p.type===1){
+      const k=(q-0.45)/0.55,bx=(x0+x1)/2,by=H/2;
+      x=bx+(x1-bx)*k;y=by+(y1-by)*k-Math.sin(k*Math.PI)*45;
+    }else{
+      x=x0+(x1-x0)*q;y=y0+(y1-y0)*q-Math.sin(q*Math.PI)*75;
+    }
+    ball.style.left=x+"px";ball.style.top=y+"px";
+    const s=fromBottom?1-q*0.35:0.65+q*0.35;
+    ball.style.width=ball.style.height=(28*s)+"px";
+    if(q<1)requestAnimationFrame(step);
+  })(t0);
+}
+function resolveThrow(){
+  const p=pending;if(!p)return;
+  pending=null;replayPending=null;busy=false;$("ball").hidden=true;
+  throwCount=Math.max(throwCount,p.id+1);
+  const cup=p.swatted?-1:hitCup(p.defTeam,p.aim,p.power);
+  const made=cup>=0;
+  let note="";
+  if(made){
+    sunk[p.defTeam].add(cup);indiv[p.seat]++;
+    if(p.type===1&&cupsLeft(p.defTeam)>0){
+      const rest=slotsFor(p.defTeam);
+      if(rest.length){sunk[p.defTeam].add(rest[0].i);indiv[p.seat]++;
+        note=" Bounce = 2 cups!";}
+    }
+    madeThisTurn++;
+    if(cupsLeft(p.defTeam)===6||cupsLeft(p.defTeam)===3||cupsLeft(p.defTeam)===1)
+      note+=" Re-rack — cups pulled tight.";
+  }
+  renderTable();
+  const name=players[p.seat].name;
+  /* last cup / redemption / overtime / win */
+  if(cupsLeft(p.defTeam)<=0){
+    if(redemptionFor===null){
+      redemptionFor=p.defTeam;currentTeam=p.defTeam;
+      queue=teamSeats(currentTeam);qIndex=0;madeThisTurn=0;
+      lastResult=`💦 ${name} sunk the last cup!`;msg(`💦 ${name} sunk the last cup! ${teamNames(currentTeam)} get redemption — clear theirs to tie!`);
+      afterResolve();return;
+    }
+    if(redemptionFor===currentTeam){
+      overtime=true;redemptionFor=null;
+      sunk=[new Set([3,4,5,6,7,8,9]),new Set([3,4,5,6,7,8,9])];
+      currentTeam=1-currentTeam;queue=teamSeats(currentTeam);qIndex=0;madeThisTurn=0;
+      renderTable();
+      lastResult="🤝 Tied! Overtime — 3 cups each.";msg("🤝 Tied! Overtime — 3 cups each, first to clear wins.");
+      afterResolve();return;
+    }
+  }
+  if(qIndex+1<queue.length){qIndex++;}
+  else if(redemptionFor===currentTeam){
+    endGame(1-currentTeam,"Redemption fell short.");afterResolve();return;
+  }else if(queue.length===2&&madeThisTurn===2){
+    queue=teamSeats(currentTeam);qIndex=0;madeThisTurn=0;
+    lastResult="🔁 Both sunk — balls back!";msg(`🔁 Both sunk — balls back! ${teamNames(currentTeam)} shoot again.`);
+    afterResolve();return;
+  }else{
+    currentTeam=1-currentTeam;queue=teamSeats(currentTeam);qIndex=0;madeThisTurn=0;
+  }
+  lastResult=p.swatted?"✋ Knocked out — no cup!"
+    :made?`💦 ${name} sunk it!${note}`
+         :`${name} missed.`;
+  msg(lastResult);
+  afterResolve();
+}
+function afterResolve(){
+  if(incoming.length&&phase==="playing"){
+    const n=incoming.shift();
+    if(applyThrow(...n))return;
+  }
+  schedule();
+}
 function botThrow(seat){
-  const left=CUPS.map((c,i)=>i).filter(i=>!sunk.has(i));
-  const c=CUPS[left[Math.floor(Math.random()*left.length)]];
-  const aim=c.x+(Math.random()-0.5)*0.30;
-  const power=Math.max(0,Math.min(1,c.depth+(Math.random()-0.5)*0.20));
-  applyThrow(seat,aim,power,true);
+  const defTeam=1-players[seat].team;
+  const slots=slotsFor(defTeam);
+  const s=slots[Math.floor(Math.random()*slots.length)];
+  const type=Math.random()<0.3?1:0;
+  const aim=Math.round((s.x+(Math.random()-0.5)*0.26)*1000)/1000;
+  const power=Math.round(Math.max(0,Math.min(1,s.depth+(Math.random()-0.5)*0.18))*1000)/1000;
+  const id=throwCount;
+  if(applyThrow(seat,aim,power,type,id,true)&&!solo)
+    sendControl("BP_THROW:"+seat+":"+Math.round(aim*1000)+":"+Math.round(power*1000)+":"+type+":"+id);
 }
 function seatConnected(seat){
   if(solo||players[seat].bot)return true;
@@ -218,27 +396,36 @@ function seatConnected(seat){
   return !!(r&&r.connected);
 }
 function schedule(){
-  if(phase!=="playing"||busy||replaying)return;
-  renderScores();
-  const p=players[turn];
-  if(turn===mySeat){
-    msg(`Your throw, ${myName} — lock your aim`);
+  if(phase!=="playing"||busy||pending||replaying)return;
+  renderTable();
+  const seat=turnSeat(),p=players[seat];
+  $("throwBtn").classList.remove("defend");
+  if(seat===mySeat){
+    $("arcBtn").disabled=$("bounceBtn").disabled=false;
+    msg((lastResult?lastResult+" ":"")+(redemptionFor===myTeam?"Redemption throw — clear their cups to tie!"
+      :"Your throw — Arc 1, Bounce 2 ✋"));
     $("throwBtn").disabled=false;$("throwBtn").textContent="Lock aim 🎯";
     startMeter("aim");return;
   }
-  $("throwBtn").disabled=true;$("throwBtn").textContent=p.name+" is throwing…";
-  if(p.bot||(!seatConnected(turn)&&iAmLeader())){
-    msg(p.bot?`${p.name} 🤖 is throwing…`:`${p.name} dropped — bot throws for them`);
-    busy=true;setTimeout(()=>{busy=false;botThrow(turn);},900);
-  }else msg(`Waiting for ${p.name} to throw…`);
+  $("arcBtn").disabled=$("bounceBtn").disabled=true;
+  $("throwBtn").disabled=true;
+  $("throwBtn").textContent=p.team===myTeam?p.name+" is throwing…"
+    :"Waiting for "+p.name+"…";
+  if(p.bot||(!seatConnected(seat)&&iAmLeader())){
+    msg(p.bot?`${p.name} 🤖 throws at ${p.team===myTeam?"their":"your"} cups…`
+             :`${p.name} dropped — bot throws for them`);
+    busy=true;setTimeout(()=>{busy=false;botThrow(seat);},900);
+  }else msg((lastResult?lastResult+" ":"")+(p.team===myTeam?`${p.name} is throwing for your side…`
+                           :`${p.name} throws at your cups — bounce? Knock it out ✋`));
 }
-function endGame(){
+function endGame(winnerTeam,why){
   phase="over";stopMeter();$("throwBtn").disabled=true;
-  const order=players.map((p,i)=>({p,s:scores[i]})).sort((a,b)=>b.s-a.s);
-  const top=order[0].s,winners=order.filter(o=>o.s===top).map(o=>o.p.name);
-  msg(winners.length>1?`🤝 Tie: ${winners.join(" + ")}`:`🏆 ${winners[0]} wins!`);
-  $("panel").innerHTML=`<h2>${winners.length>1?"🤝 Tie game":"🏆 "+esc(winners[0])+" wins!"}</h2>
-    <table>${order.map(o=>`<tr><td>${esc(o.p.name)}${o.p.bot?" 🤖":""}</td><td>${o.s} sunk</td></tr>`).join("")}</table>
+  $("arcBtn").disabled=$("bounceBtn").disabled=true;
+  const won=winnerTeam===myTeam;
+  msg((won?"🏆 Your side wins!":"🏆 "+teamNames(winnerTeam)+" win!")+" "+why);
+  $("panel").innerHTML=`<h2>${won?"🏆 Your side wins!":"🏆 "+esc(teamNames(winnerTeam))+" win!"}</h2>
+    <p>${esc(why)} Cups left — yours ${cupsLeft(myTeam)}, theirs ${cupsLeft(1-myTeam)}.</p>
+    <table>${players.map((p,i)=>`<tr><td>${p.team===myTeam?"🔵":"🔴"} ${esc(p.name)}${p.bot?" 🤖":""}</td><td>${indiv[i]} sunk</td></tr>`).join("")}</table>
     ${iAmLeader()?`<button class="big" id="againBtn">▶ Play again</button>`
                  :`<p>Waiting for ${esc(hostName||"the leader")}…</p>`}
     <button class="ghost" id="panelLeave" style="width:100%;margin-top:10px">Leave</button>`;
@@ -248,17 +435,22 @@ function endGame(){
 }
 function startGame(newPlayers){
   players=newPlayers;mySeat=players.findIndex(p=>p.id===myId);
-  turn=0;throwsDone=0;sunk=new Set();scores=players.map(()=>0);
+  myTeam=mySeat>=0?players[mySeat].team:0;
+  sunk=[new Set(),new Set()];indiv=players.map(()=>0);
+  currentTeam=0;queue=teamSeats(0);qIndex=0;madeThisTurn=0;throwCount=0;
+  redemptionFor=null;overtime=false;pending=null;incoming=[];
   phase="playing";$("overlay").hidden=true;show("game");
-  renderRack();renderScores();
-  msg(players[0].name+" throws first — sink the cups!");
+  renderTable();
+  msg(teamNames(0)+" throw first — clear their 10 cups!");
   schedule();
 }
 function leaderStart(){
   let ps;
   if(solo)ps=[{id:"ME",name:myName,bot:false},{id:"BOT",name:"Bot",bot:true}];
   else{ps=roster.filter(r=>r.connected).slice(0,4).map(r=>({id:r.id,name:r.name,bot:false}));
-    if(ps.length<2)ps.push({id:"BOT",name:"Bot",bot:true});}
+    if(ps.length<2)ps.push({id:"BOT",name:"Bot",bot:true});
+    if(ps.length===3)ps.push({id:"BOT",name:"Bot",bot:true});}
+  ps.forEach((p,i)=>p.team=i%2);
   startGame(ps);
   if(!solo)sendControl("BP_START:"+ps.map(p=>p.id).join(",")+":"+ps.map(p=>p.name).join("|"));
 }
@@ -270,29 +462,40 @@ function sendControl(text){
   clearTimeout(echoTimer);
   echoTimer=setTimeout(()=>{if(pendingEcho===text)sendControl(text);},3000);
 }
+function flushReplay(){
+  if(replayPending){const p=replayPending;resolveThrow();}
+}
 function handleControl(text,fromId){
   if(pendingEcho&&text===pendingEcho&&fromId===myId){
     pendingEcho=null;clearTimeout(echoTimer);return;}
   const parts=String(text).split(":");
   if(parts[0]==="BP_START"&&parts.length>=3){
+    flushReplay();
     const ids=parts[1].split(","),names=parts.slice(2).join(":").split("|");
     if(ids.length!==names.length||ids.length<2)return;
-    startGame(ids.map((id,i)=>({id,name:cleanName(names[i])||"Player",bot:id==="BOT"})));
+    const ps=ids.map((id,i)=>({id,name:cleanName(names[i])||"Player",bot:id==="BOT",team:i%2}));
+    startGame(ps);
   }else if(parts[0]==="BP_THROW"){
+    flushReplay();
     const seat=+parts[1];
     if(players[seat]&&players[seat].id===fromId)
-      applyThrow(seat,+parts[2]/1000,+parts[3]/1000,!replaying);
+      applyThrow(seat,+parts[2]/1000,+parts[3]/1000,+parts[4]||0,+parts[5]||throwCount,!replaying);
+  }else if(parts[0]==="BP_SWAT"){
+    const sender=players.find(p=>p.id===fromId);
+    if(pending&&sender&&sender.team===pending.defTeam)markSwat(+parts[1],false);
   }
 }
 function renderLobby(){
   $("partyCode").textContent=partyCode||"····";
-  const rows=roster.map((r,i)=>`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>${i===0?"HOST 👑":(r.connected?"":"away")}</span></div>`);
-  if(roster.length<2)rows.push(`<div>Bot 🤖<span>bot fills</span></div>`);
+  const rows=roster.map((r,i)=>`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>${i%2===0?"🔵":"🔴"}${i===0?" HOST 👑":(r.connected?"":" away")}</span></div>`);
+  if(roster.length<2)rows.push(`<div>Bot 🤖<span>🔴 bot fills</span></div>`);
+  if(roster.length===3)rows.push(`<div>Bot 🤖<span>🔴 bot fills</span></div>`);
   $("roster").innerHTML=rows.join("")||"<div>Connecting…</div>";
   const lead=iAmLeader();
   $("startBtn").disabled=!lead||!roster.length;
-  $("lobbyNote").textContent=lead?"You're the host — Start when everyone's in."
-    :"Waiting for "+(hostName||(roster[0]&&roster[0].name)||"the host")+" to start…";
+  $("lobbyNote").textContent=(lead?"You're the host — Start when everyone's in. "
+    :"Waiting for "+(hostName||(roster[0]&&roster[0].name)||"the host")+" to start. ")
+    +"🔵 vs 🔴, your cups at the bottom.";
 }
 async function joinParty(code){
   partyCode=code;solo=false;phase="lobby";show("lobby");renderLobby();
@@ -316,13 +519,13 @@ async function joinParty(code){
   room.onMessage("chat-history",m=>{if(!m||!Array.isArray(m.messages))return;
     replaying=true;
     for(const h of m.messages)if(h&&typeof h.text==="string"&&h.text.startsWith("BP_"))handleControl(h.text,h.from);
+    flushReplay();
     replaying=false;busy=false;
     if(phase==="playing")schedule();});
   room.onMessage("chat-rejected",()=>{});
   room.onMessage("welcome",()=>{});
   room.onLeave(()=>{if(phase!=="home")$("lobbyErr").textContent="Connection dropped — reload to rejoin party "+partyCode+".";});
   sync();
-  setTimeout(()=>{try{if(room&&roster.filter(r=>r.connected).length>=2)room.send("start",{});}catch(e){}},20*60*1000);
   history.replaceState(null,"","?party="+code+"&name="+encodeURIComponent(myName)+(hostName?"&host="+encodeURIComponent(hostName):""));
 }
 
@@ -348,6 +551,20 @@ $("codeInput").addEventListener("input",()=>{
 $("soloBtn").onclick=()=>{if(!readName())return;
   solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];leaderStart();};
 $("startBtn").onclick=()=>{if(iAmLeader())leaderStart();};
+$("arcBtn").onclick=()=>setShotType(0);
+$("bounceBtn").onclick=()=>setShotType(1);
+$("rulesBtn").onclick=()=>{
+  $("panel").innerHTML=`<h2>🔴 Pong rules</h2><ul>
+  <li><b>Whole table:</b> 10 cups each side, point facing the other team. Your cups 🔵 at the bottom, theirs 🔴 at the top. Clear their rack to win.</li>
+  <li><b>Arc shot = 1 cup.</b> Nobody may touch a ball in the air — blocking it counts as a made cup.</li>
+  <li><b>Bounce shot = 2 cups,</b> but once it bounces, the defense may <b>knock / swat it out</b> ✋. Tap KNOCK IT OUT before it lands.</li>
+  <li><b>Both teammates sink</b> in the same turn = balls back, shoot again 🔁</li>
+  <li><b>Re-rack:</b> cups pulled tight at 6, 3 and 1 left.</li>
+  <li><b>Last cup:</b> the other side gets redemption throws. Clear yours too and it's overtime, 3 cups each.</li>
+  <li>At a real table: elbows behind the edge, knock your own cup over and it counts as sunk.</li></ul>
+  <button class="big" id="rulesClose">Got it</button>`;
+  $("overlay").hidden=false;
+  $("rulesClose").onclick=()=>{$("overlay").hidden=true;};};
 $("copyBtn").onclick=async()=>{
   try{await navigator.clipboard.writeText(partyCode);$("lobbyNote").textContent="Code copied ⧉";}
   catch(e){prompt("Party code:",partyCode);}};
@@ -358,15 +575,22 @@ $("inviteBtn").onclick=async()=>{
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
   catch(e){prompt("Copy your invite link:",text);}};
 $("throwBtn").onclick=()=>{
-  if(phase!=="playing"||turn!==mySeat||busy)return;
+  /* defense: knock a bounce shot out */
+  if(pending&&pending.type===1&&pending.defTeam===myTeam&&mySeat>=0&&!pending.swatted){
+    markSwat(pending.id,false);
+    if(!solo)sendControl("BP_SWAT:"+pending.id);
+    return;
+  }
+  if(phase!=="playing"||turnSeat()!==mySeat||busy||pending)return;
   if(meterMode==="aim"){startMeter("power");
     $("throwBtn").textContent="Throw! 🔴";msg("Now lock your power");}
   else if(meterMode==="power"){stopMeter();
-    const a=Math.round(aimVal*1000)/1000,p=Math.round(powVal*1000)/1000;
-    if(applyThrow(mySeat,a,p,true)&&!solo)
-      sendControl("BP_THROW:"+mySeat+":"+Math.round(a*1000)+":"+Math.round(p*1000));}};
+    const a=Math.round(aimVal*1000)/1000,p=Math.round(powVal*1000)/1000,id=throwCount;
+    if(applyThrow(mySeat,a,p,shotType,id,true)&&!solo)
+      sendControl("BP_THROW:"+mySeat+":"+Math.round(a*1000)+":"+Math.round(p*1000)+":"+shotType+":"+id);}};
 function leave(){try{if(room)room.leave();}catch(e){}
   room=null;roster=[];players=[];mySeat=-1;phase="home";solo=false;stopMeter();
+  pending=null;incoming=[];
   $("overlay").hidden=true;show("home");
   history.replaceState(null,"",location.pathname);}
 $("leaveBtn").onclick=leave;$("homeBtn").onclick=leave;
