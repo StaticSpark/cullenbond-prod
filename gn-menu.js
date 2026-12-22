@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 domino-icon-20261221b
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -6,7 +6,7 @@
   if (window.top !== window.self) return; // inside Game Night frame: outer panel only
   var GAMES = [
     ["Game Night", "/game-night/", "♢"],
-    ["Dominoes", "/dominoes/", "🁢"],
+    ["Dominoes", "/dominoes/", "<img src='/domino-marble.svg?v=20261221e' alt='' width='26' height='26' style='display:block;margin:0 auto'>"],
     ["Darts", "/darts/", "🎯"],
     ["Spades", "/spades/", "♠"],
     ["Poker", "/poker/", "🃏"],

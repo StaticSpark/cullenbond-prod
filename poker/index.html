@@ -94,7 +94,7 @@ td:last-child{text-align:right}
 .chipbtn{border-radius:50%!important;width:66px;height:66px;flex:none!important;padding:0}
 #actions .chipbtn{flex:none}
 </style></head><body><main>
-<nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/">⚅ Dominoes</a></nav>
+<nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/"><img src='/domino-marble.svg?v=20261221e' alt='' width='18' height='18' style='display:inline-block;vertical-align:-4px'> Dominoes</a></nav>
 
 <section id="home">
 <h1>POKER</h1><p class="sub" style="font-size:1.3rem;font-weight:900;color:#F2B33D;margin:0">🪙 Chips</p><p class="sub" id="modeSub">Texas Hold'em · your party · no bots</p>
@@ -642,5 +642,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="poker"?normCode(GN
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221 -->
 </body></html>
