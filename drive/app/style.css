@@ -1,0 +1,76 @@
+:root{
+  --bg:#12100E; --surface:#1C1917; --text:#FAF6EF; --link:#F5C26B;
+  --tomato:#C7431F; --basil:#3FA46A; --cheese:#F2B33D;
+  --muted:#C9BBA6; --line:#3A332C;
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+html.xl{font-size:137.5%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}
+header{display:flex;padding-top:max(14px,env(safe-area-inset-top));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right));justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  max-width:1100px;margin:auto;padding:14px 18px}
+.logo{font-size:1.6rem;font-weight:800}.logo span{color:var(--cheese)}
+.headBtns{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.marker{color:var(--muted);font-size:.85rem}
+main{max-width:1100px;margin:auto;padding:0 max(18px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){main{grid-template-columns:420px 1fr}
+  .hero,.waitlist,footer{grid-column:1/-1}}
+.hero{text-align:center;padding:8px 0 0}
+.hero h1{font-size:clamp(2rem,6vw,3.2rem);margin:0 0 6px;line-height:1.08}
+.hero p{color:var(--muted);font-size:1.1rem;margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h2{margin:0 0 10px;font-size:1.3rem}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input,select{width:100%;min-height:48px;font-size:1.05rem;padding:10px 12px;margin-top:4px;
+  border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+button,.btn{min-height:48px;min-width:44px;padding:10px 16px;border-radius:8px;
+  border:1px solid var(--line);background:#2A251F;color:var(--text);
+  font-size:1rem;font-weight:700;cursor:pointer;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
+  outline:3px solid var(--cheese);outline-offset:2px}
+.primary{width:100%;background:var(--basil);border-color:var(--basil);color:#08130C;
+  font-size:1.15rem;margin-top:12px}
+.fieldRow{display:flex;gap:8px}.fieldRow input{flex:1}.fieldRow button{margin-top:4px;white-space:nowrap}
+.suggest{display:grid;gap:6px;margin:6px 0}
+.suggest button{justify-content:flex-start;text-align:left;font-weight:600}
+.suggest small{color:var(--muted);margin-left:8px}
+.note{color:var(--muted);font-size:.92rem;margin:8px 0}
+.vehicle{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+#mapWrap{position:relative;border-radius:12px;overflow:hidden;background:#191512;
+  border:1px solid var(--line)}
+#mapCanvas{display:block;width:100%;height:min(56dvh,520px);min-height:300px}
+#leafletMap{width:100%;height:min(56dvh,520px);min-height:300px}
+#navBanner{flex-wrap:wrap;overflow-wrap:anywhere;position:absolute;top:10px;left:10px;right:10px;display:flex;gap:14px;align-items:center;
+  background:rgba(18,16,14,.92);border:2px solid var(--cheese);border-radius:12px;padding:12px 16px}
+#navBanner[hidden]{display:none}
+#navArrow{font-size:2.6rem;line-height:1}
+#navText{font-size:1.35rem;font-weight:800}
+#routeCards{display:grid;gap:10px;margin-top:14px}
+.routeCard{width:100%;text-align:left;justify-content:flex-start;gap:14px;padding:14px;flex-wrap:wrap;overflow-wrap:anywhere;
+  border-left:10px solid var(--line)}
+.routeCard[aria-pressed="true"]{border-color:var(--cheese);background:#2E2820}
+.routeCard .role{font-size:1.15rem;font-weight:800}
+.routeCard .nums{color:var(--muted);font-weight:600}
+.routeCard .price{margin-left:auto;font-size:1.5rem;font-weight:800;color:var(--link);white-space:nowrap}
+.handoff{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.handoff .btn{background:var(--cheese);color:#241A05;border-color:var(--cheese)}
+.handoff .btn.alt{background:#2A251F;color:var(--text)}
+.driveBtns{display:flex;gap:10px;flex-wrap:wrap}
+.eta{font-size:1.2rem;font-weight:700}
+.waitlist form{display:grid;gap:8px}
+footer{color:var(--muted);font-size:.9rem;text-align:center}
+a{color:var(--link)}
+
+html.xl .vehicle{grid-template-columns:1fr}
+html.xl .fieldRow{flex-wrap:wrap}
+html.xl .routeCard .price{margin-left:0}
+html.xl .suggest small{display:block;margin-left:0}
+@media(max-width:560px){.vehicle{grid-template-columns:1fr 1fr}}
+
+#recBig{font-size:2rem;margin:4px 0}
+#recBtn{background:var(--tomato);border-color:var(--tomato);color:#FFF7ED}
+#recModes button[aria-pressed="true"],#garageList button[aria-pressed="true"]{border-color:var(--basil);background:#1E3325}
+.recDay{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);color:var(--muted)}

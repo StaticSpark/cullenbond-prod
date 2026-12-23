@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12100E">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Slow Drive">
+<title>Slow Drive Web — Shorter miles. Less fuel.</title>
+<meta name="description" content="Slow Drive on the web: compare fastest and smartest routes by miles, estimated time, gallons and fuel cost. Estimate — no live traffic.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">Slow Drive <span>Web</span></div>
+  <div class="headBtns">
+    <button id="xlBtn" type="button" aria-pressed="false">XL text</button>
+    <span class="marker">web-2026-12-22b</span>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <h1>Shorter miles. Less fuel.</h1>
+    <p>Fastest vs Smartest, priced in gallons. Estimate — no live traffic.</p>
+  </section>
+
+  <section class="panel" aria-label="Route builder">
+    <label>From
+      <span class="fieldRow">
+        <input id="fromInput" type="text" autocomplete="off" placeholder="Clairemont Mesa">
+        <button id="gpsBtn" type="button" title="Use my GPS location">◎ GPS</button>
+      </span>
+    </label>
+    <div id="fromList" class="suggest" role="listbox"></div>
+    <p id="gpsStatus" class="note">Default start is Clairemont Mesa — that is a label, not your location. Tap GPS for a real fix.</p>
+    <label>To
+      <input id="toInput" type="text" autocomplete="off" placeholder="Bonita Cove">
+    </label>
+    <div id="toList" class="suggest" role="listbox"></div>
+    <p id="vehicleLine" class="note">Vehicle loads from your Garage below.</p>
+    <button id="goBtn" class="primary" type="button">Compare routes</button>
+    <p id="status" class="note" role="status"></p>
+  </section>
+
+  <section class="panel mapPanel" aria-label="Map">
+    <div id="mapWrap">
+      <canvas id="mapCanvas" aria-label="Route map (schematic fallback)"></canvas>
+      <div id="leafletMap" hidden></div>
+      <div id="navBanner" hidden>
+        <div id="navArrow">⬆</div>
+        <div><div id="navText">—</div><div id="navLanes" class="note"></div></div>
+      </div>
+    </div>
+    <p id="mapNote" class="note">Schematic route map. Live street tiles need the Leaflet CDN + network; offline, this canvas still draws your route.</p>
+    <div id="routeCards"></div>
+    <div class="handoff">
+      <a id="googleLink" class="btn" target="_blank" rel="noopener" hidden>Open in Google Maps</a>
+      <a id="appleLink" class="btn alt" target="_blank" rel="noopener" hidden>Open in Apple Maps</a>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Drive mode">
+    <h2>Drive</h2>
+    <div class="driveBtns">
+      <button id="simBtn" type="button">▶ Simulate drive</button>
+      <button id="followBtn" type="button">◎ Follow my GPS</button>
+      <button id="voiceBtn" type="button" aria-pressed="false">🔇 Voice off</button>
+      <button id="stopNavBtn" type="button" hidden>■ Stop</button>
+    </div>
+    <p id="etaLine" class="eta">Pick a route, then simulate or follow GPS.</p>
+    <p class="note">Heading-up POV, zoom by speed. Voice speaks maneuvers only. ETA is an estimate — no live traffic.</p>
+  </section>
+
+  <section class="panel" aria-label="Miles recorder">
+    <h2>⏺ Record trip / day</h2>
+    <p id="recBig" class="eta">0.00 mi today</p>
+    <p id="recSplit" class="note">🚗 0.00 mi driven · 🚶 0.00 mi walked today</p>
+    <p id="recStatus" class="note">Pick Drive or Walk, tap ⏺ Record. GPS breadcrumbs count the miles.</p>
+    <div class="driveBtns" id="recModes">
+      <button id="recDriveBtn" type="button" aria-pressed="true">🚗 Drive</button>
+      <button id="recWalkBtn" type="button" aria-pressed="false">🚶 Walk</button>
+    </div>
+    <button id="recBtn" class="primary" type="button">⏺ Record drive</button>
+    <div id="recHistory"></div>
+    <p class="note">Keep this page open while recording — a web page cannot record in the background, and we won't pretend it can. Miles stay on this device.</p>
+  </section>
+
+  <section class="panel" aria-label="Garage">
+    <h2>Garage</h2>
+    <div id="garageList" class="driveBtns"></div>
+    <div class="vehicle">
+      <label>MPG <input id="mpgInput" type="number" inputmode="decimal" min="1" max="150" value="22"></label>
+      <label>Fuel
+        <select id="fuelType"><option value="gas">Gas</option><option value="diesel">Diesel</option></select>
+      </label>
+      <label>$/gal <input id="priceInput" type="number" inputmode="decimal" min="0" step="0.01" value="8.00"></label>
+    </div>
+    <p class="note">Fuel type lives on the vehicle, here in the Garage only. Defaults: gas $6/gal, diesel $8/gal — edit to your pump price. Switching vehicles reprices routes.</p>
+    <label>New vehicle <input id="newVehName" type="text" placeholder="e.g. Prius"></label>
+    <button id="addVehBtn" type="button">Add vehicle</button>
+    <p id="garageMsg" class="note" role="status"></p>
+  </section>
+
+  <section class="panel" aria-label="Offline">
+    <h2>Offline</h2>
+    <p id="offlineStatus" class="note">Checking connection…</p>
+    <p class="note">The app shell, your Garage, recorded miles and your last compared route are saved on this device. New routes, place search and street tiles need a connection — offline, rerouting is queued and labeled, never faked.</p>
+  </section>
+
+  <section class="panel waitlist" aria-label="Waitlist">
+    <h2>Phone app waitlist</h2>
+    <p class="note">App Store / Google Play estimated January 1, 2027. One launch email, no spam, no confirmation email — this page confirms your spot. Your email is stored only for that message; joining is optional.</p>
+    <form id="wlForm" action="/api/waitlist" method="POST">
+      <input type="hidden" name="source" value="web-app">
+      <label>Email <input id="wlEmail" type="email" name="email" required placeholder="you@example.com"></label>
+      <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label><input id="wlConsent" type="checkbox" name="consent" value="1" required> Email me once at launch</label>
+      <button type="submit">Join the waitlist</button>
+    </form>
+    <p id="wlMsg" class="note" role="status"></p>
+  </section>
+
+  <footer>
+    <p>Slow Drive is a route builder, not a navigator. Check the road, obey signs and speed limits, and do not use while driving.</p>
+    <p><a href="../">Slow Drive home</a> · <a href="../privacy.html">Privacy</a></p>
+    <p>Routes © OpenStreetMap contributors via OSRM · Places via Nominatim · web-2026-12-22b</p>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
