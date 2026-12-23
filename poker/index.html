@@ -93,6 +93,35 @@ td:last-child{text-align:right}
 .stackline b{font-size:.82rem;color:#cfe8d8}
 .chipbtn{border-radius:50%!important;width:66px;height:66px;flex:none!important;padding:0}
 #actions .chipbtn{flex:none}
+
+/* chips-bigtext-20261222: 200% text scrolls/wraps, never shrinks the user's
+   text, never clips controls off-screen. Wrap rules also help at 100%. */
+html,body{overflow-x:hidden;overflow-y:auto;height:auto}
+main{height:auto;min-height:100dvh;padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+h1,.sub,.free,.note,.ver,#msg,#myInfo,#boardLabel,#dealer{overflow-wrap:anywhere}
+.row,.modeRow,#actions,#potBar,#topBar,.chiprack,.fan,#board,#hand,#dealerCards{flex-wrap:wrap}
+.row button,.modeRow button,#actions button{flex:1 1 140px;min-height:52px;white-space:normal;overflow-wrap:anywhere}
+.row input{flex:1 1 150px;min-width:0}
+#potBar .pill,#topBar .pill{flex:1 1 105px}
+.roster div{flex-wrap:wrap}
+#seats{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+.card{width:auto;min-width:60px;height:auto;min-height:84px}
+#board .card,#board .slot{min-width:52px;min-height:74px;width:auto;height:auto}
+.backCard{min-width:62px;min-height:88px;width:auto;height:auto}
+.pchip{width:auto;height:auto;min-width:60px;min-height:60px;padding:5px}
+.pchip i{width:auto;height:auto;min-width:38px;min-height:38px;padding:2px 5px;border-radius:999px;white-space:nowrap}
+.stackline .pchip{width:auto;height:auto;min-width:34px;min-height:34px;padding:2px}
+.stackline .pchip i{min-width:22px;min-height:22px;padding:1px 3px}
+.chipbtn{width:auto;height:auto;min-width:66px;min-height:66px;flex:0 1 auto!important}
+#overlay{align-items:flex-start;overflow-y:auto}
+.panel{margin:auto;overflow-wrap:anywhere}
+.panel .ghost{width:100%;margin-top:8px;min-height:52px}
+table td{overflow-wrap:anywhere}
+html.gn-big table,html.gn-big tbody,html.gn-big tr,html.gn-big td{display:block;width:100%}
+html.gn-big td:last-child{text-align:left}
+.stackline .pchip{flex:none}.stackline .pchip i{flex:none;width:max-content}
+#ticker{white-space:normal;overflow:visible}
+html.gn-big .topicons{padding-right:72px;justify-content:flex-start}
 </style></head><body><main>
 <nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/"><img src='/domino-marble.svg?v=20261221e' alt='' width='18' height='18' style='display:inline-block;vertical-align:-4px'> Dominoes</a></nav>
 
@@ -150,7 +179,7 @@ td:last-child{text-align:right}
 <div id="actions"></div>
 <div id="ticker"></div>
 </section>
-<p class="ver">Poker v20261221e · Chips · Texas Hold'em + five-card draw · no bots, practice only · free Chips · no real money · holdem-20261221</p>
+<p class="ver">Poker v20261222a · Chips · Texas Hold'em + five-card draw · no bots, practice only · free Chips · no real money · holdem-20261221 · chips-bigtext-20261222</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -479,9 +508,11 @@ function finishHand(){
     <p style="color:#cfe8d8;margin:0">Free chips — no real money</p>
     <table>${rows.join("")}</table>
     ${leader?`<button class="big" id="again">Next hand ▶</button>`
-            :`<p>Waiting for ${esc(hostName||"the leader")}…</p>`}`;
+            :`<p>Waiting for ${esc(hostName||"the leader")}…</p>`}
+    ${solo?"":`<button class="ghost" id="toLobby">Lobby</button>`}`;
   $("overlay").hidden=false;
   if(leader)$("again").onclick=()=>leaderStart(false);
+  if(!solo)$("toLobby").onclick=()=>{phase="lobby";$("overlay").hidden=true;show("lobby");renderLobby();};
 }
 function schedule(){
   if(replaying||busy||phase==="over")return;
@@ -619,7 +650,7 @@ $("codeInput").addEventListener("input",()=>{
   if(code&&$("codeInput").value.replace(/[^A-Za-z]/g,"").length>=4&&readName())joinParty(code);});
 $("soloBtn").onclick=()=>{if(!readName())return;
   solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];dealer=3;leaderStart(true);};
-$("startBtn").onclick=()=>{if(iAmLeader())leaderStart(true);};
+$("startBtn").onclick=()=>{if(iAmLeader())leaderStart(!seats);};
 $("chatSend").onclick=sendChat;
 $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat();});
 function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
@@ -642,5 +673,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="poker"?normCode(GN
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261222-party" defer></script><!-- gn-menu-20261221 -->
 </body></html>

@@ -71,6 +71,47 @@ a{color:#F2B33D;font-weight:800}
 .bids button{min-height:52px;font-size:1.15rem;background:#fff;color:#111}
 .bids button.nil{grid-column:span 2;background:#C7431F;color:#fff}
 table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{padding:5px;border-bottom:1px solid rgba(255,255,255,.2)}
+/*spades-bigtext-20261222: 200% text scrolls+wraps, never clips/overlaps;
+  user's text is NOT shrunk. Base layer always on; html.sp-big (detector
+  below, same probe as gn-menu) compacts the table graphics only.*/
+html,body{height:auto}
+body{overflow-x:hidden;overflow-y:auto}
+main{height:auto;min-height:100dvh}
+h1,.sub,.note,.err,.ver,label{overflow-wrap:break-word}
+.big,.ghost{height:auto;line-height:1.15;padding-block:14px;white-space:normal;overflow-wrap:break-word}
+input{min-width:0}
+#partyCode{letter-spacing:.12em;overflow-wrap:anywhere}
+.roster div{flex-wrap:wrap}
+.roster span{min-width:0;overflow-wrap:anywhere}
+#msg{min-height:1.35em;line-height:1.2;overflow-wrap:break-word}
+.score{overflow:visible;overflow-wrap:anywhere;min-width:0}
+#homeBtn{white-space:normal;line-height:1.15}
+.seat{overflow-wrap:anywhere}
+#hand{min-height:0;flex-wrap:wrap;row-gap:6px}
+#overlay{overflow-y:auto}
+.panel{max-height:94dvh;overflow-y:auto}
+.panel h2,.panel p{overflow-wrap:break-word}
+.bids button{height:auto;line-height:1.15;padding-block:10px;white-space:normal;overflow-wrap:anywhere}
+table{overflow-wrap:anywhere}
+.seat{position:relative;z-index:2}
+.side{gap:14px}
+html.sp-big h1{letter-spacing:2px}
+html.sp-big #trick{height:150px}
+html.sp-big .slot{width:48px;height:68px}
+html.sp-big .slot .card{width:48px;height:68px}
+html.sp-big #slotLeft,html.sp-big #slotRight{top:42px}
+html.sp-big #partnerRow{height:auto}
+html.sp-big .back{width:18px;height:26px;margin:0 -5px}
+html.sp-big .side .back{margin:-11px 0}
+html.sp-big #mid{grid-template-columns:82px 1fr 82px}
+html.sp-big .seat{max-width:92px}
+html.sp-big #seatBottom{margin-bottom:6px}
+html.sp-big #hand .card{width:58px;height:78px;margin:0 -7px}
+html.sp-big #hand .card.legal{transform:translateY(-8px)}
+html.sp-big .bids{grid-template-columns:repeat(4,1fr)}
+html.sp-big .fan .card{margin:0 -18px}
+html.sp-big #msg{position:sticky;top:0;z-index:4;background:rgba(11,61,46,.96)}
+html.sp-big #hand{position:sticky;bottom:0;z-index:4;background:rgba(11,61,46,.96);padding-bottom:8px}
 </style></head><body><main>
 <section id="home">
 <h1>SPADES</h1><p class="sub">4 player · 2 v 2 partners · real people</p>
@@ -108,6 +149,7 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{paddin
 <div class="score"><span id="teamB"></span><br><b id="scoreB">0</b></div>
 <button id="homeBtn">Leave</button></div>
 <div id="msg">Dealing…</div>
+<p class="note" id="practiceTag" hidden style="margin:0">🤖 Practice vs bots — not real people</p>
 <div class="seat" id="seatTop" style="margin:0 auto"></div>
 <div id="partnerRow"></div>
 <div id="mid">
@@ -118,7 +160,7 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{paddin
 <div class="seat" id="seatBottom"></div>
 <div id="hand"></div>
 </section>
-<p class="ver">Spades v20261221d · party-no-bots-20261221 · 4 player · free · no sign-up</p>
+<p class="ver">Spades v20261222a · spades-bigtext-20261222 · 4 player · free · no sign-up</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -128,9 +170,11 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{paddin
    Transport: private room on the live game server (same interim pattern as
    Game Night: a private "darts" room, code SP-<partyCode>) until a real
    spades room ships server-side. Only human actions travel (SP_START /
-   SP_BID / SP_PLAY over room chat): the deal is seeded and bots are
-   deterministic, so every phone runs the same game and empty seats are
-   filled by identical bots. Join before Start; a late joiner spectates
+   SP_BID / SP_PLAY over room chat): the deal is seeded, so every phone
+   runs the same game. Party seats are real people only (Start needs 4);
+   bots exist only in labelled Practice. A disconnected seat waits for
+   its person to reconnect — no bot takeover. Join before Start; a late
+   joiner spectates
    and is seated next hand. */
 const SERVER=(()=>{const q=new URLSearchParams(location.search).get("server")||"";
   return /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q)?q
@@ -209,11 +253,20 @@ function teamScore(team){const ps=[team,team+2];let pts=0;
   return pts;}
 
 /* ---------- seat control ---------- */
-function seatIsBot(p){if(!seats)return true;const s=seats[p];
-  if(s.bot)return true;
+function seatIsBot(p){if(!seats)return false;const s=seats[p];
+  if(s.bot)return true;          // practice seats only
   if(solo)return p!==0;
-  return false;} // party seat: disconnected human pauses the game — no bot takeover
-function seatWaiting(p){if(solo||!seats||seats[p].bot)return false;const r=roster.find(x=>x.id===seats[p].id);return !r||!r.connected;}
+  return false;} // party seat: disconnected human pauses — no bot takeover
+function seatWaiting(p){if(solo||!seats||seats[p].bot)return false;
+  const r=roster.find(x=>x.id===seats[p].id);return !r||!r.connected;}
+function rebindSeats(){ // reconnect: same name, new session id -> same seat
+  if(solo||!seats)return;
+  for(const s of seats){if(s.bot)continue;
+    if(roster.some(r=>r.id===s.id&&r.connected))continue;
+    const cand=roster.filter(r=>r.connected&&r.name===s.name&&
+      !seats.some(x=>x!==s&&x.id===r.id));
+    if(cand.length===1)s.id=cand[0].id;}
+  mySeat=seats.findIndex(s=>s.id===myId&&!s.bot);}
 function iAmLeader(){
   if(solo)return true;
   const humans=roster.filter(r=>r.connected);
@@ -221,9 +274,8 @@ function iAmLeader(){
   return humans.length&&humans[0].id===myId;}
 function buildSeats(){
   const humans=roster.filter(r=>r.connected).slice(0,4);
-  const out=humans.map(r=>({id:r.id,name:r.name,bot:false}));
-  while(out.length<4)out.push({id:"BOT",name:BOT_NAMES[out.length],bot:true});
-  return out;}
+  if(humans.length<4)return null; // empty seats wait; Start needs 4 real
+  return humans.map(r=>({id:r.id,name:r.name,bot:false}));}
 
 /* ---------- render ---------- */
 function relSeat(pos){ // bottom/left/top/right -> seat index
@@ -237,7 +289,7 @@ function render(){
   for(const pos of["Bottom","Left","Top","Right"]){
     const p=relSeat(pos.toLowerCase()),el=$("seat"+pos),s=seats[p];
     el.className="seat"+(turn===p&&(phase==="bidding"||phase==="playing")?" turn":"");
-    el.innerHTML=esc(s.name)+(s.bot?" 🤖":"")+(p===mySeat?" (you)":"")+
+    el.innerHTML=esc(s.name)+(s.bot?" 🤖":"")+(p===mySeat?" (you)":"")+(seatWaiting(p)?" ⏳ disconnected":"")+
       `<br><span class="bid">${bids[p]==null?"":("bid "+(bids[p]===0?"Nil":bids[p])+" · won "+tricksWon[p])}</span>`;
     const slot=$("slot"+pos);slot.innerHTML="";
     const t=trick.find(t=>t.player===p);if(t)slot.appendChild(cardEl(t.card));
@@ -279,7 +331,8 @@ function renderLobby(){
 
 /* ---------- game flow ---------- */
 function startHand(seed,newDealer,reset,newSeats){
-  seats=newSeats;mySeat=seats.findIndex(s=>s.id===myId&&!s.bot);
+  seats=newSeats;rebindSeats();
+  mySeat=seats.findIndex(s=>s.id===myId&&!s.bot);
   if(solo)mySeat=0;
   if(reset){scores=[0,0];bags=[0,0];}
   dealer=newDealer;
@@ -288,7 +341,7 @@ function startHand(seed,newDealer,reset,newSeats){
   hands.forEach(h=>h.sort((a,b)=>a.s-b.s||b.r-a.r));
   bids=[null,null,null,null];tricksWon=[0,0,0,0];trick=[];
   spadesBroken=false;busy=false;phase="bidding";turn=(dealer+1)%4;
-  $("overlay").hidden=true;show("game");render();
+  $("overlay").hidden=true;show("game");$("practiceTag").hidden=!solo;render();
   msg(seats[dealer].name+" deals — "+seats[turn].name+" bids first");
   schedule();
 }
@@ -377,6 +430,7 @@ function leaderStart(reset){
   const newSeats=solo?[{id:"ME",name:myName,bot:false},
     {id:"BOT",name:BOT_NAMES[1],bot:true},{id:"BOT",name:BOT_NAMES[2],bot:true},
     {id:"BOT",name:BOT_NAMES[3],bot:true}]:buildSeats();
+  if(!newSeats)return; // party under 4 real people: do not start
   const nd=(dealer+1)%4;
   startHand(seed,nd,reset,newSeats);
   if(!solo)sendControl("SP_START:"+seed+":"+nd+":"+(reset?1:0)+":"+
@@ -398,7 +452,8 @@ function handleControl(text,fromId){
     const seed=+parts[1],nd=+parts[2],reset=parts[3]==="1";
     const ids=parts[4].split(","),names=parts.slice(5).join(":").split("|");
     if(ids.length!==4||names.length!==4)return;
-    const newSeats=ids.map((id,i)=>({id,name:cleanName(names[i])||BOT_NAMES[i],bot:id==="BOT"}));
+    if(ids.includes("BOT"))return; // party games are real people only
+    const newSeats=ids.map((id,i)=>({id,name:cleanName(names[i])||"Player",bot:false}));
     startHand(seed,nd,reset,newSeats);
   }else if(parts[0]==="SP_BID"){
     const p=+parts[1];
@@ -415,7 +470,11 @@ async function joinParty(code){
   if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
   try{
     const client=new window.Colyseus.Client(SERVER);
-    room=await client.joinOrCreate("darts",{queue:"private",code:"SP-"+code,name:myName});
+    let token="";try{token=localStorage.getItem("spades_reconnect_"+code)||"";}catch(e){}
+    if(token){try{room=await client.reconnect(token);}
+      catch(e){room=null;try{localStorage.removeItem("spades_reconnect_"+code);}catch(e2){}}}
+    if(!room)room=await client.joinOrCreate("darts",{queue:"private",code:"SP-"+code,name:myName});
+    try{if(room.reconnectionToken)localStorage.setItem("spades_reconnect_"+code,room.reconnectionToken);}catch(e){}
   }catch(e){
     $("lobbyErr").textContent="Couldn't reach the party. Check the code and your connection, then try again.";
     $("lobbyNote").textContent="Not connected.";window.__gnJoining="";
@@ -427,7 +486,7 @@ async function joinParty(code){
     if(room.state&&room.state.players)
       room.state.players.forEach((p,id)=>roster.push({id,name:cleanName(p.name)||"Player",connected:p.connected!==false}));
     if(phase==="lobby"||phase==="home")renderLobby();
-    else{render();schedule();} // disconnect -> seat waits, no bot takeover
+    else{rebindSeats();render();schedule();} // disconnect -> seat waits, no bot takeover
   };
   room.onStateChange(sync);
   if(room.state&&room.state.players&&room.state.players.onAdd)room.state.players.onAdd(sync);
@@ -439,7 +498,7 @@ async function joinParty(code){
     for(const h of m.messages)if(h&&typeof h.text==="string"&&h.text.startsWith("SP_")){
       handleControl(h.text,h.from);advanceReplayBots();
     }
-    replaying=false;busy=false;
+    replaying=false;busy=false;rebindSeats();
     if(phase==="bidding"||phase==="playing"){render();schedule();}
   });
   room.onMessage("chat-rejected",()=>{ /* sendControl retry timer covers it */ });
@@ -488,12 +547,24 @@ $("inviteBtn").onclick=async()=>{
 };
 function leave(){
   try{if(room)room.leave();}catch(e){}
+  try{localStorage.removeItem("spades_reconnect_"+partyCode);}catch(e){}
   room=null;window.__gnJoining="";roster=[];seats=null;mySeat=-1;phase="home";solo=false;
   $("overlay").hidden=true;show("home");
   history.replaceState(null,"",location.pathname);
 }
 $("leaveBtn").onclick=leave;
 $("homeBtn").onclick=leave;
+/*spades-bigtext-20261222: detect iPhone big text / page zoom, tag <html>*/
+function spMarkBig(){try{var sp=document.createElement("span");
+  sp.style.cssText="position:absolute;visibility:hidden;font:-apple-system-body";
+  sp.textContent="x";document.body.appendChild(sp);
+  var fs=parseFloat(getComputedStyle(sp).fontSize)||16;sp.remove();
+  var root=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  document.documentElement.classList.toggle("sp-big",
+    fs>20||root>20||(window.visualViewport&&visualViewport.scale>1.25)||window.innerWidth<320);
+}catch(e){}}
+spMarkBig();window.addEventListener("resize",spMarkBig);
+if(window.visualViewport)visualViewport.addEventListener("resize",spMarkBig);
 /* Game Night handoff: party code in memory (gn_party) auto-joins; code-only ?code= links. */
 const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();
 if(GN_MEM.host)hostName=cleanName(GN_MEM.host);
@@ -502,5 +573,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="spades"?normCode(G
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-menu-20261221 gn-fixlane1-20261222 -->
+</script><script src="/gn-menu.js?v=20261222-party" defer></script><!-- gn-menu-20261221 -->
 </body></html>

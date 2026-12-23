@@ -401,6 +401,44 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
 #nickname{flex:1;min-width:0;min-height:48px;font-size:1.125rem;font-weight:700;border-radius:10px;border:2px solid var(--border);background:rgba(3,32,18,.85);color:#fff8ea;padding:6px 12px}
 @media (max-height:700px){.hs-logo{width:40px;height:44px}#matchmaking #home-board{width:min(74vw,36dvh,300px)}.big-choice,#mm-create{min-height:64px}#nickname{min-height:44px}}
 </style>
+<style id="darts-bigtext-20261222">
+/* 200% big text (Cullen ~2x): scroll + wrap instead of clip/overlap.
+   Verified headless 390x844 doubling every font-size. */
+body:not(.playing){height:auto;min-height:100dvh;overflow-y:auto;overflow-x:hidden}
+body:not(.playing) main{height:auto;min-height:100dvh;padding-bottom:120px}
+.view{justify-content:safe center;overflow-y:auto}
+.hs-head{flex-wrap:wrap}
+.hs-head h1{overflow-wrap:anywhere;text-align:center;min-width:0}
+.small-row{flex-wrap:wrap}
+.small-row button{flex:1 1 140px;white-space:normal;height:auto;overflow-wrap:break-word}
+#nick-row{flex-wrap:wrap}
+#nick-row label{white-space:normal}
+#sticky-footer{flex-wrap:wrap;height:auto}
+#sticky-footer button,#sticky-footer a{height:auto;white-space:normal;overflow-wrap:break-word;text-align:center}
+#room{overflow-y:auto;justify-content:safe center}
+.slot{flex:1 1 28%;min-width:0;overflow-wrap:break-word}
+#lobby-countdown .cd-big,#lobby-countdown .cd-names{overflow-wrap:break-word}
+body.playing{overflow-y:auto;overflow-x:hidden}
+body.playing main{height:auto;min-height:100dvh}
+body.playing #game{overflow:visible}
+body.playing #throw-zone{flex:none}
+body.playing #pouch{min-height:120px}
+#topbar{flex-wrap:wrap;height:auto}
+body.playing #players{flex-wrap:wrap}
+body.playing .player{flex:1 1 40%;min-width:0}
+body.playing .player-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+#throw-zone-label{overflow-wrap:break-word;padding:0 56px}
+#dart-rack{width:min(56px,16vw)}
+#rack-count{overflow-wrap:break-word}
+#turn-darts{flex-wrap:wrap}
+.dart-chip{flex:1 1 28%;min-width:0;overflow-wrap:break-word}
+#assist-row{flex-wrap:wrap}
+#assist-row button{flex:1 1 70px;white-space:normal;height:auto}
+#chat .row{flex-wrap:wrap}
+#chat input{flex:1 1 160px;min-width:0}
+.big-choice,#mm-create,#play-btn{height:auto;overflow-wrap:break-word}
+.screen-title,#party-note,#party-note-home{overflow-wrap:break-word}
+</style>
 </head>
 <body data-screen="home">
 <main>
@@ -463,7 +501,7 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
         <p class="note">Free to play. No account. Guests need no install.</p>
         <p class="note">Free · stats stay on this device · no account.</p>
         <p id="transport-note" class="note"></p>
-        <p class="note">Version <span id="version">v20261221m-web</span></p>
+        <p class="note">Version <span id="version">v20261222a-web</span></p>
         <p id="tagline" hidden></p>
         <div id="settings-links">
           <a id="all-games-link" href="../games/">⌂ Games</a>
@@ -593,8 +631,8 @@ body:has(#room:not([hidden])):not(.playing):not([data-screen="settings"]) .hs-he
 <script src="public-queue.js?v=20261221l-web"></script>
 <script src="colyseus.js?v=20261221l-web"></script>
 <script src="colyseus-transport.js?v=20261221l-web"></script>
-<script src="app.js?v=20261222f-web"></script>
+<script src="app.js?v=20261222a-web"></script>
 <script src="install.js?v=20261221l-web"></script>
-<script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-menu-20261221 gn-fixlane1-20261222 -->
+<script src="/gn-menu.js?v=20261222-party" defer></script><!-- gn-menu-20261221 -->
 </body>
 </html>

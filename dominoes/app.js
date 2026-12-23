@@ -32,7 +32,7 @@
       } catch (e) {}
       var b = document.createElement('p');
       b.id = 'friend-added'; b.className = 'note';
-      b.textContent = fname + ' added to your friends on this device. Start a Party and text them the room link to play.';
+      b.textContent = fname + ' added to your friends on this device. Start a Party and send them the room link to play.';
       document.body.insertBefore(b, document.body.firstChild);
     });
   }
@@ -1043,7 +1043,7 @@
     };
     var doCopy = function (btn) {
       var done = function () {
-        feedback('Link copied — text it to your friend.');
+        feedback('Link copied — send it to your friend.');
         if (btn) { var was = btn.textContent; btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = was; }, 2000); }
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {

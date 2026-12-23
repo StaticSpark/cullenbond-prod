@@ -405,7 +405,7 @@
           '<div class="cx-joinbox"><h3>Join someone\'s game</h3>' +
           '<input id="cx-code" maxlength="80" placeholder="CODE or paste invite link" aria-label="Room code or invite link" autocapitalize="characters" value="' + esc(savedCode) + '">' +
           '<button type="button" class="cx-big" id="cx-join" style="background:#f2c14e;margin-top:8px">Join with code</button></div>' +
-          '<p class="note" style="text-align:center"><button type="button" id="cx-practice">Practice vs bots</button> ' +
+          '<p class="note" style="text-align:center">' + (party ? '' : '<button type="button" id="cx-practice">Practice vs bots</button> ') +
           '<a href="../gamenight/" style="color:#ffd76a">\u2190 Game Night</a></p>' +
           (warmup.snapshot().state === 'unreachable'
             ? '<button type="button" id="cx-warm-retry">Retry waking server</button>' : '') +
@@ -687,6 +687,7 @@
       if (!client) connect(function (c) { return c.joinPrivate(code); });
     }
   }, true);
+  var party = T.partyArrival ? T.partyArrival(location.search) : null; /* dom-nobots-20261222: known before first draw, so Practice never flashes in party */
   draw();
   // Arrival routing: Game Night party (code in memory, code-only links) lands
   // the WHOLE party in one Dominoes room: host creates CODE-CODE,
@@ -694,7 +695,6 @@
   // game). ?join=XXXX-XXXX auto-joins. A saved reconnect token
   // (same server, <2h) rejoins the same seat first.
   var arrival = T.parseJoinCode(location.search);
-  var party = T.partyArrival ? T.partyArrival(location.search) : null;
   try { var _u = new URL(location.href);
     ['party','name','host','code','join','friend','room'].forEach(function (k) { _u.searchParams.delete(k); });
     history.replaceState(null, '', _u.pathname + (_u.search || '')); } catch (e) {}

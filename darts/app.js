@@ -1,4 +1,3 @@
-/* gn-fixlane1-20261222 */
 // Darts web: canvas board, slingshot pull-back throw, bots.
 // All rules live in logic.js (window.DartsLogic); this file is DOM +
 // canvas + localStorage only. ?demo=1 seeds a mid-game for screenshots
@@ -47,16 +46,25 @@
   function readProfileName() {
     try {
       var raw = window.localStorage.getItem('gamenight.profile.v1');
-      if (!raw) return null;
-      try { return cleanNick(JSON.parse(raw).name); }
-      catch (e) { return cleanNick(raw); }
+      if (raw) {
+        try { var p = JSON.parse(raw);
+          var pn = cleanNick(p.nickname || p.name); if (pn) return pn;
+        } catch (e) { var rn = cleanNick(raw); if (rn) return rn; }
+      }
+      // Game Night party/name carry (same origin): never "John Smith"
+      // for a named party member.
+      try { var mem = JSON.parse(window.localStorage.getItem('gn_party') || 'null');
+        if (mem && cleanNick(mem.me)) return cleanNick(mem.me); } catch (e) {}
+      return cleanNick(window.localStorage.getItem('gn_name'));
     } catch (e) { return null; }
   }
   function writeProfileName(n) {
     var clean = cleanNick(n); if (!clean) return;
     try {
-      window.localStorage.setItem('gamenight.profile.v1',
-        JSON.stringify({ name: clean }));
+      var p = {};
+      try { p = JSON.parse(window.localStorage.getItem('gamenight.profile.v1') || '{}') || {}; } catch (e) {}
+      p.nickname = clean; p.name = clean; // preserve friendCode etc.
+      window.localStorage.setItem('gamenight.profile.v1', JSON.stringify(p));
       window.localStorage.setItem('darts-nickname', clean);
     } catch (e) {}
   }
@@ -75,6 +83,7 @@
     return n;
   }
   // Game Night handoff: party/host in localStorage gn_party, never URL.
+  var partyInfo = null; // {party,host,me,started} for zero-tap arrival
   (function initParty() {
     var q = new URLSearchParams(window.location.search);
     var mem = {};
@@ -82,6 +91,12 @@
     var party = (mem.game === 'darts' && mem.code ? String(mem.code)
       : (q.get('code') || '')).trim().toUpperCase().slice(0, 12);
     var host = (mem.game === 'darts' ? String(mem.host || '') : '').trim().slice(0, 24);
+    var me = (mem.game === 'darts' ? String(mem.me || '') : '').trim().slice(0, 24);
+    if (party && mem.game === 'darts') {
+      partyInfo = { party: party.replace(/[^A-Z0-9]/g, '').slice(0, 4),
+        host: host, me: me, started: mem.started === true };
+      if (partyInfo.party.length !== 4) partyInfo = null;
+    }
     try { var _u = new URL(window.location.href);
       ['party','name','host','code','join'].forEach(function (k) { _u.searchParams.delete(k); });
       window.history.replaceState(null, '', _u.pathname + (_u.search || '')); } catch (e) {}
@@ -93,10 +108,11 @@
       note.hidden = false;
       note.textContent = '🎉 Game Night party ' + party +
         (host ? ' · ' + host + "'s party" : '') +
-        ' carried in — no code to type. Host taps Together, guests tap Join with a code (filled in for you).';
+        ' carried in — joining your party room, no code to type.';
       var homeNote = el('party-note-home');
-      if (homeNote) { homeNote.hidden = false; homeNote.textContent = '🎉 Party ' + party + ' carried from Game Night — tap Play, no code to type.'; }
-      var jc0 = el('join-code'); if (jc0 && !jc0.value) jc0.value = party;
+      if (homeNote) { homeNote.hidden = false; homeNote.textContent = '🎉 Party ' + party + ' carried from Game Night — joining your party room…'; }
+      var jc0 = el('join-code');
+      if (jc0 && !jc0.value && partyInfo) jc0.value = partyInfo.party + '-' + partyInfo.party;
     }
     try { window.localStorage.setItem('darts-party', party); } catch (e) {}
   })();
@@ -610,7 +626,7 @@
       ? 'Count-Up · 8 rounds, highest total'
       : state.startScore + ' · double out') + ' · first to ' +
       state.legsToWin + (state.legsToWin === 1 ? ' leg' : ' legs');
-    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261221k-web';
+    el('tagline').textContent = (matchChosen ? modeText : 'Real people · free') + ' · v20261222a-web darts-zerotap-20261222';
     el('mode-line').textContent = practice ? 'Practice · ' + state.startScore + ' counts down' : (state.startScore === 'cricket' ? 'Cricket' : state.startScore === 'countup' ? 'Count-Up · round ' + Math.min(8, ((state.turns || {})[state.players[state.currentIdx] ? state.players[state.currentIdx].id : ''] || 0) + 1) + '/8' : state.startScore) +
       ' · Leg ' + state.legNumber + ' · first to ' + state.legsToWin;
     drawBoard();
@@ -1342,7 +1358,8 @@
   var colyKind = 'private', colyReconnects = 0, colyLeaving = false;
   // makePromise is a thunk: the actual join only starts once the
   // warm-up says /health is ok (queued join auto-runs then).
-  function joinColyRoom(makePromise, kind) {
+  function joinColyRoom(makePromise, kind, opts) {
+    opts = opts || {};
     colyKind = kind;
     // queueJoin catches sync throws (SDK load failure) into the
     // rejection path; the no-warmup path defers the same way.
@@ -1356,7 +1373,7 @@
       setJoinBusy(false);
       setRoomStatus('⚠ Join timed out — server may be waking. Tap Join again.');
       render();
-    }, 20000);
+    }, opts.timeoutMs || 20000);
     promise.then(function (room) {
       if (joinDone) { try { room.leave(); } catch (e) {} return; }
       joinDone = true; window.clearTimeout(joinTimer);
@@ -1429,6 +1446,7 @@
       joinDone = true; window.clearTimeout(joinTimer);
       if (/superseded|cancelled/.test(String(err && err.message || err)))
         return; // newer tap / Leave owns the state now
+      if (opts.onError && opts.onError(err)) return; // caller recovers (party host reload -> join)
       role = null; coly = null; netReady = false; roomStarted = false;
       colySnap = null; chatMsgs = []; syncQueueBtn(); renderChat(); setJoinBusy(false);
       if (err && /no rooms found/i.test(err.message || '')) {
@@ -1452,32 +1470,43 @@
     el('room').hidden = false;
     pendingThrow = false; colySeq = -1; colySnap = null;
   }
-  function createColyPrivate() {
+  function createColyPrivate(codeOverride, opts) {
     colyBegin('private');
-    var code = Coly.genPrivateCode();
+    var code = codeOverride || Coly.genPrivateCode();
     role = 'host'; colyHost = true; myPlayerId = null;
     state.roomCode = code; roomStarted = false; roster = [];
     setRoomStatus('Creating server room ' + code + '…');
     render();
     joinColyRoom(function () {
       return Coly.createPrivate(colyCfg.url, colyName(), code, colyMode);
-    }, 'private');
+    }, 'private', opts);
   }
   function setJoinBusy(busy) {
     var b = el('join-room'); if (!b) return;
     b.disabled = !!busy;
     b.textContent = busy ? 'Joining…' : 'Join';
   }
-  function joinColyPrivate(code) {
+  function joinColyPrivate(code, opts) {
+    opts = opts || {};
     setJoinBusy(true);
     colyBegin('private');
     role = 'guest'; colyHost = false; myPlayerId = null;
     state.roomCode = code; roomStarted = false; roster = [];
-    setRoomStatus('Joining server room ' + code + '…');
+    setRoomStatus(opts.status || ('Joining server room ' + code + '…'));
     render();
-    joinColyRoom(function () {
-      return Coly.joinPrivate(colyCfg.url, colyName(), code);
-    }, 'private');
+    var tries = opts.retries || 0;
+    joinColyRoom(function attempt() {
+      return Coly.joinPrivate(colyCfg.url, colyName(), code).catch(function (e) {
+        // Party guest may land before host opens the room: wait, retry.
+        if (tries > 0 && /no rooms found/i.test(String(e && e.message || e))) {
+          tries -= 1;
+          setRoomStatus(opts.waitStatus || 'Waiting for the host to open Darts…');
+          render();
+          return new Promise(function (res) { window.setTimeout(res, 2000); }).then(attempt);
+        }
+        throw e;
+      });
+    }, 'private', { timeoutMs: opts.timeoutMs, onError: opts.onError });
   }
   function joinColyQueue() {
     if (role !== null || isEphemeral) return;
@@ -2000,7 +2029,7 @@
       copy.onclick = function () {
         var done = function () {
           copy.textContent = 'Copied!';
-          setRoomStatus('Link copied — text it to your friend.');
+          setRoomStatus('Link copied — send it to your friend.');
         };
         var fail = function () {
           copy.textContent = 'Copy link';
@@ -2162,8 +2191,52 @@
   (function wobbleLoop() { if (state.phase === 'playing' && !pull && !flying) drawBoard(); window.requestAnimationFrame(wobbleLoop); })();
   // QR/link join: ?join=CODE really joins the live room (host must
   // still have it open — status says so honestly until assigned).
+  // Zero-tap party arrival (darts-zerotap-20261222): GN host Start
+  // moves the whole party here (gn_party started=true, game=darts).
+  // Party ABCD -> server room ABCD-ABCD on every phone (Dominoes
+  // pattern): host creates, guests join (retrying while host opens).
+  // No Play tap, no code typing. Stale party (started=false) = solo.
+  var partyArrived = false;
+  if (partyInfo && partyInfo.started && !isEphemeral && role === null) {
+    partyArrived = true;
+    var pCode = partyInfo.party + '-' + partyInfo.party;
+    var isPartyHost = partyInfo.host && partyInfo.me &&
+      partyInfo.me.toLowerCase() === partyInfo.host.toLowerCase();
+    el('room').hidden = false;
+    setScreen('lobby');
+    if (useColy) {
+      if (isPartyHost) {
+        createColyPrivate(pCode, { timeoutMs: 30000, onError: function () {
+          // Room already open (host reload): rejoin the same party.
+          if (role === null) return false;
+          role = null; joinColyPrivate(pCode, { retries: 5, timeoutMs: 30000,
+            status: 'Rejoining party ' + partyInfo.party + '…' });
+          return true;
+        } });
+        setRoomStatus('🎉 Party ' + partyInfo.party + ' — opening your party room…');
+      } else if (partyInfo.host) {
+        joinColyPrivate(pCode, { retries: 30, timeoutMs: 75000,
+          status: '🎉 Party ' + partyInfo.party + ' — joining your party room…',
+          waitStatus: '🎉 Party ' + partyInfo.party + ' — waiting for ' + partyInfo.host + ' to open Darts…' });
+      } else {
+        // No host named: join if open, else open it for the party.
+        joinColyPrivate(pCode, { retries: 3, timeoutMs: 30000,
+          status: '🎉 Party ' + partyInfo.party + ' — joining your party room…',
+          onError: function () {
+            if (role === null) return false;
+            role = null; createColyPrivate(pCode, { timeoutMs: 30000 });
+            return true;
+          } });
+      }
+    } else if (isPartyHost) {
+      createRoom(partyInfo.party); // MQTT fallback: 4-letter room code
+    } else {
+      joinRoom(partyInfo.party);
+    }
+    render();
+  }
   var roomParam = /[?&#](?:room|join)=([A-Za-z2-9]{4}-[A-Za-z2-9]{4}|[A-Za-z]{2}-[A-Za-z]{2}|[A-Za-z]{4})(?![A-Za-z0-9-])/.exec(window.location.search + window.location.hash);
-  if (roomParam && !isEphemeral) {
+  if (roomParam && !isEphemeral && !partyArrived) {
     el('room').hidden = false;
     el('join-code').value = useColy ? roomParam[1].toUpperCase()
       : roomParam[1].toUpperCase().replace(/-/g, '');

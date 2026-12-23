@@ -719,6 +719,39 @@ body.playing .hs-head{display:none!important}
 .o-divider{height:.045em;background:#333;flex:none}
 .dom-hero{display:flex;gap:14px;justify-content:center;padding:2px 0 8px}.dom-tile{width:48px;height:96px;background:#f5efdd;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;place-items:center;padding:14px 10px;box-sizing:border-box;transform:rotate(-6deg);box-shadow:0 8px 20px rgba(0,0,0,.4)}.dom-tile.alt{transform:rotate(7deg);grid-template-columns:1fr}.dom-tile i{width:14px;height:14px;border-radius:50%;background:#173d28;display:block}@media (max-height:780px){.dom-tile{width:52px;height:104px}.dom-hero{padding:2px 0 10px}}
 </style>
+<style id="dom-bigtext-20261222">
+/* dom-bigtext-20261222: 200% text (every font doubled) must wrap,
+   never clip off-edge or overlap. Layout only; text stays big. */
+.hs-head{flex-wrap:wrap;max-width:100%}
+.hs-head h1{overflow-wrap:anywhere;letter-spacing:0;max-width:100%;min-width:0;text-align:center}
+main,section,#play,#game{min-width:0;max-width:100%}
+button,a,input{max-width:100%}
+button{white-space:normal;overflow-wrap:anywhere}
+.note{overflow-wrap:anywhere}
+#game-top{flex-wrap:wrap}
+#game-top>*{min-width:0}
+#game-top #turn-line{white-space:normal;overflow-wrap:anywhere;flex:1 1 140px}
+#game-strip{flex-wrap:wrap;overflow:visible}
+#game-strip #opponents{flex-wrap:wrap;overflow:visible;min-width:0}
+.opp{flex:1 1 140px;min-width:0;max-width:100%;flex-wrap:wrap}
+.opp-name,.opp-pts{overflow-wrap:anywhere;min-width:0}
+.boneyard-btn{max-width:100%;white-space:normal;flex-wrap:wrap}
+#hint-line,#score-line,#boneyard-line{overflow-wrap:anywhere;white-space:normal}
+#board{overflow:hidden;max-width:100%}
+.chain-row{flex-wrap:wrap}
+#my-hand{max-width:100%}
+.cx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cx-chip{overflow-wrap:anywhere;min-width:0;max-width:100%}
+#cx-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:100%}
+img{max-width:100%}
+.hs-head h1{white-space:normal}
+.opp-name{white-space:normal}
+#boneyard-line{flex:1 1 100%;min-width:0;max-width:100%}
+.boneyard-btn{width:100%;justify-content:center}
+body.playing #game{overflow-y:auto;overscroll-behavior:contain}
+body.playing #game>*{flex:none}
+#mode-line{white-space:normal;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <main>
@@ -827,12 +860,12 @@ body.playing .hs-head{display:none!important}
 <script src="fx.js"></script>
 <script src="colyseus.js"></script>
 <script src="colyseus-transport.js?v=20261221j"></script>
-<script src="app.js?v=20261222f"></script>
-<script src="colyseus-ui.js?v=20261222f"></script>
+<script src="app.js?v=20261222g"></script>
+<script src="colyseus-ui.js?v=20261222g"></script>
 <script src="friends.js"></script>
 <script src="themes-init.js?v=20261221j"></script>
 <script src="install.js"></script>
 <script src="footer-nav.js?v=20261221j"></script>
-<script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-menu-20261221 gn-fixlane1-20261222 -->
+<script src="/gn-menu.js?v=20261222-party" defer></script><!-- gn-menu-20261221 gn-fixlane1-20261222 -->
 </body>
 </html>

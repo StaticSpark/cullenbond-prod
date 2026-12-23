@@ -8,51 +8,54 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden}
 body{background:radial-gradient(120% 90% at 50% 0%,#14634a,#0b3d2e 70%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 12px calc(6px + env(safe-area-inset-bottom))}
-.toprow{display:flex;align-items:center;gap:8px}
+main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;overflow-y:auto;padding:8px 12px calc(196px + env(safe-area-inset-bottom))}
+main>*{flex-shrink:0}
+.toprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:80px}
 .toprow a{color:#F2B33D;font-weight:800;text-decoration:none;font-size:.92rem;white-space:nowrap}
 h1{flex:1;text-align:center;font-size:1.7rem;letter-spacing:4px;margin:0}
 .sub{text-align:center;color:#cfe8d8;margin:0 0 4px;font-size:.95rem}
-button{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation;min-height:46px;padding:7px 12px}
+button{font:inherit;white-space:normal;font-weight:800;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation;min-height:46px;padding:7px 12px}
 .big{background:#F2B33D;color:#12100E;box-shadow:0 5px 0 #b57f14;font-size:1.12rem}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #b57f14}
 .big:disabled{opacity:.45;box-shadow:none}
 .ghost{background:rgba(255,255,255,.14);color:#FAF6EF;font-size:.98rem}
-.row{display:flex;gap:8px;align-items:center;margin-top:9px}
-.row>*{flex:1}
+.row{display:flex;gap:8px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.row>*{flex:1 1 130px;min-width:0}
 .row .sq{flex:none;width:52px;font-size:1.3rem}
 label{display:block;font-weight:800;margin:10px 0 4px}
-input{width:100%;min-height:50px;font:inherit;font-size:1.1rem;font-weight:700;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;padding:8px 12px}
+input{width:100%;min-width:0;min-height:50px;font:inherit;font-size:1.1rem;font-weight:700;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;padding:8px 12px}
 input::placeholder{color:#9fc7ae}
 #codeInput{text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:1.35rem}
 .note{text-align:center;color:#cfe8d8;font-size:.95rem;margin-top:10px;line-height:1.45}
 .err{text-align:center;color:#ffb4a2;font-weight:800;min-height:22px;margin-top:8px}
-.ver{text-align:center;color:#8fc7a8;font-size:.78rem;margin-top:auto;padding-top:4px}
+.ver{text-align:center;color:#8fc7a8;font-size:.78rem;margin-top:auto;padding-top:10px;overflow-wrap:break-word}
 [hidden]{display:none!important}
 .hero{display:flex;justify-content:center;gap:6px;margin:8px 0 2px}
 .cup{width:44px;height:52px;background:linear-gradient(#e83a3a,#b81f1f);clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);position:relative;flex:none}
 .cup::before{content:"";position:absolute;top:0;left:0;right:0;height:12px;background:#fff;border-radius:50%}
-#partyCode{font-size:2.4rem;font-weight:900;letter-spacing:8px;color:#F2B33D}
-.roster{margin:8px 0}
-.roster div{background:rgba(0,0,0,.35);border-radius:12px;padding:11px 14px;margin:7px 0;font-weight:800;font-size:1.12rem;display:flex;justify-content:space-between;gap:8px}
+#partyCode{font-size:min(2.4rem,13vw);font-weight:900;letter-spacing:8px;color:#F2B33D}
+.roster{margin:8px 80px 8px 0}
+.roster div{flex-wrap:wrap;background:rgba(0,0,0,.35);border-radius:12px;padding:11px 14px;margin:7px 0;font-weight:800;font-size:1.12rem;display:flex;justify-content:space-between;gap:8px}
+#lobby>.row{margin-right:80px}
 .roster span{color:#F2B33D;font-size:.9rem;text-align:right}
 .roster .me{outline:2px solid #F2B33D}
 /* game: whole table */
-#scores{display:flex;gap:6px;justify-content:center;margin:2px 0}
-.chip{flex:1;text-align:center;background:rgba(0,0,0,.4);border-radius:12px;padding:6px 8px;font-weight:800;font-size:.98rem;line-height:1.25}
+#scores{display:flex;gap:6px;justify-content:center;margin:2px 0;padding-right:80px}
+.chip{flex:1;min-width:0;overflow-wrap:break-word;text-align:center;background:rgba(0,0,0,.4);border-radius:12px;padding:6px 8px;font-weight:800;font-size:.98rem;line-height:1.25}
 .chip b{color:#F2B33D;font-size:1.15rem}
 .chip.turn{outline:3px solid #F2B33D;background:rgba(242,179,61,.22)}
-#msg{text-align:center;min-height:42px;font-weight:900;font-size:1.05rem;color:#ffe9b0;padding:3px 2px;line-height:1.3}
-#table{position:relative;flex:1;min-height:320px;background:linear-gradient(#1d8460,#0e4a37 55%,#14634a);border:3px solid rgba(255,255,255,.3);border-radius:18px;overflow:hidden}
+#msg{text-align:center;min-height:2.6em;padding-right:80px;font-weight:900;font-size:1.05rem;color:#ffe9b0;padding-top:3px;padding-bottom:3px;line-height:1.3}
+#table{position:relative;flex:1 1 auto;min-height:250px;background:linear-gradient(#1d8460,#0e4a37 55%,#14634a);border:3px solid rgba(255,255,255,.3);border-radius:18px;overflow:hidden}
 #table::after{content:"";position:absolute;left:4%;right:4%;top:50%;border-top:3px dashed rgba(255,255,255,.45)}
-.sidelabel{position:absolute;left:8px;right:8px;text-align:center;font-weight:900;font-size:.92rem;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,.6);z-index:2;pointer-events:none}
+.sidelabel{position:absolute;left:8px;right:80px;overflow-wrap:break-word;background:rgba(0,0,0,.35);border-radius:8px;padding:2px 4px;text-align:center;font-weight:900;font-size:.92rem;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,.6);z-index:2;pointer-events:none}
 .sidelabel.top{top:4px}.sidelabel.bottom{bottom:4px}
 .rackcup{position:absolute;transform:translate(-50%,-50%);clip-path:polygon(0 0,100% 0,85% 100%,15% 100%);transition:opacity .35s;z-index:1}
 .rackcup::before{content:"";position:absolute;top:0;left:0;right:0;height:24%;background:#fff;border-radius:50%}
 .rackcup.theirs{background:linear-gradient(#f04444,#a31616)}
 .rackcup.mine{background:linear-gradient(#3a8ef0,#1450a3)}
 #ball{position:absolute;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfd8dc 70%);box-shadow:0 4px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);z-index:4}
-#shotRow{display:flex;gap:8px;margin-top:8px}
+#shotRow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#shotRow button{flex:1 1 130px}
 #shotRow button{flex:1;background:rgba(255,255,255,.14);color:#FAF6EF;font-size:1rem;min-height:46px}
 #shotRow button.sel{background:#F2B33D;color:#12100E}
 #shotRow button:disabled{opacity:.45}
@@ -63,7 +66,7 @@ input::placeholder{color:#9fc7ae}
 .needle{position:absolute;top:-2px;bottom:-2px;width:6px;background:#fff;border-radius:3px;transform:translateX(-50%)}
 #throwBtn{width:100%;margin-top:9px;min-height:56px;font-size:1.3rem}
 #throwBtn.defend{background:#ff5a3c;color:#fff;box-shadow:0 5px 0 #a32c14}
-#overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+#overlay{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;}
 .panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:18px;width:100%;max-width:410px;text-align:center;max-height:92dvh;overflow:auto}
 .panel h2{margin:0 0 8px;font-size:1.45rem}
 .panel table{width:100%;border-collapse:collapse;font-size:1.08rem;margin:8px 0}
@@ -101,7 +104,7 @@ Arc = 1 cup, can't be touched. Bounce = 2 cups,<br>but they can <b>knock it out<
 <p class="err" id="lobbyErr"></p>
 </section>
 
-<section id="game" hidden style="flex:1;display:flex;flex-direction:column;min-height:0">
+<section id="game" hidden style="flex:1 0 auto;display:flex;flex-direction:column;min-height:0">
 <div id="scores"></div>
 <div id="msg">…</div>
 <div id="table"><div class="sidelabel top" id="labelTop"></div>
@@ -115,7 +118,7 @@ Arc = 1 cup, can't be touched. Bounce = 2 cups,<br>but they can <b>knock it out<
 <div class="row" style="margin-top:7px"><button class="ghost" id="homeBtn" style="min-height:42px">Leave</button>
 <a href="../game-night/" style="text-align:center;color:#F2B33D;font-weight:800;text-decoration:none">♞ Back to party</a></div>
 </section>
-<p class="ver">Pong v20261221c · party-no-bots-20261221 · whole table · Game Night party · free</p>
+<p class="ver">Pong v20261222a · pong-bigtext-20261222 · party-no-bots · whole table · Game Night party · free</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -190,12 +193,10 @@ function meterLoop(now){
     $("aimNeedle").style.left=((aimVal+1)/2*100)+"%";}
   else if(meterMode==="power"){powVal=sweep(now-meterT0,1300);
     $("powNeedle").style.left=(powVal*100)+"%";}
-  else return;
-  rafId=requestAnimationFrame(meterLoop);
 }
 function startMeter(mode){meterMode=mode;meterT0=performance.now();
-  cancelAnimationFrame(rafId);rafId=requestAnimationFrame(meterLoop);}
-function stopMeter(){meterMode=null;cancelAnimationFrame(rafId);}
+  clearInterval(rafId);rafId=setInterval(()=>meterLoop(performance.now()),16);}
+function stopMeter(){meterMode=null;clearInterval(rafId);}
 
 /* ---------- whole-table rendering ---------- */
 function rackY(depth,isBottom){
@@ -269,10 +270,13 @@ function applyThrow(seat,aim,power,type,id,animate){
   const botDefense=defSeats.every(i=>players[i].bot);
   if(type===1&&botDefense&&hitCup(defTeam,aim,power)>=0){
     const h=Math.abs(Math.round(aim*1000)*31+Math.round(power*1000)*17+id*13)%100;
-    if(h<40)setTimeout(()=>{if(pending&&pending.id===id)markSwat(id,true);},950);
+    if(h<40)setTimeout(()=>{if(pending&&pending.id===id)markSwat(id,true);},1100);
   }
+  if(type===1&&defTeam===myTeam&&mySeat>=0)
+    setTimeout(()=>{if(pending&&pending.id===id&&!pending.swatted)
+      defenseBtn("knock","✋ KNOCK IT OUT!");},720);
   animateBall(pending);
-  pending.timer=setTimeout(resolveThrow,type===1?1550:820);
+  pending.timer=setTimeout(resolveThrow,type===1?1950:820);
   return true;
 }
 function markSwat(id,byBot){
@@ -291,7 +295,7 @@ function animateBall(p){
   const x0=W/2,y0=fromBottom?H*0.96:H*0.04;
   const x1=(p.aim+1)/2*W;
   const y1=rackY(p.power,p.defTeam===myTeam)/100*H;
-  const dur=p.type===1?1450:760,t0=performance.now();
+  const dur=p.type===1?1750:760,t0=performance.now();
   ball.hidden=false;
   (function step(now){
     if(!pending||pending.id!==p.id){ball.hidden=true;return;}
@@ -401,6 +405,7 @@ function schedule(){
   const seat=turnSeat(),p=players[seat];
   $("throwBtn").classList.remove("defend");
   if(seat===mySeat){
+    if(meterMode)return; /* roster sync must not reset a running meter */
     $("arcBtn").disabled=$("bounceBtn").disabled=false;
     msg((lastResult?lastResult+" ":"")+(redemptionFor===myTeam?"Redemption throw — clear their cups to tie!"
       :"Your throw — Arc 1, Bounce 2 ✋"));
@@ -602,5 +607,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="pong"?normCode(GN_
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261222-party" defer></script><!-- gn-menu-20261221 -->
 </body></html>

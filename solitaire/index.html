@@ -9,43 +9,43 @@
 html,body{margin:0;height:100%;overflow:hidden}
 body{background:radial-gradient(120% 90% at 50% 0%,#14634a,#0b3d2e 70%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 main{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
-h1{text-align:center;font-size:2.2rem;letter-spacing:6px;margin:6px 0 0}
-.sub{text-align:center;color:#cfe8d8;margin:2px 0 10px}
+h1{text-align:center;font-size:2rem;letter-spacing:4px;margin:6px 0 0;padding-right:66px;overflow-wrap:anywhere;line-height:1.1}/*solitaire-bigtext-20261222*/
+.sub{text-align:center;color:#cfe8d8;margin:2px 0 10px;padding-right:66px;overflow-wrap:break-word}
 button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation}
-#play{display:block;width:100%;min-height:72px;font-size:1.6rem;background:#F2B33D;color:#12100E;box-shadow:0 6px 0 #b57f14}
+#play{display:block;width:100%;min-height:72px;font-size:1.6rem;overflow-wrap:break-word;background:#F2B33D;color:#12100E;box-shadow:0 6px 0 #b57f14}
 #play:active{transform:translateY(3px);box-shadow:0 3px 0 #b57f14}
 .fan{display:flex;justify-content:center;margin:18px 0 6px}
 .card{background:#fff;color:#111;border-radius:8px;border:1px solid #bbb;position:relative;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.35);user-select:none;cursor:pointer}
 .card .r{position:absolute;top:3px;left:5px;font-weight:900;line-height:1.05}
 .card .s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .card.red{color:#C7431F}
-.fan .card{width:64px;height:90px;margin:0 -14px;font-size:1.05rem}
-.fan .card .s{font-size:2rem}
+.fan .card{width:64px;height:90px;margin:0 -14px;font-size:.72rem}
+.fan .card .s{font-size:1.15rem}
 .fan .card:nth-child(1){transform:rotate(-14deg)}.fan .card:nth-child(2){transform:rotate(-5deg) translateY(-6px)}.fan .card:nth-child(3){transform:rotate(5deg) translateY(-6px)}.fan .card:nth-child(4){transform:rotate(14deg)}
-.note{text-align:center;color:#cfe8d8;margin-top:14px}
-.ver{text-align:center;color:#8fc7a8;font-size:.8rem;margin-top:auto}
+.note{text-align:center;color:#cfe8d8;margin:14px 0 0;max-width:calc(100% - 168px);overflow-wrap:break-word}
+.ver{text-align:left;color:#8fc7a8;font-size:.8rem;margin-top:auto;max-width:calc(100% - 168px);overflow-wrap:break-word}
 [hidden]{display:none!important}
-#game{flex:1;display:flex;flex-direction:column;min-height:0}
-#home{padding-top:12dvh}
-#bar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
-#bar .stat{flex:1;text-align:center;font-weight:800;background:rgba(0,0,0,.35);border-radius:12px;padding:9px 4px}
-#bar button{min-height:44px;padding:8px 12px;background:rgba(0,0,0,.35);color:#FAF6EF}
-#top{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
-.slot{aspect-ratio:5/7;border:2px dashed rgba(255,255,255,.4);border-radius:8px;position:relative;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55);font-size:1.4rem;cursor:pointer}
+#game{flex:1;display:flex;flex-direction:column;min-height:0;padding-bottom:182px}
+#home{padding-top:5dvh}
+#bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;padding-right:66px;font-size:.92rem}
+#bar .stat{flex:3 1 62px;min-width:0;overflow-wrap:break-word;text-align:center;font-weight:800;background:rgba(0,0,0,.35);border-radius:12px;padding:9px 4px}
+#bar button{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;min-height:44px;padding:8px 7px;background:rgba(0,0,0,.35);color:#FAF6EF}
+#top{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 66px 10px 0}
+.slot{aspect-ratio:5/7;border:2px dashed rgba(255,255,255,.4);border-radius:8px;position:relative;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55);font-size:1rem;cursor:pointer}
 .slot .card{position:absolute;inset:0;width:100%;height:100%}
-#tableau{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;flex:1;min-height:0}
+#tableau{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:1;min-height:0}
 .col{position:relative;min-height:90px}
 .col:empty{border:2px dashed rgba(255,255,255,.4);border-radius:8px;aspect-ratio:5/7}
 .col .card{position:absolute;left:0;width:100%;aspect-ratio:5/7}
 .card.down{background:repeating-linear-gradient(45deg,#7a1f12,#7a1f12 4px,#a52f18 4px,#a52f18 8px);border:2px solid #fff;cursor:default}
-.card .r{font-size:.95rem}.card .s{font-size:1.5rem}
+.card .r{font-size:.72rem}.card .s{font-size:1.05rem}
 .card.sel{outline:3px solid #F2B33D;transform:translateY(-6px);z-index:30!important}
 .card.hint{outline:3px solid #4ade80}
-#msg{text-align:center;min-height:26px;font-weight:800;color:#ffe9b0;padding-top:6px}
+#msg{text-align:center;min-height:26px;font-weight:800;color:#ffe9b0;padding:0 66px 6px 0;overflow-wrap:break-word}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .panel{background:#0e4a37;border:2px solid #F2B33D;border-radius:18px;padding:20px;width:100%;max-width:400px;text-align:center}
-.panel h2{margin:0 0 8px;font-size:1.6rem}
-#again{width:100%;min-height:60px;font-size:1.3rem;background:#F2B33D;color:#12100E}
+.panel h2{margin:0 0 8px;font-size:1.6rem;overflow-wrap:break-word}
+#again{width:100%;min-height:60px;font-size:1.3rem;overflow-wrap:break-word;background:#F2B33D;color:#12100E}
 </style></head><body><main>
 <section id="home">
 <h1>SOLITAIRE</h1><p class="sub">Klondike · draw 1</p>
@@ -64,10 +64,10 @@ button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;t
 <button id="undoBtn">Undo</button><button id="hintBtn">Hint</button>
 <button id="newBtn">New</button><button id="homeBtn">Home</button></div>
 <div id="top"></div>
-<div id="tableau"></div>
 <div id="msg"></div>
+<div id="tableau"></div>
 </section>
-<p class="ver">Solitaire v20261221b · free · no sign-up</p>
+<p class="ver">Solitaire v20261222a · free · no sign-up</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script>
@@ -139,10 +139,13 @@ function render(){tick();
    el.onclick=()=>{if(sel)tryFoundation();};
    top.appendChild(el);}
  const tb=$("tableau");tb.innerHTML="";
+ const maxLen=Math.max(1,...tab.map(c=>c.length));
+ const cardH=((tb.clientWidth-36)/7)*1.4;
+ const off=maxLen>1?Math.max(9,Math.min(24,(tb.clientHeight-cardH)/(maxLen-1))):24;
  tab.forEach((colCards,col)=>{const colEl=document.createElement("div");colEl.className="col";
    colEl.onclick=e=>{if(e.target===colEl&&sel)tryTableau(col);};
    colCards.forEach((c,idx)=>{const el=cardEl(c);
-     el.style.top=(idx*24)+"px";el.style.zIndex=idx;
+     el.style.top=(idx*off)+"px";el.style.zIndex=idx;
      if(sel&&sel.from==="tab"&&sel.col===col&&idx>=sel.idx)el.classList.add("sel");
      if(c.up)el.onclick=()=>tapCard("tab",col,idx);
      colEl.appendChild(el);});
@@ -168,5 +171,11 @@ $("newBtn").onclick=newGame;
 $("undoBtn").onclick=()=>{if(history.length)restore(history.pop());};
 $("hintBtn").onclick=hint;
 $("homeBtn").onclick=()=>{clearInterval(timer);$("game").hidden=true;$("home").hidden=false;};
-</script><script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221 -->
+window.addEventListener("resize",()=>{if(stock&&!$("game").hidden)render();});
+window.__solitaireTest={winNearly(){found=[0,1,2,3].map(s=>Array.from({length:s===0?12:13},(_,r)=>({s,r,up:true})));
+ tab=[[{s:0,r:12,up:true}],[],[],[],[],[],[]];stock=[];waste=[];sel=null;moves=0;history=[];render();msg("One card left");},
+ longColumn(){tab=[Array.from({length:19},(_,i)=>({s:i%2?1:0,r:12-(i%13),up:i>=6})),[],[],[],[],[],[]];
+ stock=[];waste=[];found=[[],[],[],[]];sel=null;render();},
+ state(){return{found:found.map(f=>f.length),cols:tab.map(c=>c.length),moves};}};
+</script><script src="/gn-menu.js?v=20261222-party" defer></script><!-- gn-menu-20261221 -->
 </body></html>
