@@ -7,7 +7,10 @@
 <p><a href="index.html">Back to OCTAGON</a></p>
 <script>
 var q=new URLSearchParams(location.search);
-if(q.get('report'))document.getElementById('report').textContent=
- 'Report: '+(q.get('name')||'Player')+' · id '+(q.get('id')||'(unknown)')+
- ' · where '+(q.get('context')||'queue')+' · when '+(q.get('ts')||'');
+if(q.has('name')||q.has('id')||q.has('host'))history.replaceState(null,'',location.pathname+'?report=1');
+var rep=null;try{rep=JSON.parse(sessionStorage.getItem('oct-report')||'null')}catch(e){}
+if(q.get('report'))document.getElementById('report').textContent=rep?
+ 'Report: '+(rep.name||'Player')+' · id '+(rep.id||'(unknown)')+
+ ' · where '+(rep.context||'queue')+' · when '+(rep.ts||'')
+ :'Report started on this device — details stay on this device.';
 </script></body></html>

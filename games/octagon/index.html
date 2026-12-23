@@ -280,10 +280,53 @@ body.xl #settings input[type=range]{height:52px}
  body.xl .wcard p{display:none}
 }
 @media(max-height:520px) and (min-width:641px){body.xl .wcard p{display:none}#profilechip{padding:2px 12px 2px 4px}#profilechip .ava{width:28px;height:28px}}
-#leavebtn{position:fixed;left:12px;top:12px;z-index:20;pointer-events:auto;font-size:15px;padding:9px 16px;margin:0;border-radius:99px;background:#101827d9;color:#fff;border:2px solid #5edecd88}#tracker{position:absolute;left:16px;right:auto;top:auto;bottom:104px;width:118px;height:118px;opacity:.92;pointer-events:none}#shieldwrap{left:50%!important;right:auto!important;top:56px!important;bottom:auto!important;transform:translateX(-50%);width:min(430px,52vw)!important;height:14px!important;border:2px solid #0b3542!important;box-shadow:0 0 12px #38bdf866}#shieldbar{background:repeating-linear-gradient(90deg,#7dd3fc 0 26px,#38bdf8 26px 28px)!important}#maplabel{top:78px!important}@media(max-width:640px){#tracker{width:88px;height:88px;bottom:96px}#leavebtn{font-size:14px;padding:8px 13px}}</style></head>
-<body><div id=menu><div id=profilechip aria-label="Your profile and local rank"><span class=ava id=chipava>F</span><span><span class=pname id=chipname>Family</span><br><span class=prank id=chiprank>Unranked · local</span></span></div><div><h1>OCTAGON</h1><div id=version style="font-weight:800;opacity:.85">v2026.12.22-bots-off-party</div><button id=xlbtn type=button class=alt aria-pressed=false>XL</button><button id=soundbtn type=button class=alt aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇 Sound off</button><p class=tagline>🏖️ Splash = real people, no bots · Octagon solo vs bots</p>
+#leavebtn{position:fixed;left:12px;top:12px;z-index:20;pointer-events:auto;font-size:15px;padding:9px 16px;margin:0;border-radius:99px;background:#101827d9;color:#fff;border:2px solid #5edecd88}#tracker{position:absolute;left:16px;right:auto;top:auto;bottom:104px;width:118px;height:118px;opacity:.92;pointer-events:none}#shieldwrap{left:50%!important;right:auto!important;top:56px!important;bottom:auto!important;transform:translateX(-50%);width:min(430px,52vw)!important;height:14px!important;border:2px solid #0b3542!important;box-shadow:0 0 12px #38bdf866}#shieldbar{background:repeating-linear-gradient(90deg,#7dd3fc 0 26px,#38bdf8 26px 28px)!important}#maplabel{top:78px!important}@media(max-width:640px){#tracker{width:88px;height:88px;bottom:96px}#leavebtn{font-size:14px;padding:8px 13px}}
+/* backlog18-exciting: Halo 3 HUD read + Splash pop */
+#bigammo{position:absolute;right:16px;top:96px;text-align:right;text-shadow:0 2px 8px #000;pointer-events:none}
+#bigammo .n{font-size:54px;font-weight:900;line-height:.95;color:#e8fbff}
+#bigammo .r{font-size:19px;font-weight:800;color:#9fd8e8}
+#bigammo .w{font-size:13px;font-weight:900;letter-spacing:.14em;color:#5edecd}
+#bigammo.low .n{color:#ffd75e}#bigammo.empty .n{color:#ff5566}
+#nades{top:60px!important;bottom:auto!important;left:12px;right:auto!important;font-size:17px}
+body.touch #nades{display:block!important;top:56px!important}
+#slots{transform:scale(.78);transform-origin:bottom right;opacity:.92}
+body.touch #slots{transform:translateX(-50%) scale(.8);transform-origin:bottom center}
+#shieldwrap{height:17px!important}
+#shieldwrap.low{animation:shieldlow .55s infinite alternate;border-color:#ff5566!important}
+@keyframes shieldlow{from{box-shadow:0 0 4px #ff5566}to{box-shadow:0 0 20px #ff5566}}
+#shieldwrap.recharging #shieldbar{background:repeating-linear-gradient(90deg,#a5f3fc 0 13px,#38bdf8 13px 26px,#0b3542 26px 28px)!important;background-size:56px 100%;animation:shieldfill .5s linear infinite}
+@keyframes shieldfill{from{background-position:0 0}to{background-position:56px 0}}
+#shieldflash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;box-shadow:inset 0 0 90px 26px #38e1ffcc;transition:opacity .45s}
+#scope,#scope *{pointer-events:none!important}#scope{position:fixed;inset:0;pointer-events:none;z-index:3;display:none;
+ background:radial-gradient(circle at 50% 50%,transparent 0 31vmin,#000000e8 33vmin)}
+#scope:before,#scope:after{content:"";position:absolute;background:#bffbffcc}
+#scope:before{left:50%;top:8%;width:2px;height:84%}
+#scope:after{top:50%;left:8%;height:2px;width:84%}
+#scope .ring{position:absolute;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:3px solid #5edecd;border-radius:50%;box-shadow:0 0 24px #38e1ff88,inset 0 0 24px #38e1ff44}
+#medal{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.7);font-size:40px;font-weight:900;letter-spacing:.08em;color:#ffd75e;text-shadow:0 0 18px #f59e0b,0 3px 6px #000;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;white-space:nowrap}
+#medal.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#hitmark{font-size:42px}#dmgnum{font-size:21px;font-weight:900;text-shadow:0 2px 6px #000}
+#dmgdir{width:210px;height:210px;margin:-105px 0 0 -105px}
+#maplabel{text-shadow:0 2px 8px #000,0 0 18px #0284c7;top:92px!important}
+#hpwrap{left:50%!important;right:auto!important;top:77px!important;bottom:auto!important;transform:translateX(-50%);width:min(430px,52vw)!important;height:6px!important;border:1px solid #101827!important}
+#hplabel{display:none}body.xl #hplabel{display:block}
+@media(max-width:640px){#bigammo{top:118px;right:10px}#bigammo .n{font-size:40px}#medal{font-size:29px}}
+
+/* integration-20261222 Lane D: big-text lobby wraps/scrolls, marker readable */
+#menu{overflow-x:hidden;padding-right:82px} /* reserve call-pill column */
+#menu>div{max-width:min(920px,100%)}
+#menu h1,#menu .tagline,#menu summary,#menu label{overflow-wrap:anywhere;max-width:100%}
+#menu button{max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto}
+#menu input,#menu select,#menu details,#menu #loadout,#menu .wcard{max-width:100%;box-sizing:border-box}
+#playrow,#loadout{flex-wrap:wrap}
+#version{display:block;width:fit-content;max-width:100%;margin:6px auto;white-space:normal;word-break:break-all;line-height:1.35}
+#hudversion{left:10px;right:auto!important;top:112px!important;max-width:min(46vw,220px);white-space:normal;word-break:break-all;text-align:left;line-height:1.3;background:#0009;border-radius:8px;padding:2px 7px}
+@media(max-width:640px){#menu{padding-right:74px}}
+</style></head>
+<body><div id=menu><div id=profilechip aria-label="Your profile and local rank"><span class=ava id=chipava>F</span><span><span class=pname id=chipname>Family</span><br><span class=prank id=chiprank>Unranked · local</span></span></div><div><h1>OCTAGON</h1><div id=version style="font-weight:800;opacity:.85">v2026.12.22-backlog18-exciting-party</div><button id=xlbtn type=button class=alt aria-pressed=false>XL</button><button id=soundbtn type=button class=alt aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇 Sound off</button><p class=tagline>🏖️ Splash = real people, no bots · Octagon solo vs bots</p>
+<div id=gnparty style="display:none;background:linear-gradient(180deg,#14532d,#052e16);border:2px solid #ffd75e;border-radius:16px;padding:12px;margin:10px auto;max-width:560px"><div id=gnpartytext style="font-weight:900;font-size:18px;line-height:1.4"></div><button id=gnpartybtn type=button style="display:none;margin-top:8px"></button></div>
 <div id=playrow role=group aria-label="Play: Octagon solo against bots, Splash real people no bots">
-<button id=play type=button aria-label="Casual free-for-all, solo against bots"><svg class=mapthumb viewBox="0 0 118 52" aria-hidden=true><rect width=118 height=52 fill="#0b3d39"/><polygon points="38,6 80,6 96,18 96,34 80,46 38,46 22,34 22,18" fill="#147d6f" stroke="#5edecd" stroke-width="2"/><circle cx=59 cy=26 r=9 fill=none stroke="#ffd21f" stroke-width="2.5"/><rect x=30 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=78 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=54 y=8 width=10 height=7 fill="#ffd75e"/><rect x=54 y=37 width=10 height=7 fill="#ffd75e"/></svg><span>▶ Solo FFA · vs bots</span></button>
+<button id=play type=button aria-label="Casual free-for-all, solo against bots"><svg class=mapthumb viewBox="0 0 118 52" aria-hidden=true><rect width=118 height=52 fill="#0b3d39"/><polygon points="38,6 80,6 96,18 96,34 80,46 38,46 22,34 22,18" fill="#147d6f" stroke="#5edecd" stroke-width="2"/><circle cx=59 cy=26 r=9 fill=none stroke="#ffd21f" stroke-width="2.5"/><rect x=30 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=78 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=54 y=8 width=10 height=7 fill="#ffd75e"/><rect x=54 y=37 width=10 height=7 fill="#ffd75e"/></svg><span>▶ Casual FFA · vs bots</span></button>
 <button id=play-splash type=button aria-label="Splash map free-for-all, real people only, no bots"><svg class=mapthumb viewBox="0 0 118 52" aria-hidden=true><rect width=118 height=52 fill="#0369a1"/><path d="M0 40 Q15 34 30 40 T60 40 T90 40 T118 40 V52 H0 Z" fill="#38bdf8"/><ellipse cx=30 cy=30 rx=20 ry=9 fill="#fde68a"/><ellipse cx=88 cy=30 rx=20 ry=9 fill="#fde68a"/><ellipse cx=59 cy=22 rx=16 ry=8 fill="#fbbf24"/><rect x=26 y=12 width=7 height=16 fill="#f472b6"/><rect x=85 y=12 width=7 height=16 fill="#f472b6"/><path d="M29 12 Q59 -2 88 12" fill=none stroke="#fff" stroke-width=2 stroke-dasharray="4 3"/></svg><span>🏖️ Splash · no bots</span></button>
 <button id=play-duel type=button aria-label="Duel, solo against a bot">⚔️ Solo Duel · vs bot</button></div><div id=loadouthead>LOADOUT · FREE</div><div id=loadout aria-label="Your loadout — all free, no pay-to-win">
 <div class=wcard><span class=key>1</span><b>Battle Rifle</b><svg class=wicon viewBox="0 0 120 34" aria-hidden=true fill=currentColor><rect x=6 y=14 width=34 height=7 rx="2"/><rect x=38 y=11 width=44 height=9 rx="2"/><rect x=82 y=14 width=30 height="4"/><rect x=52 y=4 width=16 height=6 rx="2"/><rect x=46 y=20 width=7 height=11 rx=2 transform="rotate(12 49 25)"/><rect x=64 y=20 width=6 height=10 rx="2"/></svg><div class=role>PRIMARY · 3-ROUND BURST</div><div class=stat>DMG<i style="--v:62%"></i></div><div class=stat>RNG<i style="--v:78%"></i></div><p>36 rounds. Headshot finishes.</p></div>
@@ -294,7 +337,7 @@ body.xl #settings input[type=range]{height:52px}
 <details id=rankdetails><summary>⬢ Rank · local only</summary><div id=rankcard><div style="font-size:22px;font-weight:900">⬢ Rank — LOCAL only</div>
 <div id=rankbadge>❔ Unranked</div><div id=rankline></div>
 <div id=rankbarwrap><div id=rankbar></div></div><div id=ranknext></div>
-<button id=rankpractice type=button>⚔️ Ranked practice</button>
+<button id=rankpractice type=button>⚔️ Ranked practice vs bot</button>
 <button id=rankreset type=button class=alt style="font-size:14px;padding:8px 14px;min-height:44px">Reset rank</button>
 <p id=rankhonest>⚠️ Local only — <b>not</b> a server ladder. Anyone can edit it.</p></div></details><details id=queuedetails><summary>🌐 Online queue</summary><div id=queue><div style="font-size:22px;font-weight:900">🌐 Online queue</div>
 <div><button id=qmode-casual type=button class="qmode on">Casual</button><button id=qmode-ranked type=button class=qmode>1v1 · local rating only</button></div>
@@ -305,12 +348,12 @@ body.xl #settings input[type=range]{height:52px}
 <div id=qrwrap style="display:none"><img id=qrimg alt="QR code to join this family room" width=180 height=180 style="background:#fff;border-radius:12px;padding:8px"><div>Scan to join this room</div></div>
 <p id=roommsg>Family only. Blank = solo (Splash still no bots).</p></div></details>
 </div></div></div>
-<div id=hud><div id=pills><div class="pill you" id=pillYou>0</div><div class="pill timer" id=top>1:30</div><div class="pill foe" id=pillFoe>0</div></div><div id=hudversion style="position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;opacity:.8;text-shadow:0 1px 3px #000">v2026.12.22-bots-off-party</div><button id=hudsound type=button aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇</button><button id=leavebtn type=button aria-label="Leave match, back to lobby">✕ Leave</button><canvas id=tracker width=236 height=236 aria-label="Motion tracker"></canvas><div id=maplabel>OCTAGON · FFA</div><div id=rankpill style="display:none"></div><div id=score>SHIELD 70 · HP 45<br>KO 0/10</div><div id=cross><span class="tick t"></span><span class="tick b"></span><span class="tick l"></span><span class="tick r"></span><span class="tick dot"></span></div><div id=dmgdir></div><div id=killfeed></div><div id=reloadwrap><div id=reloadbar></div></div><div id=ammoprompt></div><div id=help>1–4 swap · G grenade · F melee</div><div id=pad>🎮 no controller — press any Xbox button</div><div id=shieldwrap><div id=shieldbar></div></div><div id=hpwrap><div id=hpbar></div></div><div id=hplabel>🛡️ 70 · HP 45</div><div id=nades>💣 ●●</div><div id=slots></div><div id=hitmark>✕</div><div id=dmgnum></div></div><div id=chat><div id=chathead>🏠 <span id=roomcode>Solo</span><button id=copy type=button>Copy invite</button><button id=hidechat type=button>Hide</button><button id=toqueue type=button>🌐 Queue</button></div>
+<div id=hud><div id=pills><div class="pill you" id=pillYou>0</div><div class="pill timer" id=top>1:30</div><div class="pill foe" id=pillFoe>0</div></div><div id=hudversion style="position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;opacity:.8;text-shadow:0 1px 3px #000">v2026.12.22-backlog18-exciting-party</div><button id=hudsound type=button aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇</button><button id=leavebtn type=button aria-label="Leave match, back to lobby">✕ Leave</button><canvas id=tracker width=236 height=236 aria-label="Motion tracker"></canvas><div id=maplabel>OCTAGON · FFA</div><div id=rankpill style="display:none"></div><div id=score>SHIELD 70 · HP 45<br>KO 0/10</div><div id=cross><span class="tick t"></span><span class="tick b"></span><span class="tick l"></span><span class="tick r"></span><span class="tick dot"></span></div><div id=dmgdir></div><div id=killfeed></div><div id=reloadwrap><div id=reloadbar></div></div><div id=ammoprompt></div><div id=help>1–4 swap · G grenade · F melee</div><div id=pad>🎮 no controller — press any Xbox button</div><div id=shieldwrap><div id=shieldbar></div></div><div id=hpwrap><div id=hpbar></div></div><div id=hplabel>🛡️ 70 · HP 45</div><div id=nades>💣 ●●</div><div id=bigammo><div class=w>BATTLE RIFLE</div><span class=n>36</span> <span class=r>/ 108</span></div><div id=scope><div class=ring></div></div><div id=medal></div><div id=slots></div><div id=hitmark>✕</div><div id=dmgnum></div></div><div id=chat><div id=chathead>🏠 <span id=roomcode>Solo</span><button id=copy type=button>Copy invite</button><button id=hidechat type=button>Hide</button><button id=toqueue type=button>🌐 Queue</button></div>
 
 <div id=msgs><div class="msg sys">Family chat. Enter to type.</div></div>
 <div id=chatrow><input id=chatin maxlength=140 placeholder="Text your family…" autocomplete=off><button id=send type=button>Send</button></div>
 <div id=presence>Just you</div></div></div>
-<div id=vignette></div><div id=banner></div><div id=endbar><div style="font-weight:900;margin-bottom:4px">Match over</div><div id=endresult></div><button id=rematch type=button>↻ Rematch</button><button id=requeue type=button class=alt>🌐 Queue</button></div>
+<div id=vignette></div><div id=shieldflash></div><div id=banner></div><div id=endbar><div style="font-weight:900;margin-bottom:4px">Match over</div><div id=endresult></div><button id=rematch type=button>↻ Rematch</button><button id=requeue type=button class=alt>🌐 Queue</button></div>
 
 <div id=touch><button class=tbtn id=t-fire>FIRE</button><button class=tbtn id=t-jump>JUMP</button><button class=tbtn id=t-ads>ADS</button><button class=tbtn id=t-swap>SWAP</button><button class=tbtn id=t-nade>💣 NADE</button><button class=tbtn id=t-melee>MELEE</button></div>
 <script src="./colyseus.js"></script><script type=importmap>{"imports":{"three":"./three.module.js"}}</script>
@@ -337,9 +380,9 @@ document.getElementById('hudsound').onclick=()=>setMuted(!muted);
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x87b7e8);scene.fog=new THREE.Fog(0x87b7e8,60,160);
 const cam=new THREE.PerspectiveCamera(DIMS.FOV,innerWidth/innerHeight,.1,400);scene.add(cam);
-const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.append(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.08;if('outputColorSpace' in ren)ren.outputColorSpace=THREE.SRGBColorSpace;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(ren.domElement);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
-scene.add(new THREE.HemisphereLight(0xffffff,0x334455,1.6));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(30,50,20);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfe9ff,0x8a6a3a,1.25));const sun=new THREE.DirectionalLight(0xfff1cf,2.6);sun.position.set(34,58,24);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:5,far:140});sun.shadow.bias=-0.0006;scene.add(sun);scene.add(sun.target);
 // Viewmodels, camera-attached: each weapon has its own silhouette
 // (BR scoped+mag, shotgun fat pump barrel, sniper long barrel+big scope,
 // fists = two gloves). Polish leg — was one gun tinted per slot.
@@ -350,11 +393,11 @@ const gunModels={};
   m.position.set(x,y,z);m.rotation.x=rx;m.rotation.z=rz;g.add(m);return m};
  const cy=(g,r,h,x,y,z,c,rx=Math.PI/2,e=0)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),M(c,.45,e));
   m.position.set(x,y,z);m.rotation.x=rx;g.add(m);return m};
- const dark=0x1f2937;
+ const dark=0x44546a; // backlog18: gun reads, not black blob
  // backlog16-splash-nobots-shooterfix (Dec21 QA): arms HOLDING every weapon — no floating gun,
  // no floating glove circles. Sleeve+forearm cylinders run off-frame
  // bottom corners to gloved hands wrapped on grip/forend/pump.
- const sleeve=0x14532d,gloveC=0x78350f;
+ const sleeve=0x1a6b45,gloveC=0x9a5a24;
  const limb=(g,x1,y1,z1,x2,y2,z2,r,c)=>{const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
   const d=b.clone().sub(a),len=d.length();
   const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,len,12),M(c,.65));
@@ -366,8 +409,8 @@ const gunModels={};
   bx(g,.13,.07,.16,x,y+.085,z-.02,gloveC,0,rz); // fingers over the top
   return h};
  const arms=(g,grip,fore)=>{ // right hand on grip, left on forend/pump
-  limb(g,grip[0],grip[1],grip[2],1.7,-1.35,1.2,.105,sleeve);
-  limb(g,fore[0],fore[1],fore[2],-1.8,-1.3,1.1,.105,sleeve);
+  limb(g,grip[0],grip[1],grip[2],1.55,-1.3,1.15,.112,sleeve);bx(g,.2,.1,.34,grip[0]+.28,grip[1]-.3,grip[2]+.3,0x14c8b8,0,0,.5);
+  limb(g,fore[0],fore[1],fore[2],-1.65,-1.25,1.05,.112,sleeve);bx(g,.2,.1,.34,fore[0]-.28,fore[1]-.3,fore[2]+.3,0x14c8b8,0,0,.5);
   hand(g,grip[0],grip[1],grip[2],-.25);hand(g,fore[0],fore[1],fore[2],.3)};
  // BR (original design): long receiver, raised optic rail, curved mag,
  // foregrip, muzzle brake, teal accents. 3-round burst feel in fireBullet.
@@ -381,8 +424,9 @@ const gunModels={};
   bx(g,.09,.3,.15,0,-.25,-.1,0xffd21f,.3);bx(g,.085,.2,.13,0,-.42,-.2,0xf59e0b,.55); // curved mag
   bx(g,.09,.24,.11,0,-.2,-.55,dark,.18); // foregrip (left hand here)
   for(const zz of[-.42,-.14,.14])bx(g,.145,.05,.09,0,.07,zz,0x14c8b8,0,0,.35);
+  bx(g,.145,.045,.3,0,.045,-.02,0x38e1ff,0,0,1.6); // glowing ammo counter strip
   arms(g,[0,-.24,.24],[0,-.24,-.55]);
-  g.scale.setScalar(.62);gunModels.br=g}
+   g.scale.setScalar(.72);gunModels.br=g}
  // Shotgun: fat barrel + tube, orange pump (left hand), wood stock
  {const g=new THREE.Group();
   bx(g,.15,.22,.6,0,0,.12,dark);cy(g,.062,.95,0,.05,-.42,0x374151);cy(g,.05,.8,0,-.07,-.38,0x6b7280);
@@ -391,7 +435,7 @@ const gunModels={};
   const bead=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),M(0xff4455,.4,.8));
   bead.position.set(0,.14,-.88);g.add(bead);
   arms(g,[0,-.26,.3],[0,-.1,-.45]);
-  g.scale.setScalar(.68);gunModels.shotgun=g}
+  g.scale.setScalar(.78);gunModels.shotgun=g}
  // Sniper: long thin barrel, brake, big scope, purple accents, bipod
  {const g=new THREE.Group();
   bx(g,.11,.17,.7,0,0,.1,dark);cy(g,.032,1.25,0,.04,-.75,0x111827);
@@ -401,7 +445,7 @@ const gunModels={};
   bx(g,.1,.28,.12,0,-.22,.3,dark,.42); // pistol grip (was missing)
   bx(g,.04,.3,.04,-.09,-.2,-.55,dark,0,.35);bx(g,.04,.3,.04,.09,-.2,-.55,dark,0,-.35);
   arms(g,[0,-.24,.32],[0,-.13,-.5]);
-  g.scale.setScalar(.54);gunModels.sniper=g}
+  g.scale.setScalar(.62);gunModels.sniper=g}
  // Fists: gloves ON forearms with knuckle ridges — not floating circles
  {const g=new THREE.Group();
   for(const[fx,fy,fz,rz,sx]of[[-.34,-.32,-.62,.2,-1],[.36,-.24,-.5,-.25,1]]){
@@ -426,10 +470,19 @@ let lo=makeLoadout(),liveGrenades=[],roundResetAt=0,meleeAnimT=0;
 const syncHp=()=>{hp=vitalsTotal(vitals)};
 let started=false,switching=false,demoMode=false;
 const mat=(c,e=0)=>new THREE.MeshStandardMaterial({color:c,emissive:e?c:0,emissiveIntensity:e,roughness:.7});
-function box(p,s,c,ry=0,e=0,collide=true,opacity=1){const mt=mat(c,e);if(opacity<1){mt.transparent=true;mt.opacity=opacity}const m=new THREE.Mesh(new THREE.BoxGeometry(...s),mt);m.position.set(...p);m.rotation.y=ry;world.add(m);if(collide){worldMeshes.push(m);colliders.push(makeCollider(p,s,ry))}return m}
+function box(p,s,c,ry=0,e=0,collide=true,opacity=1){const mt=mat(c,e);if(opacity<1){mt.transparent=true;mt.opacity=opacity}const m=new THREE.Mesh(new THREE.BoxGeometry(...s),mt);m.position.set(...p);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;world.add(m);if(collide){worldMeshes.push(m);colliders.push(makeCollider(p,s,ry))}return m}
 let splashFx=null,splashAnim=[],roundTimer={left:ROUND_SECONDS};
 async function loadOctagon(){const d=await(await fetch('octagon.json')).json();
- scene.background=new THREE.Color(0x87b7e8);scene.fog=new THREE.Fog(0x87b7e8,60,160); // undo Splash sky
+ scene.background=new THREE.Color(0x2b4a8f);scene.fog=new THREE.Fog(0x49649f,70,220); // dusk arena
+ {const g=new THREE.SphereGeometry(240,24,14),cols=[],posA=g.attributes.position;
+  const top=new THREE.Color(0x1d3a7a),bot=new THREE.Color(0xffb37a);
+  for(let i=0;i<posA.count;i++){const t=Math.max(0,Math.min(1,posA.getY(i)/240*.5+.5));
+   const c=bot.clone().lerp(top,t);cols.push(c.r,c.g,c.b)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  world.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true,fog:false})))}
+ for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;
+  box([Math.cos(a)*52,7,Math.sin(a)*52],[3.2,26,3.2],0x22345e,0,0,false);
+  box([Math.cos(a)*52,20.6,Math.sin(a)*52],[3.8,1.1,3.8],0x5edecd,0,1.1,false)} // glowing pillar caps
  box([0,-6.06,0],[76,1,76],0x2a9d8f);
  // visual-only floor checker + emissive center ring (no colliders added):
  // flat single-color floor read as placeholder vs Rivals
@@ -438,7 +491,7 @@ async function loadOctagon(){const d=await(await fetch('octagon.json')).json();
  for(let i=0;i<8;i++){const a=i*Math.PI/4;
   box([Math.cos(a)*9,-5.46,Math.sin(a)*9],[7,.1,.5],0x5edecd,-a,.7,false)}
  for(const q of d.parts){const c=(q.col[0]<<16)|(q.col[1]<<8)|q.col[2];box(q.p,q.s,c,q.e[1],q.mat.includes('Neon')?.8:0,!(q.tr>0),1-(q.tr||0))}}
-function loadSplash(){scene.background=new THREE.Color(0x7fd4ff);scene.fog=new THREE.Fog(0xaee6ff,90,260);
+function loadSplash(){scene.background=new THREE.Color(0x54c8ff);scene.fog=new THREE.Fog(0x9fdcff,110,300);
  // Leg A art upgrade: mirrored saturated inflatable islands split by real
  // water channels, center trampoline between blue cone towers, red slides,
  // palms, puffy yellow arches, canopy bridge, splash particles, ocean.
@@ -450,22 +503,26 @@ function loadSplash(){scene.background=new THREE.Color(0x7fd4ff);scene.fog=new T
  const cyl=(r,h,c,x,y,z,rx=0,ry=0,rz=0,cm=false)=>mesh(new THREE.CylinderGeometry(r,r,h,20),c,x,y,z,rx,ry,rz,cm);
  // sky dome gradient + sun + ocean to the horizon
  {const g=new THREE.SphereGeometry(240,24,14),cols=[],posA=g.attributes.position;
-  const top=new THREE.Color(0x2f9df6),bot=new THREE.Color(0xd8f6ff);
+  const top=new THREE.Color(0x0f6fe0),bot=new THREE.Color(0xa8e6ff);
   for(let i=0;i<posA.count;i++){const t=Math.max(0,Math.min(1,posA.getY(i)/240*.5+.5));const c=bot.clone().lerp(top,t);cols.push(c.r,c.g,c.b)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
   const sky=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true,fog:false}));world.add(sky)}
- mesh(new THREE.SphereGeometry(9,20,14),0xfff3a0,90,72,-150);
+ mesh(new THREE.SphereGeometry(11,20,14),0xfff3a0,90,72,-150);{const halo=new THREE.Mesh(new THREE.SphereGeometry(17,20,14),new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.28,fog:false}));halo.position.set(90,72,-150);world.add(halo)}
  cyl(170,1,P.deepBlue,0,-8.6,0);                       // ocean disc
- box([0,-8,0],[120,1,120],P.water);                    // water (weak bounce)
+ box([0,-8,0],[120,1,120],0x12c2f0);                    // water (weak bounce)
+ box([0,-7.42,0],[64,.08,64],0x7feaff,0,.35,false,.45); // sparkle sheet (visual)
  // distant cresting islands/towers (horizon read, visual only)
  for(const[ix,iz,ih]of[[-95,-70,16],[105,-55,20],[-115,35,13],[90,80,15],[0,-130,18]]){
   cyl(10,3,P.green,ix,-6.5,iz);cyl(2.6,ih,P.blue,ix,ih/2-6,iz);
   mesh(new THREE.ConeGeometry(3.6,5,16),P.red,ix,ih-3.4,iz)}
  // deck islands + saturated checker panels (panels visual, island collides)
  for(const isl of DECK_ISLANDS)box([isl.x,-6.5,isl.z],[isl.w,2,isl.d],isl.color);
- const panelCols=[P.green,P.yellow,P.red,P.blue];
+ const panelCols=[0x27c46a,0x1fae5c];
  for(let ix=0;ix<4;ix++)for(let iz=0;iz<4;iz++)
-  box([-12.75+ix*8.5,-5.43,-12.75+iz*8.5],[8.3,.14,8.3],panelCols[(ix+iz*2)%4],0,0,false);
+  box([-12.75+ix*8.5,-5.43,-12.75+iz*8.5],[8.3,.14,8.3],panelCols[(ix+iz)%2],0,0,false);
+ for(const sz of[-1,1]){box([0,-5.36,sz*24.5],[3.2,.1,15],0xffffff,0,.55,false,.9);   // lane to center
+  box([0,-5.34,sz*24.5],[1.1,.12,15],P.red,0,.7,false)}
+ for(const sx of[-1,1])box([sx*24,-5.36,0],[3.2,.1,30],0xffffff,0,.4,false,.75);
  for(const sz of[-1,1])for(let ix=0;ix<4;ix++)
   box([-12.75+ix*8.5,-5.43,sz*22],[8.3,.14,3.8],panelCols[(ix+(sz>0?1:3))%4],0,0,false);
  for(const sx of[-1,1])for(let iz=0;iz<4;iz++)
@@ -480,16 +537,20 @@ function loadSplash(){scene.background=new THREE.Color(0x7fd4ff);scene.fog=new T
   box([e*(TRAMPOLINE.mat/2+1.1),-5.05,0],[2.2,.9,TRAMPOLINE.mat],P.yellow,0,0,false)}
  for(const e of[-1,1]){cyl(.85,TRAMPOLINE.frame,P.yellow,0,-4.75,e*TRAMPOLINE.frame/2,0,0,Math.PI/2);
   cyl(.85,TRAMPOLINE.frame,P.yellow,e*TRAMPOLINE.frame/2,-4.75,0,Math.PI/2,0,0)}
+ for(const[rr,rc]of[[5.6,P.red],[3.7,P.white],[1.9,P.yellow]]){const ring=new THREE.Mesh(new THREE.TorusGeometry(rr,.3,10,44),mat(rc,.55));ring.rotation.x=Math.PI/2;ring.position.y=-4.82;world.add(ring)}
  // blue cone towers + red flags + yellow crossbar + canopy bridge
  for(const t of TOWERS){box([t.x,-.5,t.z],[3.6,10,3.6],P.blue);
   cyl(2.35,15,P.blue,t.x,2,t.z,0,0,0,true);
   cyl(2.7,1.1,P.yellow,t.x,-4.9,t.z);
   mesh(new THREE.ConeGeometry(3.1,4.6,20),P.red,t.x,11.8,t.z,0,0,0,true);
   cyl(.09,3.4,P.black,t.x,15.4,t.z);
-  box([t.x+(t.x<0?-1.1:1.1),16.4,t.z],[2.2,1.1,.12],P.red,0,0,false)}
- cyl(.9,28,P.yellow,0,7.2,0,0,0,Math.PI/2);           // crossbar (visual; launch passes)
- for(let i=0;i<5;i++){const x=-11+i*5.5,y=10.6+Math.sin(i/4*Math.PI)*1.6;
-  box([x,y,0],[5.7,.8,4.6],i%2?P.yellow:P.green,0,0,false)} // canopy bridge slabs
+  box([t.x+(t.x<0?-1.1:1.1),16.4,t.z],[2.2,1.1,.12],P.red,0,0,false);
+  const beacon=new THREE.Mesh(new THREE.SphereGeometry(.85,14,10),mat(0xffd21f,1.6));beacon.position.set(t.x,18.2,t.z);world.add(beacon);splashAnim.push({o:beacon,y0:18.2,ph:t.x,amp:.45,spin:0})}
+ // rainbow landmark over center (the postcard read from either spawn)
+ for(const[rr,rc]of[[21,P.red],[19.4,0xff9f43],[17.8,P.yellow],[16.2,P.green],[14.6,P.blue]]){
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(rr,.78,10,48,Math.PI),mat(rc,.45));
+  arc.position.set(0,-5.5,-6);arc.castShadow=false;world.add(arc)}
+ // canopy slabs removed backlog18: rainbow + bunting carry the skyline, spawn view clear
  // green cover blocks on yellow bases + side cover
  for(const c of COVER){box([c.x,-5,c.z],[5.8,1,5.8],P.yellow);
   box([c.x,-2.7,c.z],[5,3.6,5],P.green);
@@ -532,7 +593,19 @@ function loadSplash(){scene.background=new THREE.Color(0x7fd4ff);scene.fog=new T
   for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(3.4-j*.55,14,10),
     new THREE.MeshBasicMaterial({color:0xffffff,fog:false}));puff.position.set(j*3.2-4.8,j*.6,0);cl.add(puff)}
   cl.position.set(-90+i*26,34+(i%3)*7,-95+(i%2)*165);world.add(cl)}
- const ring=new THREE.Mesh(new THREE.TorusGeometry(42,.55,10,72),
+  {const duck=new THREE.Group();const dm=mat(0xffd21f,.18);
+   const body=new THREE.Mesh(new THREE.SphereGeometry(3.4,20,16),dm);body.scale.set(1.15,.85,1.3);duck.add(body);
+   const head=new THREE.Mesh(new THREE.SphereGeometry(1.9,18,14),dm);head.position.set(0,2.6,2.6);duck.add(head);
+   const beak=new THREE.Mesh(new THREE.ConeGeometry(1.05,1.9,14),mat(0xff7a1a,.3));
+   beak.rotation.x=Math.PI/2;beak.position.set(0,2.35,4.7);duck.add(beak);
+   for(const ex of[-.75,.75]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),mat(0x14181f));
+    eye.position.set(ex,3.15,4.15);duck.add(eye)}
+   duck.position.set(33,-6.4,-33);duck.rotation.y=-.7;world.add(duck);
+   splashAnim.push({o:duck,y0:-6.4,ph:1.3,amp:.4,spin:.12})}
+  for(const[ux,uz,uc]of[[-24,-8,P.red],[24,8,0xff8fd8],[-13,28,P.teal],[13,-28,P.yellow]]){
+   cyl(.16,5.4,P.white,ux,-2.8,uz);
+   mesh(new THREE.ConeGeometry(3.1,1.5,10),uc,ux,.35,uz)}
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(42,.55,10,72),
   new THREE.MeshStandardMaterial({color:P.red,roughness:.6}));
  ring.rotation.x=Math.PI/2;ring.position.y=-7.2;world.add(ring);
  // splash particles cycling up out of the water channels
@@ -550,7 +623,16 @@ function makeAvatar(color,weapon='br'){const g=new THREE.Group();
  for(const sx of[-.5,.5]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.9,1.6,.9),mat(0x334155));
   leg.position.set(sx,.8,0);g.add(leg)}
  const torso=new THREE.Mesh(new THREE.BoxGeometry(2,2.2,1),mat(color));torso.position.y=2.7;g.add(torso);
- const head=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.2),mat(0xffe0b3));head.position.y=4.4;head.userData.head=true;g.add(head);
+ const chest=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.25,.34),mat(color,.28));chest.position.set(0,3.05,.58);g.add(chest);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.5,.5),mat(0x334155));pack.position.set(0,2.95,-.72);g.add(pack);
+ for(const sx of[-1,1]){const pad=new THREE.Mesh(new THREE.SphereGeometry(.62,12,10),mat(color,.35));
+  pad.position.set(sx*1.18,3.75,0);pad.scale.set(1,.82,1);g.add(pad);
+  const knee=new THREE.Mesh(new THREE.BoxGeometry(.95,.55,.3),mat(color,.3));knee.position.set(sx*.5,.95,.5);g.add(knee)}
+ const head=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.25,1.25),mat(color));head.position.y=4.4;head.userData.head=true;g.add(head);
+ const visor=new THREE.Mesh(new THREE.BoxGeometry(1.02,.42,.14),
+  new THREE.MeshStandardMaterial({color:0xffb020,emissive:0xff9500,emissiveIntensity:.95,roughness:.25}));
+ visor.position.set(0,4.5,.66);g.add(visor);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.3,.16,1.3),mat(0xffffff,.5));stripe.position.set(0,5.06,0);g.add(stripe);
  // backlog16-splash-nobots-shooterfix: both arms reach forward and HOLD the gun (bots + real
  // peers alike; was arms-at-sides, gunless robot read). +z is facing:
  // bots lookAt() the player, peers rotate yaw+PI.
@@ -574,6 +656,7 @@ function makeAvatar(color,weapon='br'){const g=new THREE.Group();
  for(const[hx,hy,hz]of[[.3,2.95,.8],[.05,2.9,1.75]]){
   const hnd=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),mat(0xffe0b3));
   hnd.position.set(hx,hy,hz);hnd.userData.hand=true;g.add(hnd)}
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true}});
  const bubble=new THREE.Mesh(new THREE.SphereGeometry(2.6,18,14),
   new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.16,depthWrite:false}));
  bubble.position.y=2.7;bubble.raycast=()=>{};g.add(bubble);g.userData.bubble=bubble;
@@ -671,7 +754,8 @@ function renderColy(){if(!colyEnabled)return;
  const cs=$('cstart');if(cs)cs.style.display=(colyActive()&&coly.host&&colyPhase==='waiting'&&n>=2)?'':'none';
  if(colySnap&&colySnap.queue==='private')
   $('roommsg').textContent='Server room '+colySnap.code+': '+n+'/6 real people'
-   +(colyPhase==='waiting'?(coly.host?(n>=2?' — tap Start match (host) in Online queue.':' — waiting for 1 more person.'):' — waiting for host to start.'):'')}
+   +(colyPhase==='waiting'?(coly.host?(n>=2?' — tap Start match (host) in Online queue.':' — waiting for 1 more person.'):' — waiting for host to start.'):'')
+ if(window.__gnPartyRender)window.__gnPartyRender()}
 function applyColySnapshot(snap){if(!colyWant)return;
  colySnap=snap;if(colyPhase!=='reconnecting')colyPhase=snap.phase;
  const me=snap.players.find(p=>p.me);
@@ -685,7 +769,7 @@ function applyColySnapshot(snap){if(!colyWant)return;
   if(!peer){peer={id:p.id,name:p.name,g:null,buf:new InterpBuffer(),hp:p.hp,map:'octagon',
     seen:Date.now(),kills:p.kills,yawPeer:0,lastXZ:null};
    peer.g=peerAvatar(peer);peer.g.position.set(p.x,-4.9,p.z);peers.set(p.id,peer);
-   addMsg('',p.name+' joined the server room 👋',true)}
+   addMsg('',p.name+' joined the server room 👋',true);announceWeapon()}
   if(peer.lastXZ){const dx=p.x-peer.lastXZ[0],dz=p.z-peer.lastXZ[1];
    if(Math.hypot(dx,dz)>.01)peer.yawPeer=Math.atan2(dx,dz)-Math.PI}
   peer.lastXZ=[p.x,p.z];peer.name=p.name;peer.hp=p.hp;peer.kills=p.kills;peer.seen=Date.now();
@@ -696,7 +780,7 @@ function applyColySnapshot(snap){if(!colyWant)return;
   window.start('octagon',{bots:0,koTarget:10,kind:'casual',colyLaunch:true}).then(()=>{
    const now=colySnap&&colySnap.players.find(p=>p.me);
    if(now){pos.x=now.x;pos.z=now.z;yaw=Math.atan2(now.x,now.z);pitch=0}
-   banner('🌐 Server match — real people, first to 10 KOs!',3000)})}
+   banner('🌐 Server match — real people, first to 10 KOs!',3000);announceWeapon()})}
  if(snap.phase==='playing'&&colyPrevPhase==='finished'&&started){
   matchOver=false;$('endbar').style.display='none';
   if(me){pos.x=me.x;pos.z=me.z;yaw=Math.atan2(me.x,me.z)}banner('↻ Server rematch!',2500)}
@@ -707,12 +791,16 @@ function applyColySnapshot(snap){if(!colyWant)return;
  colyPrevPhase=snap.phase;presenceText();renderColy()}
 function onColyEvent(kind,msg){const nameOf=id=>{
   const p=colySnap&&colySnap.players.find(x=>x.id===id);return p?p.name:'Player'};
- if(kind==='chat'){const text=cleanChat(msg&&msg.text);if(text){colyChatLog.push({name:cleanName(msg.name),text});addMsg(cleanName(msg.name),text)}}
- else if(kind==='chat-history'){for(const m of (msg&&msg.messages)||[]){const text=cleanChat(m.text);if(text)addMsg(cleanName(m.name),text)}}
+ if(kind==='chat'){const text=cleanChat(msg&&msg.text);
+  if(text&&text.startsWith('§w:'))setPeerWeapon(msg.from,text.slice(3),cleanName(msg.name));
+  else if(text){colyChatLog.push({name:cleanName(msg.name),text});addMsg(cleanName(msg.name),text)}}
+ else if(kind==='chat-history'){for(const m of (msg&&msg.messages)||[]){const text=cleanChat(m.text);
+  if(text&&text.startsWith('§w:'))setPeerWeapon(m.from,text.slice(3),cleanName(m.name));
+  else if(text)addMsg(cleanName(m.name),text)}}
  else if(kind==='chat-rejected')addMsg('','Chat not sent ('+(msg&&msg.reason||'rejected')+') — slow down.',true);
- else if(kind==='hit'){if(msg.by===coly.sessionId)showHitmarker('hit',34);
+ else if(kind==='hit'){peerTracer(msg.by,msg.victim);if(msg.by===coly.sessionId)showHitmarker('hit',34);
   if(msg.victim===coly.sessionId){sfx('hurt');feed('💥 '+nameOf(msg.by)+' hit you · server HP '+msg.hp)}}
- else if(kind==='ko'){feed('💀 '+nameOf(msg.by)+' KO’d '+nameOf(msg.victim)+' · '+msg.kills+'/10');
+ else if(kind==='ko'){peerTracer(msg.by,msg.victim);feed('💀 '+nameOf(msg.by)+' KO’d '+nameOf(msg.victim)+' · '+msg.kills+'/10');
   if(msg.by===coly.sessionId){sfx('ko');showHitmarker('ko',34)}
   if(msg.victim===coly.sessionId)banner('💀 KO’d by '+nameOf(msg.by)+' — server respawn',1800)}
  else if(kind==='started')feed('🌐 Server match started — real people, no bots');
@@ -720,11 +808,17 @@ function onColyEvent(kind,msg){const nameOf=id=>{
 // Sequenced intents at server tick rate. Fire = ONE intent; server
 // consumes it on tick (fire-consume), so no hold/repeat is sent.
 setInterval(()=>{if(colyPlaying()&&started){
+ const mx=((keys.KeyD?1:0)-(keys.KeyA?1:0))+touchMove.x,
+       mz=((keys.KeyS?1:0)-(keys.KeyW?1:0))+touchMove.y;
+ colyMove=worldMove(mx,mz,yaw);
  coly.sendInput({mx:colyMove.mx,mz:colyMove.mz,fire:false,aim:aimFromYaw(yaw)})}},50);
 let colyLastFire=0;
 function colyFireNow(){if(!colyPlaying())return;
  const now=performance.now();if(now-colyLastFire<260)return;colyLastFire=now;
- coly.sendInput({mx:colyMove.mx,mz:colyMove.mz,fire:true,aim:aimFromYaw(yaw)})}
+ coly.sendInput({mx:colyMove.mx,mz:colyMove.mz,fire:true,aim:aimFromYaw(yaw)});
+ const d=new THREE.Vector3();cam.getWorldDirection(d); // own bolt (was invisible in server mode)
+ tracer(cam.position.clone().add(d.clone().multiplyScalar(1.5)),cam.position.clone().add(d.multiplyScalar(70)),
+  activeWeapon(lo).id==='sniper'?0xb18cff:0xffe14d)}
 
 let lastChatSend=0,chatHidden=false,botSeq=0,lastBotSeq=-1;
 let chatAuto=false,chatUnread=0,chatLastActivity=Date.now(),chatTimer=0,hudTimer=0;
@@ -811,7 +905,7 @@ let lastBotHit={shieldBroke:false,died:false};
 function damageBot(i,dmg,opts={}){const b=bots[i];if(!b||b.vitals.dead)return false;
  const r=applyVitalsDamage(b.vitals,dmg,opts);b.hp=vitalsTotal(b.vitals);lastBotHit=r;
  if(r.shieldBroke)sfx('shieldbreak');
- if(r.died){ko++;sfx('ko');feed('💀 You KO’d a bot · '+ko+'/'+koTarget);const res=recordKO(match,'you','bot'+i);
+ if(r.died){ko++;sfx('ko');noteKO();feed('💀 You KO’d a bot · '+ko+'/'+koTarget);const res=recordKO(match,'you','bot'+i);
   if(mode==='duel'){
    if(res.matchWinner){matchOver=true;sfx('win');const rt=finishRated(1);finishCasual();banner('🏆 DUEL WON '+(match.roundWins.you||0)+'–'+(match.roundWins.bot0||0)+'! '+(rt||'New duel…'),4200);$('endbar').style.display='block';setTimeout(()=>{if(matchOver)resetMatch()},4200)}   else{banner('⚔️ Round to YOU · '+(match.roundWins.you||0)+'–'+(match.roundWins.bot0||0)+' · first to '+DUEL_ROUND_TARGET,2200);
     roundResetAt=performance.now()+2200}}
@@ -840,6 +934,7 @@ function resetDuelRound(){vitals=makeVitals();syncHp();refillLoadout(lo);
  bots.forEach(b=>{b.vitals=makeVitals();b.hp=vitalsTotal(b.vitals);b.fireT=1.4;b.burstLeft=0;b.g.position.set(0,-5.5,-22)});
  graceUntil=performance.now()+1600;publishPresence('state',true)}
 function hurtPlayer(dmg,opts={},attackerPos=null){if(matchOver||roundResetAt||performance.now()<graceUntil)return;
+ descopeLatch=true; // Halo: getting shot descopes you — release + re-zoom
  showDamageDir(attackerPos);
  const r=applyVitalsDamage(vitals,dmg,opts);syncHp();sfx(r.shieldBroke?'shieldbreak':'hurt');
  const v=$('vignette');v.style.opacity=Math.min(1,.35+(115-hp)/130);
@@ -859,6 +954,7 @@ function onEvent(ev){if(!ev||ev.from===myId||!seenEvents.check(ev.id))return;
  if(ev.kind==='shot'){if(peer&&peer.map===map&&ev.origin&&ev.dir){const o=new THREE.Vector3(...ev.origin);
    tracer(o,o.clone().add(new THREE.Vector3(...ev.dir).multiplyScalar(140)),0xff9f43)}return}
  if(ev.kind==='hit'&&ev.target===myId){ // victim-authoritative shield+HP
+  descopeLatch=true;
   const r=applyVitalsDamage(vitals,ev.dmg);syncHp();if(r.shieldBroke)sfx('shieldbreak');
   if(peer)showDamageDir(peer.g.position);
   if(r.died){deaths++;peerKOs++;publishEvent('ko',{target:ev.from,kos:peerKOs},2);
@@ -868,7 +964,7 @@ function onEvent(ev){if(!ev||ev.from===myId||!seenEvents.check(ev.id))return;
     $('endbar').style.display='block';if(document.exitPointerLock)document.exitPointerLock()}
    else addMsg('',(peer?peer.name:'Family')+' KO’d you — respawning!',true);
    if(!matchOver)respawnLocal()}  else addMsg('','Hit! Shield '+Math.round(vitals.shield)+' · HP '+Math.round(vitals.hp),true);return}
- if(ev.kind==='ko'&&ev.target===myId){if(mode!=='duel'){ko=Number.isInteger(ev.kos)?Math.max(ko,ev.kos):ko+1;sfx('ko');feed('💀 You KO’d '+(peer?peer.name:'family')+' · '+ko+'/'+koTarget);checkWin()}addMsg('','KO! '+(peer?peer.name:'Family')+' is down.',true);return}
+ if(ev.kind==='ko'&&ev.target===myId){if(mode!=='duel'){ko=Number.isInteger(ev.kos)?Math.max(ko,ev.kos):ko+1;sfx('ko');noteKO();feed('💀 You KO’d '+(peer?peer.name:'family')+' · '+ko+'/'+koTarget);checkWin()}addMsg('','KO! '+(peer?peer.name:'Family')+' is down.',true);return}
  if(ev.kind==='botHit'&&iAmHost()){damageBot(ev.target,ev.dmg);return}
  if(ev.kind==='respawn'&&peer)addMsg('',peer.name+' respawned',true)}
 function onBots(snap){if(!snap||snap.map!==map||snap.seq<=lastBotSeq||iAmHost())return;
@@ -910,7 +1006,22 @@ function nameSprite(name){const c=document.createElement('canvas');c.width=256;c
 function peerAvatar(peer){const g=new THREE.Group();
  const colors=[0x5edecd,0xffd75e,0xff8fd8,0xb18cff,0xff9f43,0x7ee787];
  let h=0;for(const ch of peer.id)h=(h*31+ch.charCodeAt(0))>>>0;
- const av=makeAvatar(colors[h%colors.length]);g.add(av,nameSprite(peer.name));scene.add(g);return g}
+ peer.color=colors[h%colors.length];peer.weapon=peer.weapon||'br';
+ peer.av=makeAvatar(peer.color,peer.weapon);g.add(peer.av,nameSprite(peer.name));scene.add(g);return g}
+// Lane C: peer weapon sync (server snapshot has no weapon field yet).
+const PEER_WEAPONS=['br','shotgun','sniper','fists'];
+let peerTracerCount=0;
+function setPeerWeapon(id,weapon,name){if(!PEER_WEAPONS.includes(weapon))return;
+ let peer=id?peers.get(id):null;
+ if(!peer&&name)peer=[...peers.values()].find(x=>x.name===name);
+ if(!peer||peer.weapon===weapon)return;peer.weapon=weapon;
+ if(peer.av&&peer.g){peer.g.remove(peer.av);peer.av=makeAvatar(peer.color||0x5edecd,weapon);peer.g.add(peer.av)}}
+function announceWeapon(){if(colyActive())coly.sendChat('§w:'+activeWeapon(lo).id)}
+function peerTracer(byId,victimId){if(!colySnap)return;
+ const a=colySnap.players.find(x=>x.id===byId),v=colySnap.players.find(x=>x.id===victimId);
+ if(!a||!v)return;peerTracerCount++;
+ tracer(new THREE.Vector3(a.x,-1.2,a.z),new THREE.Vector3(v.x,-1.6,v.z),0xff9f43);
+ impact(new THREE.Vector3(v.x,-1.6,v.z))}
 function publishPresence(type='state',force=false){if(!net||!topics||!started)return;
  if(type==='bye'){net.publish(topics.presence,{type:'bye',id:myId,name:myName});return}
  if(!net.isConnected()&&!force)return; // routine state dropped offline; forced hello queues
@@ -960,7 +1071,7 @@ $('chatin').addEventListener('keydown',e=>{e.stopPropagation();
 $('copy').onclick=async()=>{if(colyActive()&&colySnap&&colySnap.code){roomCode=colySnap.code}if(!roomCode){addMsg('','Solo mode — no invite link. Create a family room from the menu.',true);return}
  try{await navigator.clipboard.writeText(inviteUrl());addMsg('','Invite link copied — send it only to family.',true)}
  catch(e){prompt('Copy this family invite link:',inviteUrl())}};
-$('leavebtn').onclick=()=>toLobby();document.addEventListener('pointerlockchange',()=>{if(started&&!document.pointerLockElement&&!matchOver)banner('⏸ Paused — ✕ Leave (top-left) or click game to resume',2600)});$('rematch').onclick=()=>rematch();$('requeue').onclick=()=>toLobby();$('toqueue').onclick=()=>toLobby();
+$('leavebtn').onclick=()=>{toLobby();if(window.__gnParty&&window.__gnParty.framed){try{parent.postMessage({type:'gn-leave-game',game:'octagon'},location.origin)}catch(e){}}if(window.__gnPartyRender)window.__gnPartyRender()};document.addEventListener('pointerlockchange',()=>{if(started&&!document.pointerLockElement&&!matchOver)banner('⏸ Paused — ✕ Leave (top-left) or click game to resume',2600)});$('rematch').onclick=()=>rematch();$('requeue').onclick=()=>toLobby();$('toqueue').onclick=()=>toLobby();
 function renderChatFold(){const folded=chatHidden||chatAuto;
  $('chat').classList.toggle('collapsed',folded);
  for(const id of['msgs','chatrow','presence'])$(id).style.display=folded?'none':'';
@@ -1066,7 +1177,7 @@ function qRender(){if(colyEnabled&&qMode==='casual'){renderColy();return}
   +(ranked&&e.elo!=null?' · '+e.elo+' local':''));
  $('qnames').textContent=n?('Waiting: '+names.join(', ')):'Nobody waiting yet.';
  $('qblock').innerHTML=[...roster.values()].filter(e=>e.id!==myId).map(e=>'<span>'+e.name.replace(/[<>&"]/g,'')+' <button type=button data-qblock="'+e.id+'">Block</button> <button type=button data-qreport="'+e.id+'">Report</button></span>').join(' ');
- $('qblock').querySelectorAll('[data-qblock],[data-qreport]').forEach(b=>{b.onclick=()=>{const id=b.dataset.qblock||b.dataset.qreport;const e=qRoster().get(id);if(!e)return;if(!isBlockedName(e.name,qBlocked))qBlocked.push({name:e.name,nameKey:blockKey(e.name),id:e.id,ts:Date.now()});try{localStorage.setItem('octagon-blocked-v1',JSON.stringify(qBlocked.slice(-200)))}catch(err){}qRosters.casual.delete(id);qRosters.ranked.delete(id);if(b.dataset.qreport)window.open('support.html?report=1&id='+encodeURIComponent(e.id)+'&context=queue&ts='+encodeURIComponent(new Date().toISOString()),'_blank');qRender()}});
+ $('qblock').querySelectorAll('[data-qblock],[data-qreport]').forEach(b=>{b.onclick=()=>{const id=b.dataset.qblock||b.dataset.qreport;const e=qRoster().get(id);if(!e)return;if(!isBlockedName(e.name,qBlocked))qBlocked.push({name:e.name,nameKey:blockKey(e.name),id:e.id,ts:Date.now()});try{localStorage.setItem('octagon-blocked-v1',JSON.stringify(qBlocked.slice(-200)))}catch(err){}qRosters.casual.delete(id);qRosters.ranked.delete(id);if(b.dataset.qreport)try{sessionStorage.setItem('oct-report',JSON.stringify({name:e.name,id:e.id,context:'queue',ts:new Date().toISOString()}))}catch(err){}window.open('support.html?report=1','_blank');qRender()}});
  $('qmode-casual').className='qmode'+(ranked?'':' on');
  $('qmode-ranked').className='qmode'+(ranked?' on':'');
  $('kotarget').disabled=ranked;
@@ -1177,17 +1288,69 @@ setInterval(()=>{let changed=false;
 addEventListener('beforeunload',()=>{if(qJoined&&qNet)qNet.publish(qTopics[qMode],{type:'qleave',id:myId,name:myName,mode:qMode})});
 qRender();
 
-// Prefill from invite link ?room=XXXX-XXXX, or Game Night party in memory
-{const q=new URLSearchParams(location.search);let r=cleanRoomCode(inviteCodeFromSearch(location.search)),gnOther=false;
- if(!r){try{const mem=JSON.parse(localStorage.getItem('gn_party')||'null');
-   if(mem&&mem.code){gnOther=mem.game!=='octagon';r=cleanRoomCode(String(mem.code).toUpperCase()+'-'+String(mem.code).toUpperCase());
-     if(mem.me&&!$('name').value)$('name').value=cleanName(mem.me);}}catch(e){}}
- if(q.get('name'))$('name').value=cleanName(q.get('name'));
+// Invite link ?room=XXXX-XXXX (code only) + Game Night party entry.
+// URL hygiene (Cullen rule): no name/host in URLs, ever — strip them on
+// load and never prefill from them. Name comes from gn_party/gn_name
+// (same-origin localStorage the shell already saved), room from the
+// party code. In the Game Night frame the party auto-joins its private
+// room with ZERO extra taps (0 bots; host gets one big Start when 2+
+// are in, guests launch automatically). Standalone with a saved party:
+// prefilled + one tap, never a surprise auto-join.
+{const q=new URLSearchParams(location.search),r=cleanRoomCode(inviteCodeFromSearch(location.search));
+ if(q.has('name')||q.has('host')||q.has('me')){q.delete('name');q.delete('host');q.delete('me');
+  try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():''))}catch(e){}}
+ let gn=null;try{gn=JSON.parse(localStorage.getItem('gn_party')||'null')}catch(e){}
+ const gnCode=gn&&(!gn.game||gn.game==='octagon')&&typeof gn.code==='string'?gn.code.toUpperCase().replace(/[^A-Z]/g,''):'';
+ const gnMe=(gn&&typeof gn.me==='string'&&gn.me.trim())?cleanName(gn.me)
+  :(()=>{try{const n=localStorage.getItem('gn_name');return n&&n.trim()?cleanName(n):''}catch(e){return ''}})();
+ const framed=window.top!==window.self;
+ // Party code is 4 letters; Octagon private rooms are XXXX-XXXX.
+ // Deterministic derivation so every party phone lands in the same room.
+ const gnRoom=/^[A-Z]{4}$/.test(gnCode)?('GN'+gnCode.slice(0,2)+'-'+gnCode):'';
+ window.__gnParty=gnRoom?{code:gnCode,room:gnRoom,me:gnMe,framed,autoJoined:false}:null;
+ if(gnMe&&!$('name').value){$('name').value=gnMe;
+  $('name').dispatchEvent(new Event('input'))} // profile chip shows your name
+ window.__gnPartyRender=()=>{
+  const box=$('gnparty'),txt=$('gnpartytext'),btn=$('gnpartybtn');
+  if(!window.__gnParty){box.style.display='none';return}
+  box.style.display='block';btn.style.display='none';btn.onclick=null;
+  const n=colySnap?colySnap.players.length:0;
+  const names=colySnap?colySnap.players.map(p=>p.name+(p.me?' (you)':'')):[];
+  if(colyPhase==='waiting'){
+   if(framed&&!window.__gnChatFolded){window.__gnChatFolded=true;
+    chatAuto=true;renderChatFold()} // waiting chat must not bury the party banner
+   txt.textContent='🎉 Game Night party '+gnCode+' — in the Octagon room, no bots. '
+    +(names.length?'Here: '+names.join(', ')+'. ':'')
+    +(coly&&coly.host?(n>=2?'Everyone in? Start it!':'Waiting for your party to arrive…')
+                     :'Waiting for the host to start…');
+   if(coly&&coly.host&&n>=2){btn.style.display='';btn.textContent='▶ Start match for all ('+n+' people)';
+    btn.onclick=()=>{if(coly)coly.start()}}}
+  else if(colyPhase==='waking'||colyPhase==='joining')
+   txt.textContent='🎉 Game Night party '+gnCode+' — joining your Octagon room as '
+    +(gnMe||'you')+'… no bots, real people only.';
+  else if(colyPhase==='playing'||colyPhase==='finished')
+   txt.textContent='🎉 Game Night party '+gnCode+' — match on, no bots.';
+  else if(colyPhase==='error'){
+   txt.textContent='🎉 Game Night party '+gnCode+' — could not reach the game server. '+colyErr;
+   btn.style.display='';btn.textContent='↻ Try joining again';
+   btn.onclick=()=>{window.__gnParty.autoJoined=true;colyJoinPrivate(gnRoom)}}
+  else{
+   txt.textContent='🎉 Game Night party '+gnCode+' — your Octagon room is ready, no bots.';
+   btn.style.display='';btn.textContent='▶ Join party room as '+(gnMe||'you');
+   btn.onclick=()=>{window.__gnParty.autoJoined=true;
+    if(colyEnabled)colyJoinPrivate(gnRoom);
+    else{$('room').value=gnRoom;start('octagon',{mode:'ffa',koTarget:10,bots:0,kind:'family'})}}}};
+ if(window.__gnParty&&framed)$('leavebtn').textContent='✕ Leave to party';
  if(r){$('room').value=r;document.getElementById('familydetails').open=true;renderInvite();
   if(gnOther){$('roommsg').textContent='Game Night party '+r+' loaded — Play joins your party, no bots. Clear the code for solo practice.';if(colyEnabled)renderColy()}
   else if(colyEnabled){$('roommsg').textContent='Invite '+r+' — joining server room…';colyJoinPrivate(r)}
   else $('roommsg').textContent='Invite '+r+' loaded. Add name, tap Join room.'}
- else if(colyEnabled)renderColy()}
+ else if(window.__gnParty){$('room').value=gnRoom;renderInvite();
+  if(framed){window.__gnParty.autoJoined=true; // zero extra taps in party
+   if(colyEnabled)colyJoinPrivate(gnRoom);
+   else start('octagon',{mode:'ffa',koTarget:10,bots:0,kind:'family'})}}
+ else if(colyEnabled)renderColy();
+ window.__gnPartyRender()}
 // Pointer lock: request synchronously inside the click handler (before any
 // await) so the user-activation window is still open. Chrome returns a
 // Promise that rejects if re-locking too soon after Esc (~1.25s cooldown)
@@ -1202,6 +1365,9 @@ let prevB=false,prevX=false,prevRT=false,prevLB=false,prevRB=false,prevBack=fals
 let bobPhase=0,swayX=0,swayY=0,prevYaw=0,prevPitch=0,landDip=0,fallSpeed=0,prevShieldState='full';
 const clampNum=(v,a,b)=>Math.max(a,Math.min(b,v));
 let mouseAds=false,padAds=false,touchAds=false,mouseHeld=false,touchHeld=false,touchMove={x:0,y:0},lastFromPad=false;
+let descopeLatch=false,scoped=false,koStreak=0,lastKoAt=0,medalTimer=0; // backlog18 Halo zoom/descope+medals
+function showMedal(text){const m=$('medal');if(!m)return;m.textContent=text;m.classList.add('show');clearTimeout(medalTimer);medalTimer=setTimeout(()=>m.classList.remove('show'),2600)}
+function noteKO(){const now=performance.now();koStreak=now-lastKoAt<4500?koStreak+1:1;lastKoAt=now;showMedal(koStreak>=4?'🏆 RAMPAGE!':koStreak===3?'🔥 TRIPLE KILL':koStreak===2?'⚡ DOUBLE KILL':'💀 KO!')}
 let settings=cleanSettings(JSON.parse(localStorage.getItem('oct-settings')||'{}'));
 {const sens=$('sens'),fov=$('fov');
  const apply=()=>{settings=cleanSettings({sensitivity:+sens.value,fov:+fov.value});
@@ -1276,7 +1442,7 @@ function showWeaponModel(){const id=activeWeapon(lo).id;
  for(const k in gunModels)gunModels[k].visible=k===id;
  muzzle.position.set(...MUZZLE_AT[id])}
 function swapWeapon(slot){if(!started||matchOver)return;
- if(swapTo(lo,slot,performance.now())){sfx('draw');swapStartedAt=performance.now();showWeaponModel()}}
+ if(swapTo(lo,slot,performance.now())){sfx('draw');swapStartedAt=performance.now();showWeaponModel();announceWeapon()}}
 // Trigger pull: hold-to-fire, burst+cooldown in weapons.js gate the rate.
 function shoot(fromPad=false){if(!started||matchOver||roundResetAt)return;if(colyPlaying()){colyFireNow();return}
  lastFromPad=fromPad;const w=activeWeapon(lo);
@@ -1473,7 +1639,9 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   if(started&&back&&!prevBack)start(map=='octagon'?'splash':'octagon',mode);prevBack=back;
   setPadText(gp.mapping==='standard'?'🎮 Xbox · RT shoot · LT aim · LB 💣 · RB melee · Y swap · B slide'
    :'🎮 controller (non-standard mapping — buttons may differ)')}
- ads=mouseAds||padAds||touchAds;
+ if(!(mouseAds||padAds||touchAds))descopeLatch=false;
+ ads=(mouseAds||padAds||touchAds)&&!descopeLatch&&['br','sniper'].includes(activeWeapon(lo).id);scoped=ads;
+ {const sc=$('scope');if(sc)sc.style.display=scoped?'block':'none';const ce=$('cross');if(ce)ce.style.opacity=scoped?0:1}
  if(started&&(mouseHeld||touchHeld))shoot(false); // hold-to-fire (was click-edge only: felt broken)
  mx+=touchMove.x;mz+=touchMove.y;if(Math.hypot(touchMove.x,touchMove.y)>.92)sprint=true;
  if(!started){ren.render(scene,cam);return}
@@ -1544,8 +1712,10 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   reloadT:reloadingNow()?reloadProgress(reloadStartedAt,lo.reloadingUntil,performance.now()):0,
   sprinting:sprint&&grounded&&mag>.1,kick:gunKick});
  const meleeDip=meleeAnimT>0?meleeAnimT/.28:0;
- gun.position.set((ads?0:.40)+pose.x,(ads?-.335:-.36)+pose.y-meleeDip*.18,
-  (ads?-1.22:-.95)+pose.z-meleeDip*.25);
+ const hipX=Math.min(.36,Math.max(.16,cam.aspect*.30));
+ gun.position.set((scoped?0:ads?0:hipX)+pose.x,(ads?-.335:-.33)+pose.y-meleeDip*.18,
+  (ads?-1.22:-.92)+pose.z-meleeDip*.25);
+ gun.visible=!scoped;
  gun.rotation.set(pose.rotX-meleeDip*.7,0,pose.rotZ);
  // dynamic crosshair: gap = real spread/bloom/move; red on target
  const crossEl=$('cross');
@@ -1619,8 +1789,10 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  document.querySelector('#shieldbar').style.width=(100*vitals.shield/SHIELD_MAX)+'%';
  document.querySelector('#hpbar').style.width=(100*vitals.hp/HP_MAX)+'%';
  {const ss=shieldState(vitals.shield,SHIELD_MAX,vitals.sinceDamage);
-  $('shieldwrap').className=ss==='recharging'?'recharging':ss==='down'?'down':'';
-  if(ss==='full'&&prevShieldState==='recharging')sfx('recharge');
+  $('shieldwrap').className=(ss==='recharging'?'recharging':ss==='down'?'down':'')
+   +(vitals.shield>0&&vitals.shield<=20?' low':'');
+  if(ss==='full'&&prevShieldState==='recharging'){sfx('recharge');
+   const f=$('shieldflash');f.style.opacity=.85;setTimeout(()=>f.style.opacity=0,90)}
   prevShieldState=ss;
   $('hpbar').classList.toggle('low',vitals.hp<=15);
   const rw=$('reloadwrap');
@@ -1641,9 +1813,10 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
    (i===lo.active&&performance.now()<(lo.drawUntil||0)?' drawing':'')+'"><span class=k>'+(i+1)+'</span> '+w.name+
    '<br><span class=a>'+(w.kind==='melee'?'F / RB':lo.ammo[i]+'/'+w.mag+' · +'+lo.reserve[i])+'</span></div>').join('');
   document.querySelector('#help').innerHTML=
-   (reloadingNow()?'⟳ RELOADING… · ':'')+(ads?'🎯 ADS · ':'')+'1–4 swap · G grenade · F melee'}
+   (reloadingNow()?'⟳ RELOADING… · ':'')+(ads?'🔭 ZOOM · ':'')+'1–4 swap · G grenade · F melee · hold aim = zoom (shot = descope)'}
 
  document.querySelector('#hplabel').textContent='🛡️ '+Math.ceil(vitals.shield)+' · HP '+Math.ceil(vitals.hp);
+ {const ba=$('bigammo');if(ba){const st=ammoState(lo.ammo[lo.active],wNow.mag);ba.className=st==='ok'?'':st;ba.innerHTML='<div class=w>'+wNow.name.toUpperCase()+'</div><span class=n>'+(wNow.kind==='melee'?'∞':lo.ammo[lo.active])+'</span> <span class=r>/ '+(wNow.kind==='melee'?'melee':lo.reserve[lo.active])+'</span>'}}
  document.querySelector('#pillYou').textContent=mode==='duel'?(match.roundWins.you||0):ko;
  document.querySelector('#pillFoe').textContent=colyActive()?peerKOs:(mode==='duel'?(match.roundWins.bot0||0):deaths);
  if(!matchOver&&started){const tk=tickTimer(roundTimer,dt);roundTimer={left:tk.left};
@@ -1677,17 +1850,18 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
  get match(){return{mode:match.mode,round:match.round,roundWins:{...match.roundWins},kos:{...match.kos},over:match.over}},
  get liveGrenades(){return liveGrenades.length},
  get shots(){return shots},get hits(){return hits},get botShots(){return botShots},
- get deaths(){return deaths},get sliding(){return slideT>0},get ads(){return ads},
+ get deaths(){return deaths},get sliding(){return slideT>0},get ads(){return ads},get scoped(){return scoped},get medal(){return $('medal')?.textContent||''},get koStreak(){return koStreak},
  get reloading(){return reloadingNow()},get muted(){return muted},
- get version(){return 'v2026.12.22-bots-off-party'},get settings(){return{...settings}},
+ get version(){return 'v2026.12.22-backlog18-exciting-party'},get settings(){return{...settings}},
  get playSel(){return{...playSel}},get hudQuiet(){return document.body.classList.contains('hud-quiet')},
  get chat(){return{collapsed:chatHidden||chatAuto,auto:chatAuto,manual:chatHidden,unread:chatUnread}},
  chatCollapseNow:()=>{chatAuto=true;renderChatFold()},
  get feedback(){return{dmgTotal:dmgStack.total,kind:dmgStack.kind,killfeed:killfeed.length}},
+ get peerWeapon(){const p=[...peers.values()][0];return p?p.weapon||null:null},get peerTracer(){return peerTracerCount},
  get modelVisible(){return Object.keys(gunModels).filter(k=>gunModels[k].visible)},
  get viewArms(){let a=0,h=0;const m=gunModels[activeWeapon(lo).id];m.traverse(o=>{if(o.userData.arm)a++;if(o.userData.hand)h++});return{arms:a,hands:h}},
  get botArms(){return bots.map(b=>{let a=0;b.g.traverse(o=>{if(o.userData.arm)a++});return a})},
- get drawUntil(){return lo.drawUntil||0},get queue(){return{online:qOnline,joined:qJoined,phase:qPhase,mode:qMode,count:qRoster().size,counts:{casual:qRosters.casual.size,ranked:qRosters.ranked.size},names:[...qRoster().values()].map(e=>e.name),waitSec:qWaitSec(),scope:qScope,botCount}},get rank(){return{elo:rankProfile.elo,tier:rankTier().label,placements:rankProfile.placements,wins:rankProfile.wins,losses:rankProfile.losses,casual:rankProfile.casual,unlocked:rankedUnlocked(rankProfile),kind:matchKind,oppElo,peerKOs}},get netStatus(){return netStatus},get presence(){return{topic:topics?topics.base:null,peerNames:[...peers.values()].map(p=>p.name),secure:window.isSecureContext,subtle:!!(window.crypto&&window.crypto.subtle)}},get roomCode(){return roomCode},get koTarget(){return koTarget},get matchOver(){return matchOver},get ko(){return ko},get peerKOs(){return peerKOs},get inviteUrl(){return roomCode?inviteUrl():''},get qrShown(){return $('qrwrap').style.display!=='none'&&!!$('qrimg').src},
+ get drawUntil(){return lo.drawUntil||0},get queue(){return{online:qOnline,joined:qJoined,phase:qPhase,mode:qMode,count:qRoster().size,counts:{casual:qRosters.casual.size,ranked:qRosters.ranked.size},names:[...qRoster().values()].map(e=>e.name),waitSec:qWaitSec(),scope:qScope,botCount}},get rank(){return{elo:rankProfile.elo,tier:rankTier().label,placements:rankProfile.placements,wins:rankProfile.wins,losses:rankProfile.losses,casual:rankProfile.casual,unlocked:rankedUnlocked(rankProfile),kind:matchKind,oppElo,peerKOs}},get netStatus(){return netStatus},get presence(){return{topic:topics?topics.base:null,peerNames:[...peers.values()].map(p=>p.name),secure:window.isSecureContext,subtle:!!(window.crypto&&window.crypto.subtle)}},get gnParty(){return window.__gnParty?{...window.__gnParty}:null},get myName(){return myName},get started(){return started},get roomCode(){return roomCode},get koTarget(){return koTarget},get matchOver(){return matchOver},get ko(){return ko},get peerKOs(){return peerKOs},get inviteUrl(){return roomCode?inviteUrl():''},get qrShown(){return $('qrwrap').style.display!=='none'&&!!$('qrimg').src},
  get coly(){return{enabled:colyEnabled,serverUrl:colyCfg.serverUrl,source:colyCfg.source,phase:colyPhase,sessionId:coly?coly.sessionId:'',roomId:coly?coly.roomId:'',host:!!(coly&&coly.host),code:coly?coly.code:'',seq:coly?coly.seq:0,reconnects:coly?coly.reconnects:0,chat:colyChatLog,snapshot:colySnap}},colyStart:()=>{if(coly)coly.start()},colyFire:()=>colyFireNow(),colyDrop:()=>{if(coly)coly.dropForTest()},colyLeave:()=>colyLeave(),
  start:window.start,shoot,reload,slide:()=>trySlide(0,-1),respawn:()=>respawnLocal(false),
  swap:swapWeapon,grenade:throwPlayerGrenade,melee:meleeAttack,feed,showHitmarker,
@@ -1707,6 +1881,8 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
    const dw={br:0,shotgun:1,sniper:2,fists:3}[q.get('weapon')];
    if(dw!==undefined){lo.active=dw;lo.drawUntil=0;showWeaponModel()}
    if(q.get('feedback'))showHitmarker(q.get('feedback'),42);
+   if(q.get('scope')){mouseAds=true;descopeLatch=false}
+   if(q.get('medal'))showMedal(q.get('medal'));
    if(q.get('feed'))feed('💀 You KO’d a bot · 3/10');
    if(q.get('shot'))for(const id of['chat','help','pad','score'])document.getElementById(id).style.display='none';
    if(q.get('hud')==='quiet')document.body.classList.add('hud-quiet');
@@ -1714,5 +1890,5 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
     addMsg('Mom','gg last round!');addMsg('Dad','one more?');
     if(q.get('chat')==='collapsed'){chatAuto=true;chatUnread=2;renderChatFold()}else bumpChatActivity(true)}});
   document.querySelector('#maplabel').textContent=demo.toUpperCase()+' · '+(mode==='duel'?'⚔️ DUEL first to '+DUEL_ROUND_TARGET:'FFA first to '+koTarget)+(demo==='splash'?' · NO BOTS':(mode==='duel'?' · SOLO vs BOT':' · SOLO vs BOTS'))}}
-</script><script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-menu-20261221 gn-fixlane1-20261222 -->
+</script><script src="/gn-menu.js?v=20261222-party" defer></script><!-- gn-menu-20261222-party -->
 </body></html>

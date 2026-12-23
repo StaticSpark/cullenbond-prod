@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222 gn-fixlane1-20261222 gn-voicefix-20261222 gn-overlap-20261222
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222 gn-fixlane1-20261222 gn-voicefix-20261222 gn-overlap-20261222 gn-party-autojoin-20261222
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -76,7 +76,7 @@
     "#gnFriends .st{margin-left:auto;font-size:12px;opacity:.8;font-weight:800;text-transform:uppercase;letter-spacing:.06em}" +
     "#gnFriends .none{font-size:14px;opacity:.85}" +
     "@media(min-width:900px){#gnPanel{transform:none;width:262px}#gnTab{display:none}body{padding-right:262px;box-sizing:border-box}}" +
-    "/*gn-bigtext-20261222*/#gnPanel{width:min(340px,94vw);overflow-x:hidden}#gnPanel h2,#gnPanel .sub,#gnPanel .who,#gnFriends .fr,#gnChat .m{overflow-wrap:break-word}#gnPanel .code{overflow-wrap:anywhere}#gnPanel nav{grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))}#gnPanel nav a{min-width:0;overflow-wrap:anywhere;height:auto}#gnPanel nav .ic{width:auto;flex:none}#gnPanel.min{max-width:min(250px,80vw);max-height:34dvh;overflow-y:auto;bottom:58px}#gnVoiceBtns{flex-wrap:wrap}#gnVoiceBtns button{flex:1 1 96px;white-space:normal;overflow-wrap:break-word;height:auto}#gnActions{flex-wrap:wrap}#gnActions>*{flex:1 1 100px;min-width:0;white-space:normal;overflow-wrap:break-word;height:auto}#gnChatPin{flex-wrap:wrap}#gnChatIn{flex:1 1 130px!important;min-width:0}#gnChatSend{flex:0 1 auto;white-space:normal}#gnFaces{flex-wrap:wrap}.gnFace{max-width:44%}#gnFriends .fr{flex-wrap:wrap}#gnFriends .st{margin-left:0}#gnCallPill button{overflow:hidden}"+"/*gn-overlap-20261222 tap>=44, pill/min-panel stop covering HUD+hand*/#gnPanel nav a{min-height:44px}#gnMinBtn,#gnMaxBtn{min-height:44px;min-width:64px}#gnClose{min-width:44px;min-height:44px}#gnCopy{min-height:44px;min-width:44px}#gnChatSend{min-height:44px;min-width:64px}#gnChatIn{min-height:44px;box-sizing:border-box}#gnFrameBack{min-height:44px}#gnTab{min-width:44px;min-height:72px}#gnVoiceBtns button,#gnCharBtn{min-height:48px}#gnCallPill{top:calc(8px + env(safe-area-inset-top));right:8px;padding:4px;gap:2px}#gnCallPill button{width:44px;height:44px}html.gn-frame-open #gnCallPill{top:calc(62px + env(safe-area-inset-top))}#gnPanel.min{bottom:calc(8px + env(safe-area-inset-bottom));right:8px;max-width:min(212px,60vw);max-height:none;padding:6px 8px}#gnPanel.min #gnVoiceBtns{display:none!important}#gnPanel.min #gnFaces{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none}#gnPanel.min .gnFace{width:44px;flex:0 0 44px;max-width:44px}#gnPanel.min .gnFace .animal{font-size:28px}#gnPanel.min .gnFace .nm{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gnPanel.min{display:flex;flex-direction:row;align-items:center;gap:6px}#gnPanel.min>div:first-child{order:2;flex:none}#gnPanel.min #gnVoice{order:1;min-width:0;margin:0}#gnPanel.min #gnMaxBtn{min-width:44px;padding:6px 8px}/*gn-voicefix-20261222 visible call status, never hidden in min panel*/#gnVoiceToast{position:fixed;top:calc(158px + env(safe-area-inset-top));right:8px;z-index:100000;max-width:min(250px,72vw);background:#fff8ea;color:#0a2e1a;font:800 14px/1.35 system-ui;border-radius:14px;padding:10px 12px;box-shadow:0 8px 26px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}html.gn-frame-open #gnVoiceToast{top:calc(212px + env(safe-area-inset-top))}#gnVoiceToast.on{opacity:1}#gnCallBtn.joining{background:#f5c451!important;box-shadow:0 3px 12px rgba(245,196,81,.65)}#gnPanel.min{max-height:72px}#gnPanel.min #gnFaces>div{font-size:12px!important;line-height:1.3!important;max-height:56px;overflow:hidden}";
+    "/*gn-bigtext-20261222*/#gnPanel{width:min(340px,94vw);overflow-x:hidden}#gnPanel h2,#gnPanel .sub,#gnPanel .who,#gnFriends .fr,#gnChat .m{overflow-wrap:break-word}#gnPanel .code{overflow-wrap:anywhere}#gnPanel nav{grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))}#gnPanel nav a{min-width:0;overflow-wrap:anywhere;height:auto}#gnPanel nav .ic{width:auto;flex:none}#gnPanel.min{max-width:min(250px,80vw);max-height:34dvh;overflow-y:auto;bottom:58px}#gnVoiceBtns{flex-wrap:wrap}#gnVoiceBtns button{flex:1 1 96px;white-space:normal;overflow-wrap:break-word;height:auto}#gnActions{flex-wrap:wrap}#gnActions>*{flex:1 1 100px;min-width:0;white-space:normal;overflow-wrap:break-word;height:auto}#gnChatPin{flex-wrap:wrap}#gnChatIn{flex:1 1 130px!important;min-width:0}#gnChatSend{flex:0 1 auto;white-space:normal}#gnFaces{flex-wrap:wrap}.gnFace{max-width:44%}#gnFriends .fr{flex-wrap:wrap}#gnFriends .st{margin-left:0}#gnCallPill button{overflow:hidden}"+"/*gn-overlap-20261222 tap>=44, pill/min-panel stop covering HUD+hand*/#gnPanel nav a{min-height:44px}#gnMinBtn,#gnMaxBtn{min-height:44px;min-width:64px}#gnClose{min-width:44px;min-height:44px}#gnCopy{min-height:44px;min-width:44px}#gnChatSend{min-height:44px;min-width:64px}#gnChatIn{min-height:44px;box-sizing:border-box}#gnFrameBack{min-height:44px}#gnTab{min-width:44px;min-height:72px}#gnVoiceBtns button,#gnCharBtn{min-height:48px}#gnCallPill{top:calc(8px + env(safe-area-inset-top));right:8px;padding:4px;gap:2px}#gnCallPill button{width:44px;height:44px}html.gn-frame-open #gnCallPill{top:calc(62px + env(safe-area-inset-top))}#gnPanel.min{bottom:calc(8px + env(safe-area-inset-bottom));right:8px;max-width:min(212px,60vw);max-height:none;padding:6px 8px}#gnPanel.min #gnVoiceBtns{display:none!important}#gnPanel.min #gnFaces{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none}#gnPanel.min .gnFace{width:44px;flex:0 0 44px;max-width:44px}#gnPanel.min .gnFace .animal{font-size:28px}#gnPanel.min .gnFace .nm{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gnPanel.min{display:flex;flex-direction:row;align-items:center;gap:6px}#gnPanel.min>div:first-child{order:2;flex:none}#gnPanel.min #gnVoice{order:1;min-width:0;margin:0}#gnPanel.min #gnMaxBtn{min-width:44px;padding:6px 8px}/*gn-voicefix-20261222 visible call status, never hidden in min panel*/#gnVoiceToast{position:fixed;top:calc(158px + env(safe-area-inset-top));right:8px;z-index:100000;max-width:min(250px,72vw);background:#fff8ea;color:#0a2e1a;font:800 14px/1.35 system-ui;border-radius:14px;padding:10px 12px;box-shadow:0 8px 26px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}html.gn-frame-open #gnVoiceToast{top:calc(212px + env(safe-area-inset-top))}#gnVoiceToast.on{opacity:1}#gnCallBtn.joining{background:#f5c451!important;box-shadow:0 3px 12px rgba(245,196,81,.65)}#gnPanel.min{max-height:72px}#gnPanel.min #gnFaces>div{font-size:12px!important;line-height:1.3!important;max-height:56px;overflow:hidden}@media(max-width:640px){#gnPanel.min{max-width:min(150px,42vw)}}";
   document.head.appendChild(css);
   /*gn-bigtext-20261222: detect iPhone big text / page zoom, tag <html>*/
   function gnBigText(){try{var sp=document.createElement("span");
@@ -305,7 +305,7 @@
     }
     frameWrap.style.display = "flex"; document.documentElement.classList.add("gn-frame-open"); /*gn-overlap-20261222*/
     var fr = frameWrap.querySelector("#gnFrame");
-    if (fr.getAttribute("src") !== path) fr.setAttribute("src", path); // clean URL, party in memory
+    fr.removeAttribute("src"); fr.setAttribute("src", path); // clean URL, party in memory; always fresh so the game re-reads gn_party and auto-joins
     var g = GAMES.filter(function (x) { return x[1] === path; })[0];
     frameWrap.querySelector("#gnFrameTitle").textContent = g ? g[0] : "Game";
     var p2 = null; try { p2 = JSON.parse(store("gn_party") || "null"); } catch (e) {}
@@ -318,8 +318,8 @@
     document.documentElement.classList.remove("gn-frame-open");
     if (frameWrap) {
       frameWrap.style.display = "none";
-      if (unload) { var fr2 = frameWrap.querySelector("#gnFrame");
-        if (fr2) fr2.removeAttribute("src"); } // next game starts fresh
+      var fr2 = frameWrap.querySelector("#gnFrame");
+      if (fr2) fr2.removeAttribute("src"); // next game starts fresh, always
     }
     framePushed = false;
     if (new URLSearchParams(location.search).get("game")) history.replaceState(null, "", location.pathname);
@@ -329,6 +329,12 @@
   window.__gnOpenGameBySlug = function (slug) {
     if (SLUGS[slug]) { openGame(SLUGS[slug], true); return true; } return false; };
   window.__gnCloseGame = function (unload) { closeGame(!!unload); };
+  window.addEventListener("message", function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== "gn-leave-game") return;
+    var p = null; try { p = JSON.parse(store("gn_party") || "null"); } catch (x) {}
+    if (p && p.me && p.me === p.host && window.__gnPartyBack && window.__gnPartyBack()) return;
+    if (framePushed) history.back(); else closeGame(true);
+  });
   panel.querySelectorAll("nav a").forEach(function (a) {
     var path = a.getAttribute("href");
     if (!slugOf(path)) return; // Game Night itself navigates normally

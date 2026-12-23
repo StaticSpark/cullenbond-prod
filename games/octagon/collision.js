@@ -63,10 +63,10 @@ export const DIMS = {
   RADIUS: 0.9,
   WALK_SPEED: 16,
   SPRINT_SPEED: 24,
-  GRAVITY: 196.2,
-  JUMP_VELOCITY: 50,
-  TRAMPOLINE_VELOCITY: 85,
-  WATER_BOUNCE_VELOCITY: 40,
+  GRAVITY: 140,          // backlog18 Halo hang time (was 196.2)
+  JUMP_VELOCITY: 42,     // apex 42^2/280 = 6.3 studs, same height, airtime .51s -> .60s
+  TRAMPOLINE_VELOCITY: 72, // scaled sqrt(140/196) so bounce apex unchanged
+  WATER_BOUNCE_VELOCITY: 34,
   STEP_HEIGHT: 1.0,
   FOV: 90,
   BOT_HEIGHT: 5,
