@@ -1065,7 +1065,7 @@ function qRender(){if(colyEnabled&&qMode==='casual'){renderColy();return}
   +(ranked&&e.elo!=null?' · '+e.elo+' local':''));
  $('qnames').textContent=n?('Waiting: '+names.join(', ')):'Nobody waiting yet.';
  $('qblock').innerHTML=[...roster.values()].filter(e=>e.id!==myId).map(e=>'<span>'+e.name.replace(/[<>&"]/g,'')+' <button type=button data-qblock="'+e.id+'">Block</button> <button type=button data-qreport="'+e.id+'">Report</button></span>').join(' ');
- $('qblock').querySelectorAll('[data-qblock],[data-qreport]').forEach(b=>{b.onclick=()=>{const id=b.dataset.qblock||b.dataset.qreport;const e=qRoster().get(id);if(!e)return;if(!isBlockedName(e.name,qBlocked))qBlocked.push({name:e.name,nameKey:blockKey(e.name),id:e.id,ts:Date.now()});try{localStorage.setItem('octagon-blocked-v1',JSON.stringify(qBlocked.slice(-200)))}catch(err){}qRosters.casual.delete(id);qRosters.ranked.delete(id);if(b.dataset.qreport)window.open('support.html?report=1&name='+encodeURIComponent(e.name)+'&id='+encodeURIComponent(e.id)+'&context=queue&ts='+encodeURIComponent(new Date().toISOString()),'_blank');qRender()}});
+ $('qblock').querySelectorAll('[data-qblock],[data-qreport]').forEach(b=>{b.onclick=()=>{const id=b.dataset.qblock||b.dataset.qreport;const e=qRoster().get(id);if(!e)return;if(!isBlockedName(e.name,qBlocked))qBlocked.push({name:e.name,nameKey:blockKey(e.name),id:e.id,ts:Date.now()});try{localStorage.setItem('octagon-blocked-v1',JSON.stringify(qBlocked.slice(-200)))}catch(err){}qRosters.casual.delete(id);qRosters.ranked.delete(id);if(b.dataset.qreport)window.open('support.html?report=1&id='+encodeURIComponent(e.id)+'&context=queue&ts='+encodeURIComponent(new Date().toISOString()),'_blank');qRender()}});
  $('qmode-casual').className='qmode'+(ranked?'':' on');
  $('qmode-ranked').className='qmode'+(ranked?' on':'');
  $('kotarget').disabled=ranked;
@@ -1712,5 +1712,5 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
     addMsg('Mom','gg last round!');addMsg('Dad','one more?');
     if(q.get('chat')==='collapsed'){chatAuto=true;chatUnread=2;renderChatFold()}else bumpChatActivity(true)}});
   document.querySelector('#maplabel').textContent=demo.toUpperCase()+' · '+(mode==='duel'?'⚔️ DUEL first to '+DUEL_ROUND_TARGET:'FFA first to '+koTarget)}}
-</script><script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-menu-20261221 gn-fixlane1-20261222 -->
 </body></html>

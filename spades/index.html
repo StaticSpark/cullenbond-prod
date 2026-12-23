@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d2e"><title>Spades — 4 player</title>
-<meta name="description" content="Spades 2v2 with real people: join your Game Night party code, partners across the table, bots fill empty seats. Free, no sign-up.">
+<meta name="description" content="Spades 2v2 with real people: join your Game Night party code, partners across the table, 4 real people — no bots in party games. Free, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='8' y='8' width='84' height='84' rx='16' fill='%23ffffff'/%3E%3Ctext x='50' y='72' font-size='62' text-anchor='middle' fill='%23111111'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -87,7 +87,7 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:1rem}td{paddin
 <input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
 <button class="ghost" id="joinBtn">Join with code</button>
 <button class="ghost" id="soloBtn">🤖 Practice vs bots</button>
-<p class="note">Same 4-letter code as Game Night.<br>Partners sit across. Bots fill empty seats.</p>
+<p class="note">Same 4-letter code as Game Night.<br>Partners sit across. Party = 4 real people, no bots — empty seats wait.</p>
 <p class="err" id="homeErr"></p>
 </section>
 
@@ -212,8 +212,8 @@ function teamScore(team){const ps=[team,team+2];let pts=0;
 function seatIsBot(p){if(!seats)return true;const s=seats[p];
   if(s.bot)return true;
   if(solo)return p!==0;
-  const r=roster.find(x=>x.id===s.id);
-  return !r||!r.connected;} // disconnected human -> bot plays the seat
+  return false;} // party seat: disconnected human pauses the game — no bot takeover
+function seatWaiting(p){if(solo||!seats||seats[p].bot)return false;const r=roster.find(x=>x.id===seats[p].id);return !r||!r.connected;}
 function iAmLeader(){
   if(solo)return true;
   const humans=roster.filter(r=>r.connected);
@@ -352,12 +352,12 @@ function schedule(){
     if(turn===mySeat){askBid();return;}
     if(seatIsBot(turn)){busy=true;setTimeout(()=>{busy=false;
       applyBid(turn,botBid(turn));},650);}
-    else msg("Waiting for "+seats[turn].name+" to bid…");
+    else msg(seatWaiting(turn)?("⏳ Waiting for "+seats[turn].name+" to reconnect — no bot takes their seat…"):("Waiting for "+seats[turn].name+" to bid…"));
   }else if(phase==="playing"){
     if(turn===mySeat){msg("Your turn — tap a glowing card");render();return;}
     if(seatIsBot(turn)){busy=true;setTimeout(()=>{busy=false;
       applyPlay(turn,botCard(turn));},700);}
-    else msg(seats[turn].name+"'s turn");
+    else msg(seatWaiting(turn)?("⏳ Waiting for "+seats[turn].name+" to reconnect — no bot takes their seat…"):(seats[turn].name+"'s turn"));
   }
 }
 
@@ -427,7 +427,7 @@ async function joinParty(code){
     if(room.state&&room.state.players)
       room.state.players.forEach((p,id)=>roster.push({id,name:cleanName(p.name)||"Player",connected:p.connected!==false}));
     if(phase==="lobby"||phase==="home")renderLobby();
-    else{render();schedule();} // disconnect -> bot takes the seat
+    else{render();schedule();} // disconnect -> seat waits, no bot takeover
   };
   room.onStateChange(sync);
   if(room.state&&room.state.players&&room.state.players.onAdd)room.state.players.onAdd(sync);
@@ -494,7 +494,7 @@ function leave(){
 }
 $("leaveBtn").onclick=leave;
 $("homeBtn").onclick=leave;
-/* Game Night handoff: ?party=ABCD&name=X&host=Y auto-joins the party. */
+/* Game Night handoff: party code in memory (gn_party) auto-joins; code-only ?code= links. */
 const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();
 if(GN_MEM.host)hostName=cleanName(GN_MEM.host);
 if(GN_MEM.me&&!$("nameInput").value)$("nameInput").value=cleanName(GN_MEM.me);
@@ -502,5 +502,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="spades"?normCode(G
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-menu-20261221 gn-fixlane1-20261222 -->
 </body></html>

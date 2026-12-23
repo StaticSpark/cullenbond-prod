@@ -1,3 +1,4 @@
+/* gn-fixlane1-20261222 */
 // Dominoes web: virtual-hands play (solo bots + host-authoritative party
 // via DominoNet). No scorekeeper — the game counts its own score.
 // game.js (window.DominoGame) and net.js (window.DominoNet) are vendored
@@ -15,7 +16,7 @@
   var isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
     (window.innerWidth < 760 && 'ontouchstart' in window);
   var isGuestJoin = /[?&](room|join|code|play)=/i.test(window.location.search);
-  // Friend link (?friend=ABCD-EFGH&name=...): save them on this device
+  // Friend link (?friend=ABCD-EFGH, code only): save them on this device
   // (same key/shape as the app) and say so; never splash-block it.
   var friendMatch = window.location.search.match(/[?&]friend=([A-Za-z-]{8,9})/);
   if (friendMatch) {
@@ -774,7 +775,6 @@
       el('start-party').disabled = v.players.length < 2;
       el('start-party').textContent = v.players.length < 2
         ? 'Start — waiting for another person' : 'Start game';
-      el('add-bot').hidden = true; // no bots in multiplayer rooms; practice bots only
     }
     // My hand (legal computed above for the hint)
     el('my-hand').innerHTML = myHand.map(function (t, i) {
@@ -832,7 +832,7 @@
     // Board last: boardHtml measures the board's flex remainder, which
     // is only final once hand size and chrome above/below are set.
     el('board').innerHTML = v.board.length ? boardHtml(v, ends, myTurn, legal, preview)
-      : '<span id="board-empty">' + (v.lobby ? (mode === 'guest' ? 'Waiting for host' + (v.players[0] && v.players[0].name && v.players[0].name !== 'You' ? ' ' + esc(v.players[0].name) : '') + ' to start…' : 'Text your friend the link, then Start game.') : 'First tile goes here.') + '</span>';
+      : '<span id="board-empty">' + (v.lobby ? (mode === 'guest' ? 'Waiting for host' + (v.players[0] && v.players[0].name && v.players[0].name !== 'You' ? ' ' + esc(v.players[0].name) : '') + ' to start…' : 'Tap ＋ Invite to share the link, then Start game.') : 'First tile goes here.') + '</span>';
   }
 
   function syncMyHand() {
@@ -1033,9 +1033,12 @@
         navigator.share({ title: 'Dominoes', text: 'Play dominoes with me:', url: link })
           .catch(function () { /* user cancelled the share sheet */ });
       } else {
-        // No share sheet (most desktop browsers): open the texting app
-        // with the invite prefilled; Copy link sits beside it.
-        window.location.href = 'sms:?&body=' + encodeURIComponent(msg);
+        // No share sheet: copy the invite (code-only link), no sms: jump.
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(msg).then(
+            function () { feedback('Invite copied — send it to your friend.'); },
+            function () { feedback(msg); });
+        } else feedback(msg);
       }
     };
     var doCopy = function (btn) {
@@ -1537,7 +1540,7 @@
     function (code) { el('join-code').value = code; joinParty(); }, window.DominoNet);
   // Accept the displayed XXX-XXX form too; boundary guard stops a
   // 7-letter value truncating into a different room.
-  // 21h Game Night: ?party=CODE&name=Nick — name persists via myName(),
+  // 21h Game Night: code-only handoff — name persists via myName(),
   // party code prefills the join box (server codes auto-join below).
   try {
     if (window.__DOMINOES_TRANSPORT__ !== 'colyseus' && el('mqtt-home')) el('mqtt-home').hidden = false; if (window.__DOMINOES_TRANSPORT__ !== 'colyseus' && el('solo-start')) el('solo-start').style.display = '';

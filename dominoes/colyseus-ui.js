@@ -1,3 +1,4 @@
+/* gn-fixlane1-20261222 */
 // Dominoes server-play panel (Colyseus, staged 2026-12-19).
 // Behind a config flag: ?transport=colyseus&server=ws://<Mac-IP>:2567
 // (or localStorage dominoes.transport / dominoes.gameServerUrl).
@@ -405,7 +406,7 @@
           '<input id="cx-code" maxlength="80" placeholder="CODE or paste invite link" aria-label="Room code or invite link" autocapitalize="characters" value="' + esc(savedCode) + '">' +
           '<button type="button" class="cx-big" id="cx-join" style="background:#f2c14e;margin-top:8px">Join with code</button></div>' +
           '<p class="note" style="text-align:center"><button type="button" id="cx-practice">Practice vs bots</button> ' +
-          '<a href="../game-night/" style="color:#ffd76a">\u2190 Game Night</a></p>' +
+          '<a href="../gamenight/" style="color:#ffd76a">\u2190 Game Night</a></p>' +
           (warmup.snapshot().state === 'unreachable'
             ? '<button type="button" id="cx-warm-retry">Retry waking server</button>' : '') +
           (warmup.snapshot().queued
@@ -687,7 +688,7 @@
     }
   }, true);
   draw();
-  // Arrival routing: Game Night party (?party=ABCD&name=&host=) lands
+  // Arrival routing: Game Night party (code in memory, code-only links) lands
   // the WHOLE party in one Dominoes room: host creates CODE-CODE,
   // guests join it (retrying while the host is still opening the
   // game). ?join=XXXX-XXXX auto-joins. A saved reconnect token

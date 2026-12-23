@@ -611,10 +611,10 @@
   }
 
   /* Portrait-first lobby 2026-12-20 (Cullen: landscape was a flop;
-     waiting room showed giant empty Add bot/Start blocks).
+     waiting room showed giant empty Invite/Start blocks).
      Root cause: #lobby-controls is a COLUMN, but its buttons carried
      flex:1 1 140px from the row-wrap rule — in a column that 140px
-     basis is HEIGHT, so Start/Add bot rendered as 140px+ empty
+     basis is HEIGHT, so Start rendered as 140px+ empty
      blocks and pushed Start off-screen at XL text. Lobby buttons
      now size to content: share row primary, Start compact green,
      no giant blocks, whole waiting room on one portrait screen. */
@@ -631,8 +631,6 @@
   body.lobby #start-party{min-height:60px;background:#1d9e4b;color:#fff;font-weight:900;
     box-shadow:0 4px 0 #0f5c2a}
   body.lobby #start-party:disabled{background:#5c6b4a;color:#e8ecd9;opacity:1;box-shadow:none}
-  body.lobby #add-bot{background:transparent;color:var(--muted);border:2px solid var(--card-edge);
-    min-height:48px;font-size:clamp(15px,1rem,21px)}
   @media (orientation:landscape) and (max-height:540px){
     /* Landscape still works, just not the design target: code never
        wraps, QR + buttons shrink so the whole lobby fits 390px. */
@@ -788,14 +786,13 @@ body.playing .hs-head{display:none!important}
       <div id="room-code" hidden></div>
       <p class="note" id="room-qr-note" hidden>Friends scan to join — <b>no app</b>.</p>
       <img id="room-qr" alt="Scan to join this dominoes room in a browser" hidden style="display:block;margin:10px auto;width:280px;height:280px;max-width:86vw;border-radius:4px;background:#fff;padding:8px;image-rendering:pixelated">
-      <div class="row"><button id="share-room" class="gold" type="button" hidden>Text your friend</button><button id="copy-room" type="button" hidden>Copy link</button></div>
+      <div class="row"><button id="share-room" class="gold" type="button" hidden>＋ Invite</button><button id="copy-room" type="button" hidden>Copy link</button></div>
     </div>
     <div id="lobby-share" class="row" hidden>
-      <button id="share-room-lobby" class="gold" type="button">Text your friend</button>
+      <button id="share-room-lobby" class="gold" type="button">＋ Invite</button>
       <button id="copy-room-lobby" type="button">Copy link</button>
     </div>
     <div id="lobby-controls" class="row" hidden>
-      <button id="add-bot" type="button" hidden>Add bot</button>
       <button id="start-party" class="gold" type="button">Start game</button>
     </div>
     <div id="hand-head">
@@ -830,12 +827,12 @@ body.playing .hs-head{display:none!important}
 <script src="fx.js"></script>
 <script src="colyseus.js"></script>
 <script src="colyseus-transport.js?v=20261221j"></script>
-<script src="app.js?v=20261221j"></script>
-<script src="colyseus-ui.js?v=20261221k"></script>
+<script src="app.js?v=20261222f"></script>
+<script src="colyseus-ui.js?v=20261222f"></script>
 <script src="friends.js"></script>
 <script src="themes-init.js?v=20261221j"></script>
 <script src="install.js"></script>
 <script src="footer-nav.js?v=20261221j"></script>
-<script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221 -->
+<script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-menu-20261221 gn-fixlane1-20261222 -->
 </body>
 </html>

@@ -43,13 +43,13 @@
 @media(max-width:600px){.cb-hero{padding:20px 16px 24px}.cb-hero img{width:84px;height:84px;border-radius:20px}.cb-hero h1{font-size:36px;margin:8px 0 4px}.cb-hero p{font-size:16px;margin-bottom:14px}.cb-btn{font-size:16px;padding:11px 18px;margin:3px}}
 </style>
 <div class="cb">
-<nav class="cb-nav"><img src="/game-night-horse.png" alt="Game Night logo"><a href="/game-night/"><b>Game Night</b></a><a href="#games">Apps</a><a href="#drive">Drive</a><a href="/downloads/">Downloads</a><a href="#websites">Websites</a></nav>
+<nav class="cb-nav"><img src="/game-night-horse.png" alt="Game Night logo"><a href="/gamenight/"><b>Game Night</b></a><a href="#games">Apps</a><a href="#drive">Drive</a><a href="/downloads/">Downloads</a><a href="#websites">Websites</a></nav>
 <header class="cb-hero">
 <img src="/game-night-horse.png" alt="Game Night horse with shield">
 <h1>Game Night</h1>
 <p>Hang out in the lobby with your friends — chat, talk, pick a game. Host picks, everybody plays — same party, same chat, every game. Free, no sign-up.</p>
-<a class="cb-btn" href="/game-night/">▶ Start Game Night</a>
-<a class="cb-btn" id="cbPlus" href="/game-night/" style="background:#fff;color:#0d3b24;margin-left:10px">＋ Invite friends</a>
+<a class="cb-btn" href="/gamenight/">▶ Start Game Night</a>
+<a class="cb-btn" id="cbPlus" href="/gamenight/" style="background:#fff;color:#0d3b24;margin-left:10px">＋ Invite friends</a>
 <div id="cbFriends" style="max-width:420px;margin:22px auto 0;background:rgba(0,0,0,.28);border:1px solid rgba(255,215,94,.55);border-radius:16px;padding:14px 18px;text-align:left"></div>
 <script>
 (function(){var el=document.getElementById("cbFriends");if(!el)return;
@@ -64,11 +64,11 @@ el.innerHTML='<div style="font-weight:900;color:#ffd75e;margin-bottom:6px">👥 
 '<div style="opacity:.9">No friends yet — tap ＋ Invite friends to start a party.</div>');
 var plus=document.getElementById("cbPlus");
 if(plus&&party&&party.code){plus.onclick=function(e){e.preventDefault();
-var link="https://cullenbond.com/game-night/?code="+party.code;
+var link="https://cullenbond.com/gamenight/?code="+party.code;
 var text="Join my Game Night party 🎉 "+link+" (party code "+party.code+")";
 if(navigator.share)navigator.share({title:"Game Night",text:text,url:link}).catch(function(){});
 else if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){plus.textContent="✓ Invite copied";});
-else location.href="sms:?&body="+encodeURIComponent(text);};}})();
+else if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){plus.textContent="✓ Invite copied";});else plus.textContent="Party code: "+party.code;};}})();
 </script>
 </header>
 <section class="cb-sec" id="games"><h2>Apps under Game Night</h2><p class="cb-sub">Game Night is the hangout — every app lives under it, same party and chat. Free on the web; pick one in the lobby or jump straight in.</p>
@@ -81,7 +81,7 @@ else location.href="sms:?&body="+encodeURIComponent(text);};}})();
 <a class="cb-card" style="background:#14532d" href="/poker/"><span class="cb-ico" style="background:#111;color:#f2c14e;border:6px dashed #f2c14e;border-radius:50%;width:92px;height:92px;font-size:24px;font-weight:900">100</span><b>Poker · Chips</b>Five-card draw for Chips — 1 white, 25 green, 100 black, 500 purple. Free Chips, no real money.</a>
 <a class="cb-card" style="background:#7a1d1d" href="/blackjack/"><span class="cb-ico">🂡</span><b>Blackjack</b>Beat the dealer. Bet your Chips, hit, stand, double.</a>
 <a class="cb-card" style="background:#8a2e5e" href="/pong/"><span class="cb-ico">🔴</span><b>Pong</b>Whole table, your side vs their side. Arc it, bounce it, knock it out.</a>
-<a class="cb-card" style="background:#0d3b24" href="/game-night/"><img class="cb-horse" src="/game-night-horse.png" alt=""><b>Party lobby</b>Chat, invite with ＋, and move together from game to game.</a>
+<a class="cb-card" style="background:#0d3b24" href="/gamenight/"><img class="cb-horse" src="/game-night-horse.png" alt=""><b>Party lobby</b>Chat, invite with ＋, and move together from game to game.</a>
 <a class="cb-card" style="background:#333" href="/games/octagon/"><span class="cb-ico"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="32,6 68,6 94,32 94,68 68,94 32,94 6,68 6,32" fill="#14231a"/><polygon points="37,20 63,20 80,37 80,63 63,80 37,80 20,63 20,37" fill="#f2c14e"/><circle cx="50" cy="50" r="13" fill="#14231a"/><circle cx="50" cy="50" r="5" fill="#d92323"/></svg></span><b>Octagon</b>Fast PvP arena shooting in the browser.</a>
 </div></section>
 <section class="cb-sec" id="drive"><h2>Slow Drive</h2><p class="cb-sub">Shorter miles. Less fuel.</p>
@@ -100,7 +100,7 @@ else location.href="sms:?&body="+encodeURIComponent(text);};}})();
 <footer class="cb-foot">Cullen Bond · Game Night · Video games · Slow Drive</footer></div>
 <!-- cb-icons-20261221-big-solid domino-marble-20261221 -->
 <!-- cb-games-focus-20261221 no-ai no-little-bank -->
-<script src="/gn-menu.js?v=20261221e" defer></script><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-menu-20261221d gn-fixlane1-20261222 -->
 <!-- gn-plus-20261221 -->
 <!-- gn-discord-20261221 -->
 </body>

@@ -1,3 +1,4 @@
+/* gn-fixlane1-20261222 */
 // Darts web: canvas board, slingshot pull-back throw, bots.
 // All rules live in logic.js (window.DartsLogic); this file is DOM +
 // canvas + localStorage only. ?demo=1 seeds a mid-game for screenshots
@@ -85,7 +86,7 @@
       ['party','name','host','code','join'].forEach(function (k) { _u.searchParams.delete(k); });
       window.history.replaceState(null, '', _u.pathname + (_u.search || '')); } catch (e) {}
     var back = el('gn-back');
-    if (back && party) back.href = '../game-night/'; // clean, party in memory
+    if (back && party) back.href = '../gamenight/'; // clean, party in memory
     if (!party) return;
     var note = el('party-note');
     if (note) {
@@ -1812,7 +1813,6 @@
         (roomStarted ? state.remaining[pl.id] : 'ready') + '</b></div>';
     }).join('');
     var canStart = role === 'host' && !roomStarted;
-    el('add-bot-room').hidden = true; // no bots in multiplayer rooms; practice bots only
     el('start-room').hidden = !canStart;
     el('start-room').disabled = roster.length < 2 || !netReady;
     el('start-room').textContent = '▶ Start';
@@ -1993,7 +1993,7 @@
     var msg = 'Play darts with me: ' + link;
     share.onclick = function () {
       if (navigator.share) navigator.share({ title: 'Darts room ' + state.roomCode, text: msg, url: link });
-      else window.location.href = 'sms:?&body=' + encodeURIComponent(msg);
+      else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { setRoomStatus('Invite copied — send it to your friend.'); });
     };
     if (copy) {
       copy.hidden = false;
