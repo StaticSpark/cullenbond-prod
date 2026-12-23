@@ -379,7 +379,7 @@ function endHand(){
   const over=scores[0]>=500||scores[1]>=500||scores[0]<=-200||scores[1]<=-200;
   const aWon=scores[0]>scores[1];
   const leader=iAmLeader();
-  $("panel").innerHTML=`<h2>${over?("🏆 "+esc(aWon?seats[0].name+" + "+seats[2].name:seats[1].name+" + "+seats[3].name)+" win!"):"Hand over"}</h2>
+  $("panel").innerHTML=`<h2>${over?("🏆 "+esc(aWon?seats[0].name+" + "+seats[2].name:seats[1].name+" + "+seats[3].name)+" win!"):(a===b?"🤝 Hand tied "+scores[0]+" to "+scores[1]:"🏆 "+esc(a>b?seats[0].name+" + "+seats[2].name:seats[1].name+" + "+seats[3].name)+" win the hand — lead "+Math.max(scores[0],scores[1])+" to "+Math.min(scores[0],scores[1]))}</h2><!--spades-winner-20261223-->
   <table><tr><td></td><td>Bid</td><td>Won</td></tr>
   ${[0,1,2,3].map(p=>`<tr><td>${esc(seats[p].name)}${seats[p].bot?" 🤖":""}</td><td>${bids[p]===0?"Nil":bids[p]}</td><td>${tricksWon[p]}</td></tr>`).join("")}
   <tr><td><b>${esc(seats[0].name)} + ${esc(seats[2].name)}</b></td><td colspan="2"><b>${a>=0?"+":""}${a} → ${scores[0]}</b></td></tr>
@@ -573,5 +573,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="spades"?normCode(G
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js?v=20261223a" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-menu-20261221 -->
 </body></html>

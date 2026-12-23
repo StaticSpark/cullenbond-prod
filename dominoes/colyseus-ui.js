@@ -472,6 +472,16 @@
         : '') +
       '<p class="note" id="cx-marker">Build swarm-2026-12-21i \u00b7 dom-startfix-20261223 \u00b7 web</p>';
     wire();
+    /*dom-winner-20261223 winner banner must be on screen, not below fold*/
+    var _ph = pub ? pub.phase : '';
+    if (_ph === 'roundOver' || _ph === 'matchOver') {
+      /*dom-winner3 re-renders reset scroll: keep winner banner in view*/
+      setTimeout(function(){ var _rb=document.getElementById('cx-round'); if(!_rb)return;
+        var r=_rb.getBoundingClientRect();
+        if (r.top < 64 || r.bottom > window.innerHeight) { _rb.scrollIntoView({block:'center'}); window.scrollBy(0,-90); }
+      }, 60);
+    }
+    draw._lastPhase = _ph;
     if (focusId === 'cx-code' || focusId === 'cx-name') {
       var fe = document.getElementById(focusId);
       if (fe) { fe.focus();

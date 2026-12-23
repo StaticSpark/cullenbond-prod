@@ -74,6 +74,8 @@ input::placeholder{color:#9fc7ae}
 .panel td:last-child{text-align:right;font-weight:900;color:#F2B33D}
 .panel .big{width:100%;margin-top:10px}
 .panel ul{text-align:left;line-height:1.5;font-size:1.02rem;padding-left:22px;margin:8px 0}
+/*games-b-bigtext-20261223 party code wraps at 200%, never clips*/
+#partyCode{min-width:0;overflow-wrap:anywhere}
 </style></head><body><main>
 <div class="toprow"><a href="../game-night/">♞ Game Night</a><h1>PONG</h1>
 <button class="ghost" id="rulesBtn" style="flex:none;min-height:40px">Rules</button></div>
@@ -427,8 +429,8 @@ function endGame(winnerTeam,why){
   phase="over";stopMeter();$("throwBtn").disabled=true;
   $("arcBtn").disabled=$("bounceBtn").disabled=true;
   const won=winnerTeam===myTeam;
-  msg((won?"🏆 Your side wins!":"🏆 "+teamNames(winnerTeam)+" win!")+" "+why);
-  $("panel").innerHTML=`<h2>${won?"🏆 Your side wins!":"🏆 "+esc(teamNames(winnerTeam))+" win!"}</h2>
+  msg((won?"🏆 Your side wins!":"🏆 "+teamNames(winnerTeam)+" wins!" /*pong-winner-20261223 grammar*/)+" "+why);
+  $("panel").innerHTML=`<h2>${won?"🏆 Your side wins!":"🏆 "+esc(teamNames(winnerTeam))+" wins!"}</h2>
     <p>${esc(why)} Cups left — yours ${cupsLeft(myTeam)}, theirs ${cupsLeft(1-myTeam)}.</p>
     <table>${players.map((p,i)=>`<tr><td>${p.team===myTeam?"🔵":"🔴"} ${esc(p.name)}${p.bot?" 🤖":""}</td><td>${indiv[i]} sunk</td></tr>`).join("")}</table>
     ${iAmLeader()?`<button class="big" id="againBtn">▶ Play again</button>`
@@ -607,5 +609,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="pong"?normCode(GN_
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js?v=20261223a" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-menu-20261221 -->
 </body></html>

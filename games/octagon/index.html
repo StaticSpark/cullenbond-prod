@@ -322,8 +322,41 @@ body.touch #slots{transform:translateX(-50%) scale(.8);transform-origin:bottom c
 #version{display:block;width:fit-content;max-width:100%;margin:6px auto;white-space:normal;word-break:break-all;line-height:1.35}
 #hudversion{left:10px;right:auto!important;top:112px!important;max-width:min(46vw,220px);white-space:normal;word-break:break-all;text-align:left;line-height:1.3;background:#0009;border-radius:8px;padding:2px 7px}
 @media(max-width:640px){#menu{padding-right:74px}}
+
+/* hudfix-20261223 QA lane: reserve GN call-pill column (right 84px) in HUD,
+   marker one line, NADE fits its circle, big-text 200% wraps in-viewport */
+#pills{left:calc(50% - 42px);max-width:calc(100vw - 96px)}
+.pill{min-width:0;overflow-wrap:anywhere}
+#shieldwrap,#hpwrap{left:calc(50% - 42px)!important;max-width:calc(100vw - 170px)}
+#maplabel{left:calc(50% - 42px);max-width:min(56vw,430px);white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+#rankpill{left:calc(50% - 42px);max-width:calc(100vw - 100px);white-space:normal;overflow-wrap:anywhere;text-align:center}
+#bigammo{right:84px;max-width:calc(100vw - 100px);overflow-wrap:anywhere}
+#bigammo .w{overflow-wrap:anywhere}
+#killfeed{right:84px;top:216px;max-width:calc(100vw - 100px)}
+.kf{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;text-align:right}
+#hudsound{right:auto;left:12px;top:98px}
+#hudversion{left:10px;right:auto!important;top:186px!important;width:max-content;max-width:calc(100vw - 100px);white-space:normal;word-break:normal;overflow-wrap:anywhere}
+#leavebtn{max-width:46vw;white-space:normal;overflow-wrap:anywhere;height:auto}
+#nades{max-width:46vw;overflow-wrap:anywhere;box-sizing:border-box}
+.tbtn{box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.15;padding:4px;max-width:42vw;height:auto;min-height:72px}
+#t-fire{min-height:92px}
+#t-nade{left:14px;width:84px;min-height:84px;font-size:14px;line-height:1.3}
+#medal{white-space:normal;max-width:92vw;text-align:center;overflow-wrap:anywhere;line-height:1.2}
+#banner{max-width:92vw;box-sizing:border-box;overflow-wrap:anywhere}
+#slots{max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+.slot{box-sizing:border-box;overflow-wrap:anywhere}
+body.touch .slot{width:48px;min-width:0;padding:6px 2px;font-size:11px}
+body.touch #slots{left:8px;transform:scale(.8);transform-origin:bottom left;max-width:calc(100vw - 168px)}
+#chat{max-width:calc(100vw - 100px);box-sizing:border-box}
+#chathead{flex-wrap:wrap}
+.msg{overflow-wrap:anywhere}
+@media(max-width:640px){#bigammo{right:84px}#killfeed{right:84px}
+#pills{left:104px;transform:none;max-width:calc(100vw - 196px);flex-wrap:wrap}
+#shieldwrap,#hpwrap{left:104px!important;transform:none!important;width:min(430px,calc(100vw - 196px))!important}
+#maplabel{left:104px;transform:none;width:calc(100vw - 196px);max-width:calc(100vw - 196px);text-align:center}
+#rankpill{left:104px;transform:none;width:calc(100vw - 196px);max-width:calc(100vw - 196px)}}
 </style></head>
-<body><div id=menu><div id=profilechip aria-label="Your profile and local rank"><span class=ava id=chipava>F</span><span><span class=pname id=chipname>Family</span><br><span class=prank id=chiprank>Unranked · local</span></span></div><div><h1>OCTAGON</h1><div id=version style="font-weight:800;opacity:.85">v2026.12.22-backlog18-exciting-party</div><button id=xlbtn type=button class=alt aria-pressed=false>XL</button><button id=soundbtn type=button class=alt aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇 Sound off</button><p class=tagline>🏖️ Splash = real people, no bots · Octagon solo vs bots</p>
+<body><div id=menu><div id=profilechip aria-label="Your profile and local rank"><span class=ava id=chipava>F</span><span><span class=pname id=chipname>Family</span><br><span class=prank id=chiprank>Unranked · local</span></span></div><div><h1>OCTAGON</h1><div id=version style="font-weight:800;opacity:.85">v2026.12.23-backlog18-hudfix</div><button id=xlbtn type=button class=alt aria-pressed=false>XL</button><button id=soundbtn type=button class=alt aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇 Sound off</button><p class=tagline>🏖️ Splash = real people, no bots · Octagon solo vs bots</p>
 <div id=gnparty style="display:none;background:linear-gradient(180deg,#14532d,#052e16);border:2px solid #ffd75e;border-radius:16px;padding:12px;margin:10px auto;max-width:560px"><div id=gnpartytext style="font-weight:900;font-size:18px;line-height:1.4"></div><button id=gnpartybtn type=button style="display:none;margin-top:8px"></button></div>
 <div id=playrow role=group aria-label="Play: Octagon solo against bots, Splash real people no bots">
 <button id=play type=button aria-label="Casual free-for-all, solo against bots"><svg class=mapthumb viewBox="0 0 118 52" aria-hidden=true><rect width=118 height=52 fill="#0b3d39"/><polygon points="38,6 80,6 96,18 96,34 80,46 38,46 22,34 22,18" fill="#147d6f" stroke="#5edecd" stroke-width="2"/><circle cx=59 cy=26 r=9 fill=none stroke="#ffd21f" stroke-width="2.5"/><rect x=30 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=78 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=54 y=8 width=10 height=7 fill="#ffd75e"/><rect x=54 y=37 width=10 height=7 fill="#ffd75e"/></svg><span>▶ Casual FFA · vs bots</span></button>
@@ -348,14 +381,14 @@ body.touch #slots{transform:translateX(-50%) scale(.8);transform-origin:bottom c
 <div id=qrwrap style="display:none"><img id=qrimg alt="QR code to join this family room" width=180 height=180 style="background:#fff;border-radius:12px;padding:8px"><div>Scan to join this room</div></div>
 <p id=roommsg>Family only. Blank = solo (Splash still no bots).</p></div></details>
 </div></div></div>
-<div id=hud><div id=pills><div class="pill you" id=pillYou>0</div><div class="pill timer" id=top>1:30</div><div class="pill foe" id=pillFoe>0</div></div><div id=hudversion style="position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;opacity:.8;text-shadow:0 1px 3px #000">v2026.12.22-backlog18-exciting-party</div><button id=hudsound type=button aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇</button><button id=leavebtn type=button aria-label="Leave match, back to lobby">✕ Leave</button><canvas id=tracker width=236 height=236 aria-label="Motion tracker"></canvas><div id=maplabel>OCTAGON · FFA</div><div id=rankpill style="display:none"></div><div id=score>SHIELD 70 · HP 45<br>KO 0/10</div><div id=cross><span class="tick t"></span><span class="tick b"></span><span class="tick l"></span><span class="tick r"></span><span class="tick dot"></span></div><div id=dmgdir></div><div id=killfeed></div><div id=reloadwrap><div id=reloadbar></div></div><div id=ammoprompt></div><div id=help>1–4 swap · G grenade · F melee</div><div id=pad>🎮 no controller — press any Xbox button</div><div id=shieldwrap><div id=shieldbar></div></div><div id=hpwrap><div id=hpbar></div></div><div id=hplabel>🛡️ 70 · HP 45</div><div id=nades>💣 ●●</div><div id=bigammo><div class=w>BATTLE RIFLE</div><span class=n>36</span> <span class=r>/ 108</span></div><div id=scope><div class=ring></div></div><div id=medal></div><div id=slots></div><div id=hitmark>✕</div><div id=dmgnum></div></div><div id=chat><div id=chathead>🏠 <span id=roomcode>Solo</span><button id=copy type=button>Copy invite</button><button id=hidechat type=button>Hide</button><button id=toqueue type=button>🌐 Queue</button></div>
+<div id=hud><div id=pills><div class="pill you" id=pillYou>0</div><div class="pill timer" id=top>1:30</div><div class="pill foe" id=pillFoe>0</div></div><div id=hudversion style="position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;opacity:.8;text-shadow:0 1px 3px #000">v2026.12.23-backlog18-hudfix</div><button id=hudsound type=button aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇</button><button id=leavebtn type=button aria-label="Leave match, back to lobby">✕ Leave</button><canvas id=tracker width=236 height=236 aria-label="Motion tracker"></canvas><div id=maplabel>OCTAGON · FFA</div><div id=rankpill style="display:none"></div><div id=score>SHIELD 70 · HP 45<br>KO 0/10</div><div id=cross><span class="tick t"></span><span class="tick b"></span><span class="tick l"></span><span class="tick r"></span><span class="tick dot"></span></div><div id=dmgdir></div><div id=killfeed></div><div id=reloadwrap><div id=reloadbar></div></div><div id=ammoprompt></div><div id=help>1–4 swap · G grenade · F melee</div><div id=pad>🎮 no controller — press any Xbox button</div><div id=shieldwrap><div id=shieldbar></div></div><div id=hpwrap><div id=hpbar></div></div><div id=hplabel>🛡️ 70 · HP 45</div><div id=nades>💣 ●●</div><div id=bigammo><div class=w>BATTLE RIFLE</div><span class=n>36</span> <span class=r>/ 108</span></div><div id=scope><div class=ring></div></div><div id=medal></div><div id=slots></div><div id=hitmark>✕</div><div id=dmgnum></div></div><div id=chat><div id=chathead>🏠 <span id=roomcode>Solo</span><button id=copy type=button>Copy invite</button><button id=hidechat type=button>Hide</button><button id=toqueue type=button>🌐 Queue</button></div>
 
 <div id=msgs><div class="msg sys">Family chat. Enter to type.</div></div>
 <div id=chatrow><input id=chatin maxlength=140 placeholder="Text your family…" autocomplete=off><button id=send type=button>Send</button></div>
 <div id=presence>Just you</div></div></div>
 <div id=vignette></div><div id=shieldflash></div><div id=banner></div><div id=endbar><div style="font-weight:900;margin-bottom:4px">Match over</div><div id=endresult></div><button id=rematch type=button>↻ Rematch</button><button id=requeue type=button class=alt>🌐 Queue</button></div>
 
-<div id=touch><button class=tbtn id=t-fire>FIRE</button><button class=tbtn id=t-jump>JUMP</button><button class=tbtn id=t-ads>ADS</button><button class=tbtn id=t-swap>SWAP</button><button class=tbtn id=t-nade>💣 NADE</button><button class=tbtn id=t-melee>MELEE</button></div>
+<div id=touch><button class=tbtn id=t-fire>FIRE</button><button class=tbtn id=t-jump>JUMP</button><button class=tbtn id=t-ads>ADS</button><button class=tbtn id=t-swap>SWAP</button><button class=tbtn id=t-nade aria-label="Grenade">💣<br>NADE</button><button class=tbtn id=t-melee>MELEE</button></div>
 <script src="./colyseus.js"></script><script type=importmap>{"imports":{"three":"./three.module.js"}}</script>
 <script type=module>
 import * as THREE from 'three';
@@ -787,6 +820,7 @@ function applyColySnapshot(snap){if(!colyWant)return;
  if(snap.phase==='finished'&&started&&!matchOver){matchOver=true;
   const w=snap.players.find(p=>p.id===snap.winner);
   banner(w&&w.me?'🏆 YOU WIN — server counted 10 KOs!':'🏁 '+(w?w.name:'Opponent')+' wins (server)',6000);
+  $('endresult').textContent=(w?(w.me?'🏆 You win':('🏆 '+w.name+' wins')):'🏁 Match over')+(w?' — '+w.kills+' KOs':''); /*oct-winner-20261223*/
   $('endbar').style.display='block';if(document.exitPointerLock)document.exitPointerLock()}
  colyPrevPhase=snap.phase;presenceText();renderColy()}
 function onColyEvent(kind,msg){const nameOf=id=>{
@@ -801,7 +835,7 @@ function onColyEvent(kind,msg){const nameOf=id=>{
  else if(kind==='hit'){peerTracer(msg.by,msg.victim);if(msg.by===coly.sessionId)showHitmarker('hit',34);
   if(msg.victim===coly.sessionId){sfx('hurt');feed('💥 '+nameOf(msg.by)+' hit you · server HP '+msg.hp)}}
  else if(kind==='ko'){peerTracer(msg.by,msg.victim);feed('💀 '+nameOf(msg.by)+' KO’d '+nameOf(msg.victim)+' · '+msg.kills+'/10');
-  if(msg.by===coly.sessionId){sfx('ko');showHitmarker('ko',34)}
+  if(msg.by===coly.sessionId){sfx('ko');showHitmarker('ko',34);noteKO()}
   if(msg.victim===coly.sessionId)banner('💀 KO’d by '+nameOf(msg.by)+' — server respawn',1800)}
  else if(kind==='started')feed('🌐 Server match started — real people, no bots');
  else if(kind==='welcome')renderColy()}
@@ -1852,7 +1886,7 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
  get shots(){return shots},get hits(){return hits},get botShots(){return botShots},
  get deaths(){return deaths},get sliding(){return slideT>0},get ads(){return ads},get scoped(){return scoped},get medal(){return $('medal')?.textContent||''},get koStreak(){return koStreak},
  get reloading(){return reloadingNow()},get muted(){return muted},
- get version(){return 'v2026.12.22-backlog18-exciting-party'},get settings(){return{...settings}},
+ get version(){return 'v2026.12.23-backlog18-hudfix'},get settings(){return{...settings}},
  get playSel(){return{...playSel}},get hudQuiet(){return document.body.classList.contains('hud-quiet')},
  get chat(){return{collapsed:chatHidden||chatAuto,auto:chatAuto,manual:chatHidden,unread:chatUnread}},
  chatCollapseNow:()=>{chatAuto=true;renderChatFold()},
@@ -1890,5 +1924,5 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
     addMsg('Mom','gg last round!');addMsg('Dad','one more?');
     if(q.get('chat')==='collapsed'){chatAuto=true;chatUnread=2;renderChatFold()}else bumpChatActivity(true)}});
   document.querySelector('#maplabel').textContent=demo.toUpperCase()+' · '+(mode==='duel'?'⚔️ DUEL first to '+DUEL_ROUND_TARGET:'FFA first to '+koTarget)+(demo==='splash'?' · NO BOTS':(mode==='duel'?' · SOLO vs BOT':' · SOLO vs BOTS'))}}
-</script><script src="/gn-menu.js?v=20261223a" defer></script><!-- gn-menu-20261222-party -->
+</script><script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-menu-20261222-party -->
 </body></html>

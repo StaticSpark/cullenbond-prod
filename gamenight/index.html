@@ -953,6 +953,7 @@ let gnLive=false, gnGen=0, gnBackoff=3000; /*gn-presence-20261222*/
 const gnSent={};function gnSend(t,force){if(!room)return;const now=Date.now();
   if(!force&&gnSent[t]&&now-gnSent[t]<4000)return;gnSent[t]=now;
   try{room.send('chat',{text:t});}catch(e){}}
+function gnAnnounceChar(){if(!room||!S)return;gnSend("GN_CHAR2:"+S.me+":"+myAnimal()+":"+Date.now(),true);} /*gn-charfix3-20261223 nonce: identical GN_CHAR repeats eaten upstream*/
 let votes={}; // name -> gameId
 let friendCodes={}; // name -> friend code (GN_FRIEND / invite param)
 /*gn-character-20261222*/const CHARACTERS=[["🦊", "Fox"], ["🐼", "Panda"], ["🦉", "Owl"], ["🐸", "Frog"], ["🐵", "Monkey"], ["🦁", "Lion"], ["🐯", "Tiger"], ["🐰", "Bunny"], ["🐻", "Bear"], ["🐱", "Cat"], ["🐶", "Dog"], ["🐧", "Penguin"]];
@@ -972,9 +973,9 @@ function pickCharacter(e){if(!charOk(e))return;
   if(S&&S.me)saveChar(S.me,e);
   syncCharPick();if(S)renderLobby();
   try{window.dispatchEvent(new CustomEvent("gn-character",{detail:e}));}catch(x){}
-  if(room&&S)gnSend("GN_CHAR:"+S.me+":"+e,true);}
+  if(room&&S)gnSend("GN_CHAR:"+S.me+":"+e);}
 document.querySelectorAll(".charPick [data-char]").forEach(b=>b.onclick=()=>pickCharacter(b.dataset.char));
-window.addEventListener("gn-character",()=>{syncCharPick();if(S)renderLobby();});
+window.addEventListener("gn-character",e=>{syncCharPick();if(S){renderLobby();/*gn-charfix-20261223 panel pick reaches party*/if(room&&e.detail&&charOk(e.detail))gnSend("GN_CHAR:"+S.me+":"+e.detail);}});
 syncCharPick();
 /* ---- lobby chat (v21g) ---- */
 let chatMsgs=[]; // {id,name,text,ts} GN_CHAT only, deduped by server id
@@ -1147,7 +1148,9 @@ async function connectLive(){
         if(S.me===S.host){if(S.game)announcePick();gnSend('GN_HOST:'+S.host,true);gnSend('GN_MODE:'+(S.mode||'host'),true);}
         const fc=profile().friendCode;
         if(fc)gnSend("GN_FRIEND:"+S.me+":"+fc);
-        gnSend("GN_CHAR:"+S.me+":"+myAnimal());
+        gnAnnounceChar(); /*gn-charfix2/3*/
+        setTimeout(gnAnnounceChar,6500); /*past server 5msg/5s chat window*/
+        setTimeout(gnAnnounceChar,13000);
         renderLobby();
         if($("scr-games").classList.contains("on"))renderTiles();
       }
@@ -1162,6 +1165,8 @@ async function connectLive(){
           toast(next===S.me?"You're host now 👑":next+" is host now 👑");}
         return;
       }
+      if(t.startsWith("GN_CHAR2:")){const parts=t.slice(9).split(":");
+        if(parts.length>=2&&parts[0]&&charOk(parts[1])){saveChar(parts[0],parts[1]);renderLobby();}return;}
       if(t.startsWith("GN_CHAR:")){const parts=t.slice(8).split(":");
         if(parts.length===2&&parts[0]&&charOk(parts[1])){saveChar(parts[0],parts[1]);renderLobby();}return;}
       if(t.startsWith("GN_FRIEND:")){const parts=t.slice(10).split(":");
@@ -1569,7 +1574,7 @@ try{const _saved=loadSaved();
     if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
     enterLobby();}}catch(e){}
 </script>
-<script src="/gn-menu.js?v=20261223a" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
 </body>
 </html>

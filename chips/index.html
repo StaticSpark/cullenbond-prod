@@ -81,6 +81,8 @@ h1,.sub,.free,#partyLine,.tapHint,.ver,#total,#emptyHint{overflow-wrap:anywhere}
 .subRow{flex-wrap:wrap}
 .subRow a{flex:1 1 140px}
 #play,#bj,#bj2{overflow-wrap:anywhere}
+/*games-b-bigtext-20261223 rack face grows with text, never clips*/
+#rack .pchip i{width:auto;min-width:50px}
 </style></head>
 <body>
 <main>
@@ -168,5 +170,5 @@ $("clearBtn").onclick=function(){DENOMS.forEach(function(d){counts[d]=0;});undoS
 render();
 })();
 </script>
-<script src="/gn-menu.js?v=20261223a" defer></script><!-- gn-menu-20261221 -->
+<script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-menu-20261221 -->
 </body></html>
