@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222 gn-fixlane1-20261222
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222 gn-fixlane1-20261222 gn-voicefix-20261222 gn-overlap-20261222
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -76,7 +76,7 @@
     "#gnFriends .st{margin-left:auto;font-size:12px;opacity:.8;font-weight:800;text-transform:uppercase;letter-spacing:.06em}" +
     "#gnFriends .none{font-size:14px;opacity:.85}" +
     "@media(min-width:900px){#gnPanel{transform:none;width:262px}#gnTab{display:none}body{padding-right:262px;box-sizing:border-box}}" +
-    "/*gn-bigtext-20261222*/#gnPanel{width:min(340px,94vw);overflow-x:hidden}#gnPanel h2,#gnPanel .sub,#gnPanel .who,#gnFriends .fr,#gnChat .m{overflow-wrap:break-word}#gnPanel .code{overflow-wrap:anywhere}#gnPanel nav{grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))}#gnPanel nav a{min-width:0;overflow-wrap:anywhere;height:auto}#gnPanel nav .ic{width:auto;flex:none}#gnPanel.min{max-width:min(250px,80vw);max-height:34dvh;overflow-y:auto;bottom:58px}#gnVoiceBtns{flex-wrap:wrap}#gnVoiceBtns button{flex:1 1 96px;white-space:normal;overflow-wrap:break-word;height:auto}#gnActions{flex-wrap:wrap}#gnActions>*{flex:1 1 100px;min-width:0;white-space:normal;overflow-wrap:break-word;height:auto}#gnChatPin{flex-wrap:wrap}#gnChatIn{flex:1 1 130px!important;min-width:0}#gnChatSend{flex:0 1 auto;white-space:normal}#gnFaces{flex-wrap:wrap}.gnFace{max-width:44%}#gnFriends .fr{flex-wrap:wrap}#gnFriends .st{margin-left:0}#gnCallPill button{overflow:hidden}";
+    "/*gn-bigtext-20261222*/#gnPanel{width:min(340px,94vw);overflow-x:hidden}#gnPanel h2,#gnPanel .sub,#gnPanel .who,#gnFriends .fr,#gnChat .m{overflow-wrap:break-word}#gnPanel .code{overflow-wrap:anywhere}#gnPanel nav{grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))}#gnPanel nav a{min-width:0;overflow-wrap:anywhere;height:auto}#gnPanel nav .ic{width:auto;flex:none}#gnPanel.min{max-width:min(250px,80vw);max-height:34dvh;overflow-y:auto;bottom:58px}#gnVoiceBtns{flex-wrap:wrap}#gnVoiceBtns button{flex:1 1 96px;white-space:normal;overflow-wrap:break-word;height:auto}#gnActions{flex-wrap:wrap}#gnActions>*{flex:1 1 100px;min-width:0;white-space:normal;overflow-wrap:break-word;height:auto}#gnChatPin{flex-wrap:wrap}#gnChatIn{flex:1 1 130px!important;min-width:0}#gnChatSend{flex:0 1 auto;white-space:normal}#gnFaces{flex-wrap:wrap}.gnFace{max-width:44%}#gnFriends .fr{flex-wrap:wrap}#gnFriends .st{margin-left:0}#gnCallPill button{overflow:hidden}"+"/*gn-overlap-20261222 tap>=44, pill/min-panel stop covering HUD+hand*/#gnPanel nav a{min-height:44px}#gnMinBtn,#gnMaxBtn{min-height:44px;min-width:64px}#gnClose{min-width:44px;min-height:44px}#gnCopy{min-height:44px;min-width:44px}#gnChatSend{min-height:44px;min-width:64px}#gnChatIn{min-height:44px;box-sizing:border-box}#gnFrameBack{min-height:44px}#gnTab{min-width:44px;min-height:72px}#gnVoiceBtns button,#gnCharBtn{min-height:48px}#gnCallPill{top:calc(8px + env(safe-area-inset-top));right:8px;padding:4px;gap:2px}#gnCallPill button{width:44px;height:44px}html.gn-frame-open #gnCallPill{top:calc(62px + env(safe-area-inset-top))}#gnPanel.min{bottom:calc(8px + env(safe-area-inset-bottom));right:8px;max-width:min(212px,60vw);max-height:none;padding:6px 8px}#gnPanel.min #gnVoiceBtns{display:none!important}#gnPanel.min #gnFaces{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none}#gnPanel.min .gnFace{width:44px;flex:0 0 44px;max-width:44px}#gnPanel.min .gnFace .animal{font-size:28px}#gnPanel.min .gnFace .nm{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gnPanel.min{display:flex;flex-direction:row;align-items:center;gap:6px}#gnPanel.min>div:first-child{order:2;flex:none}#gnPanel.min #gnVoice{order:1;min-width:0;margin:0}#gnPanel.min #gnMaxBtn{min-width:44px;padding:6px 8px}/*gn-voicefix-20261222 visible call status, never hidden in min panel*/#gnVoiceToast{position:fixed;top:calc(158px + env(safe-area-inset-top));right:8px;z-index:100000;max-width:min(250px,72vw);background:#fff8ea;color:#0a2e1a;font:800 14px/1.35 system-ui;border-radius:14px;padding:10px 12px;box-shadow:0 8px 26px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}html.gn-frame-open #gnVoiceToast{top:calc(212px + env(safe-area-inset-top))}#gnVoiceToast.on{opacity:1}#gnCallBtn.joining{background:#f5c451!important;box-shadow:0 3px 12px rgba(245,196,81,.65)}";
   document.head.appendChild(css);
   /*gn-bigtext-20261222: detect iPhone big text / page zoom, tag <html>*/
   function gnBigText(){try{var sp=document.createElement("span");
@@ -233,6 +233,25 @@
         off.map(function(f){return friendRow(f.nickname,false);}).join("") +
         (!on.length && !off.length ? '<div class="none">No friends yet — tap ＋ Invite above.</div>' : "");
     }
+    /*gn-voicefix-20261222: faces follow the live name/party, not load-time.
+      Skipped while in a call (voice roster owns faces then).*/
+    var fc = panel.querySelector("#gnFaces");
+    if (fc && !(window.__gnVoice && window.__gnVoice.joined)) {
+      var typed = "";
+      var ni = document.querySelector("#joinName") || document.querySelector("#name");
+      if (ni && ni.value) typed = ni.value.trim();
+      var shownMe = me2 || typed;
+      var list = [];
+      if (shownMe) list.push([shownMe, "you"]);
+      if (host2 && host2 !== shownMe) list.push([host2, "host"]);
+      ((p2 && p2.local) || []).forEach(function(n){
+        if (n && n !== shownMe && n !== host2) list.push([n, ""]); });
+      fc.innerHTML = list.length ? list.map(function(u){
+        return '<div class="gnFace" data-vname="' + esc(u[0]) + '"><span class="animal">' +
+          animalFor(u[0]) + '<span class="mouth"></span></span><div class="nm">' + esc(u[0]) +
+          (u[1] === "host" ? " 👑" : u[1] === "you" ? " (you)" : "") + "</div></div>";
+      }).join("") : '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">pick your name in Game Night</a> and your animal shows here.</div>';
+    }
   }
   function gnInvite(btn) {
     var p3 = null; try { p3 = JSON.parse(store("gn_party") || "null"); } catch (e) {}
@@ -274,7 +293,7 @@
       frameWrap = document.createElement("div"); frameWrap.id = "gnFrameWrap";
       frameWrap.style.cssText = "position:fixed;inset:0;z-index:99990;background:#07281a;display:flex;flex-direction:column";
       frameWrap.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b3d24;color:#fff;font:900 15px system-ui">' +
-        '<button id="gnFrameBack" style="background:#ffd75e;color:#07281a;border:0;border-radius:10px;padding:8px 14px;font:900 15px system-ui;cursor:pointer">← Party</button>' +
+        '<button id="gnFrameBack" style="background:#ffd75e;color:#07281a;border:0;border-radius:10px;padding:8px 14px;min-height:44px;font:900 15px system-ui;cursor:pointer">← Party</button>' +
         '<span id="gnFrameTitle">Game Night</span><span style="margin-left:auto;opacity:.85;font-size:13px">inside Game Night</span></div>' +
         '<iframe id="gnFrame" title="Game inside Game Night" style="flex:1;border:0;width:100%;background:#fff" allow="microphone; camera; autoplay"></iframe>';
       document.body.appendChild(frameWrap);
@@ -284,7 +303,7 @@
         if (framePushed) history.back(); else closeGame();
       };
     }
-    frameWrap.style.display = "flex";
+    frameWrap.style.display = "flex"; document.documentElement.classList.add("gn-frame-open"); /*gn-overlap-20261222*/
     var fr = frameWrap.querySelector("#gnFrame");
     if (fr.getAttribute("src") !== path) fr.setAttribute("src", path); // clean URL, party in memory
     var g = GAMES.filter(function (x) { return x[1] === path; })[0];
@@ -296,6 +315,7 @@
     if (push) { history.pushState({gnGame: path}, "", "?game=" + slugOf(path)); framePushed = true; }
   }
   function closeGame(unload) {
+    document.documentElement.classList.remove("gn-frame-open");
     if (frameWrap) {
       frameWrap.style.display = "none";
       if (unload) { var fr2 = frameWrap.querySelector("#gnFrame");
@@ -333,7 +353,7 @@
      deflated+base64, chunked, and paced. Muted by default: joining voice
      never opens a live mic; tap again to talk. No TURN server yet, so
      some strict NATs may fail to connect (said honestly in the panel). */
-  var vRoom = null, vStream = null, vMuted = true, vJoined = false, vJoining = false;
+  var vRoom = null, vStream = null, vMuted = true, vJoined = false, vJoining = false, vListenOnly = false; /*gn-voicefix-20261222*/
   var vPeers = {}; // sessionId -> {pc,name,el,an,muted}
   var vChunks = {}; // from|id -> {parts:[],n,kind}
   var vSendQ = [], vSendTimes = [], vSeq = 0;
@@ -346,10 +366,26 @@
   var callBtn = pill.querySelector("#gnCallBtn"), pillMic = pill.querySelector("#gnPillMic");
   pill.querySelector("#gnPillExpand").onclick = function () { var min = panel.classList.contains("min"); setMin(!min, true); if (min) panel.classList.add("open"); };
   var msg = panel.querySelector("#gnVoiceMsg");
+  /*gn-voicefix-20261222: status the user can SEE even with panel minimized*/
+  var vToast = document.createElement("div"); vToast.id = "gnVoiceToast";
+  vToast.setAttribute("role", "status"); document.body.appendChild(vToast);
+  var vToastT = null;
+  function showVoiceToast(text, ms) {
+    vToast.textContent = text; vToast.classList.add("on");
+    clearTimeout(vToastT);
+    vToastT = setTimeout(function(){ vToast.classList.remove("on"); }, ms || 5200);
+  }
+  function withTimeout(p, ms, label) {
+    return Promise.race([p, new Promise(function(_, rej){
+      setTimeout(function(){ rej(new Error(label || "timeout")); }, ms); })]);
+  }
   var facesEl = panel.querySelector("#gnFaces");
   function vMe() {
     var p = null; try { p = JSON.parse(store("gn_party") || "null"); } catch (e) {}
-    return { code: (p && p.code) || "", me: (p && p.me) || store("gn_name") || "" };
+    var typed = "";
+    var ni = document.querySelector("#joinName") || document.querySelector("#name");
+    if (ni && ni.value) typed = ni.value.trim();
+    return { code: (p && p.code) || "", me: (p && p.me) || store("gn_name") || typed };
   }
   function renderFaces(list) {
     if (!facesEl) return;
@@ -438,10 +474,11 @@
       return vPeers[k].pc && vPeers[k].pc.connectionState === "connected";
     }).length;
     if (!vJoined) return;
-    msg.textContent = (vMuted ? "🔇 You're muted. " : "🎤 You're live. ") +
+    msg.textContent = (vListenOnly ? "🎧 Listening only (no mic). Tap mic to try your microphone. "
+                        : vMuted ? "🔇 You're muted. " : "🎤 You're live. ") +
       (names.length ? "In voice: " + names.join(", ") + (connected ? " · connected ✓" : " · connecting…")
                     : "You're first in the call — friends tap the green 📞 phone to join.");
-    window.__gnVoice = { joined: vJoined, muted: vMuted, peers: names, connected: connected,
+    window.__gnVoice = { joined: vJoined, muted: vMuted, listenOnly: vListenOnly, peers: names, connected: connected,
       states: Object.keys(vPeers).map(function (k) { return vPeers[k].pc ? vPeers[k].pc.connectionState : "?"; }) };
   }
   function refreshVoiceFaces() {
@@ -458,6 +495,7 @@
     var peer = { pc: pc, name: name, muted: true, el: null };
     vPeers[sid] = peer;
     if (vStream) vStream.getTracks().forEach(function (tr) { pc.addTrack(tr, vStream); });
+    else { try { pc.addTransceiver("audio", { direction: "recvonly" }); } catch (e) {} } /*gn-voicefix listen-only can hear*/
     pc.ontrack = function (ev) {
       var stream = ev.streams[0];
       var el = document.createElement("audio");
@@ -520,46 +558,73 @@
   function setMicBtn() {
     micBtn.classList.toggle("on", vJoined && !vMuted);
     micBtn.disabled = !vJoined;
-    micBtn.textContent = !vJoined ? "🔇 Muted" : (vMuted ? "🔇 Muted · tap to talk" : "🎤 Talking · tap to mute");
+    micBtn.textContent = !vJoined ? "🔇 Muted" : vListenOnly ? "🎧 Listening only · tap for mic"
+      : (vMuted ? "🔇 Muted · tap to talk" : "🎤 Talking · tap to mute");
     callBtn.classList.toggle("incall", vJoined);
+    callBtn.classList.toggle("joining", !!vJoining); /*gn-voicefix yellow while joining*/
     callBtn.setAttribute("aria-label", vJoined ? "Hang up" : "Join voice call");
     callBtn.title = vJoined ? "Hang up" : "Join voice call";
     pillMic.textContent = vJoined && !vMuted ? "🎤" : "🔇";
     pillMic.classList.toggle("off", !vJoined);
     pillMic.classList.toggle("live", vJoined && !vMuted);
-    pillMic.title = !vJoined ? "Join the call first" : (vMuted ? "Tap to talk" : "Pause (mute)");
+    pillMic.title = !vJoined ? "Join the call first" : vListenOnly ? "Tap to try your microphone"
+      : (vMuted ? "Tap to talk" : "Pause (mute)");
   }
   function leaveVoice() {
     Object.keys(vPeers).forEach(dropPeer);
     if (vStream) vStream.getTracks().forEach(function (t) { t.stop(); });
     vStream = null;
     if (vRoom) { try { vRoom.leave(); } catch (e) {} vRoom = null; }
-    vJoined = false; vMuted = true; vSendQ = [];
+    vJoined = false; vMuted = true; vSendQ = []; vListenOnly = false; vJoining = false;
     setMicBtn(); msg.textContent = "Call ended. Tap the green 📞 phone to join again.";
-    window.__gnVoice = { joined: false, muted: true, peers: [], connected: 0, states: [] };
+    showVoiceToast("Call ended. Tap the green 📞 phone to join again.", 3200);
+    window.__gnVoice = { joined: false, muted: true, listenOnly: false, peers: [], connected: 0, states: [] };
   }
   function joinVoice() {
     var who = vMe();
-    if (!who.code || !who.me) { msg.textContent = "Join a party first — voice is for your party."; return; }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) {
-      msg.textContent = "Voice not available in this browser."; return;
+    if (!who.code || !who.me) {
+      msg.textContent = "Join a party first — voice is for your party.";
+      showVoiceToast("Join a party first — voice is for your party. 🎉");
+      return;
     }
-    vJoining = true; msg.textContent = "📞 Joining call…";
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+    if (!window.RTCPeerConnection) {
+      msg.textContent = "Voice not available in this browser.";
+      showVoiceToast("Voice isn't available in this browser.");
+      return;
+    }
+    vJoining = true; vListenOnly = false; setMicBtn();
+    msg.textContent = "📞 Joining call…";
+    showVoiceToast("📞 Joining call…", 9000);
+    /*gn-voicefix-20261222: no mic (emulator/blocked/hung permission) must
+      not strand the phone green — join listening-only, red in-call,
+      hear the party; mic tap retries the microphone.*/
+    var micP = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+      ? withTimeout(navigator.mediaDevices.getUserMedia(
+          { audio: { echoCancellation: true, noiseSuppression: true } }), 8000, "mic-timeout")
+      : Promise.reject(new Error("no-media-devices"));
+    micP
       .then(function (s) {
-        vStream = s; vMuted = true;
+        vStream = s; vMuted = true; vListenOnly = false;
         s.getAudioTracks().forEach(function (t) { t.enabled = false; }); // muted by default
-        return loadColyseus();
       })
+      .catch(function () {
+        vStream = null; vMuted = true; vListenOnly = true;
+        showVoiceToast("🎧 No microphone — joining listening-only. You can hear your party; tap the mic to try again.", 7000);
+      })
+      .then(function () { return withTimeout(loadColyseus(), 10000, "sdk-timeout"); })
       .then(function () {
         var server = store("gn_voice_server") || "wss://colyseus-server-production-41edf067.up.railway.app";
         var client = new window.Colyseus.Client(server);
-        return client.joinOrCreate("darts", { queue: "private", code: "GNV-" + who.code, name: who.me });
+        return withTimeout(client.joinOrCreate("darts",
+          { queue: "private", code: "GNV-" + who.code, name: who.me }), 12000, "join-timeout");
       })
       .then(function (room) {
         vRoom = room; vJoined = true; vJoining = false;
         setMicBtn(); refreshVoiceFaces();
-        analyserFor(vStream, who.me);
+        showVoiceToast(vListenOnly
+          ? "🎧 You're in the call, listening only. Tap the mic to try your microphone."
+          : "📞 You're in the call — muted. Tap the mic to talk.", 5200);
+        if (vStream) analyserFor(vStream, who.me);
         room.onMessage("chat", function (m) {
           if (!m || typeof m.text !== "string" || m.text.indexOf("GNV1|") !== 0) return;
           if (m.from === room.sessionId) return;
@@ -595,8 +660,12 @@
         room.onLeave(function () { if (vJoined) { leaveVoice(); msg.textContent = "Call disconnected — tap the green 📞 phone to rejoin."; } });
       })
       .catch(function (e) {
-        vJoining = false; setMicBtn();
-        msg.textContent = "Couldn't join voice — allow microphone, check connection, tap again.";
+        vJoining = false; vJoined = false; vListenOnly = false;
+        if (vStream) { vStream.getTracks().forEach(function(t){ t.stop(); }); vStream = null; }
+        setMicBtn();
+        msg.textContent = "Couldn't join the call — check connection, tap the green 📞 phone again.";
+        showVoiceToast("Couldn't join the call — check connection, tap the green 📞 phone again.", 7000);
+        window.__gnVoice = { joined: false, muted: true, listenOnly: false, peers: [], connected: 0, states: [] };
       });
   }
   callBtn.onclick = function () {
@@ -606,6 +675,33 @@
   };
   function toggleMute() {
     if (vJoining || !vJoined) return;
+    if (vListenOnly || !vStream) { /*gn-voicefix: retry mic, then re-offer*/
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showVoiceToast("🎧 Still no microphone here — you're listening only."); return;
+      }
+      showVoiceToast("🎤 Trying your microphone…", 9000);
+      withTimeout(navigator.mediaDevices.getUserMedia(
+        { audio: { echoCancellation: true, noiseSuppression: true } }), 8000, "mic-timeout")
+        .then(function (s) {
+          vStream = s; vListenOnly = false; vMuted = false;
+          s.getAudioTracks().forEach(function (t) { t.enabled = true; });
+          Object.keys(vPeers).forEach(function (sid) {
+            var peer = vPeers[sid];
+            if (peer && peer.pc) {
+              s.getTracks().forEach(function (tr) {
+                try { peer.pc.addTrack(tr, s); } catch (e) {} });
+              offerTo(sid, peer.name);
+              vSignal(sid, "m", "0");
+            }
+          });
+          setMicBtn(); refreshVoiceFaces(); analyserFor(vStream, vMe().me);
+          showVoiceToast("🎤 Microphone on — you're live.");
+        })
+        .catch(function () {
+          showVoiceToast("🎧 Microphone still unavailable — listening only. Allow mic, then tap mic again.", 7000);
+        });
+      return;
+    }
     vMuted = !vMuted;
     if (vStream) vStream.getAudioTracks().forEach(function (t) { t.enabled = !vMuted; });
     setMicBtn(); refreshVoiceFaces();

@@ -203,6 +203,7 @@ footer{white-space:normal;overflow-wrap:break-word;line-height:1.35}
 html.gn-big .tiles{grid-template-columns:1fr}
 html.gn-big .tile{text-align:center}
 html.gn-big main{padding-bottom:320px!important}
+/*gn-overlap-20261222 tap targets >=44 + room for pill/min-panel*/.cacts button{min-height:44px}#members .remove{width:44px;height:44px;flex-basis:44px}#members li .share{min-height:44px!important}#chatBlocked button{min-height:44px;padding:8px 14px}#footerLeave{min-height:44px;min-width:44px}
 </style>
 </head>
 <body>
@@ -313,7 +314,7 @@ html.gn-big main{padding-bottom:320px!important}
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222 · gn-bigtext-20261222</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222 · gn-bigtext-20261222 · gn-voicefix-20261222</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -1539,7 +1540,7 @@ try{const _saved=loadSaved();
     if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
     enterLobby();}}catch(e){}
 </script>
-<script src="/gn-menu.js?v=20261222f" defer></script><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261222g" defer></script><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
 </body>
 </html>
