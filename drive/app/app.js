@@ -6,6 +6,9 @@ import {
   createRecorderSession, addRecorderFix, stopRecorderSession, sessionMiles,
   dailyMiles, todayMiles, formatElapsed, sanitizeRecorder,
   sanitizeGarage, selectedVehicle,
+  addRecentPlace, parseRecentPlaces, removeRecentPlace, searchRecentPlaces, mergeSuggestions,
+  scenicConsentFromStore, parseScenicFeatures, scenicQuery, scenicCenters,
+  pickScenicCandidate, evaluateScenicWeb,
 } from './logic.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,6 +22,7 @@ const state = {
 // Leaflet state MUST be declared before setXl()->drawMap() runs at
 // boot (?xl=1 TDZ crash, leg19): drawMap reads `leaflet` immediately.
 let leaflet = null, leafletLines = [], leafletTried = false;
+let scenicOn = false; // consent, default OFF; loaded from store in Garage section
 $('fromInput').value = 'Clairemont Mesa, San Diego';
 $('toInput').value = 'Bonita Cove, San Diego';
 if (params.get('xl') === '1') setXl(true);
@@ -33,44 +37,74 @@ function setXl(on) {
 $('xlBtn').addEventListener('click', () =>
   setXl(!document.documentElement.classList.contains('xl')));
 
-// ---------- place fields: local suggestions + Nominatim fallback ----------
+// ---------- recent searches: this browser only, never uploaded ----------
+const RECENT_KEY = 'drive.webRecent.v1';
+const loadRecent = () => { try { return parseRecentPlaces(JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')); } catch { return []; } };
+const saveRecent = (list) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* private mode */ } };
+const rememberRecent = (place) => saveRecent(addRecentPlace(loadRecent(), place));
+
+// ---------- place fields: recent + local suggestions + Nominatim fallback ----------
 function wireField(inputId, listId, key) {
   const input = $(inputId), list = $(listId);
   let timer = null, seq = 0;
-  const render = (places) => {
+  const render = (places, status = '') => {
     list.innerHTML = '';
+    if (status) {
+      const d = document.createElement('div'); d.className = 'note'; d.textContent = status; list.append(d);
+    }
     for (const p of places) {
+      const row = document.createElement('div'); row.style.display = 'flex'; row.style.gap = '6px';
       const b = document.createElement('button');
-      b.type = 'button'; b.setAttribute('role', 'option');
-      b.innerHTML = '';
-      b.append(document.createTextNode(p.label));
+      b.type = 'button'; b.setAttribute('role', 'option'); b.style.flex = '1'; b.style.minHeight = '52px';
+      b.append(document.createTextNode(`${p.recent ? '🕐 ' : ''}${p.label}`));
       const s = document.createElement('small');
-      s.textContent = p.source === 'bundled' ? 'saved place' : 'OpenStreetMap';
+      s.textContent = p.recent ? 'recent · on this device' : p.source === 'bundled' ? 'saved place' : 'OpenStreetMap';
       b.append(s);
       b.addEventListener('click', () => {
-        state[key] = p; input.value = p.label; list.innerHTML = '';
+        state[key] = p; input.value = p.label; list.innerHTML = ''; rememberRecent(p);
       });
-      list.append(b);
+      row.append(b);
+      if (p.recent) {
+        const del = document.createElement('button');
+        del.type = 'button'; del.textContent = '✕'; del.style.minWidth = '52px'; del.style.minHeight = '52px';
+        del.setAttribute('aria-label', `Delete recent search ${p.label}`);
+        del.addEventListener('click', () => { saveRecent(removeRecentPlace(loadRecent(), p.label)); render(places.filter((x) => x.label !== p.label)); });
+        row.append(del);
+      }
+      list.append(row);
+    }
+    if (places.some((p) => p.recent)) {
+      const clear = document.createElement('button');
+      clear.type = 'button'; clear.textContent = 'Clear recent searches'; clear.style.minHeight = '52px';
+      clear.addEventListener('click', () => { saveRecent([]); render(places.filter((p) => !p.recent)); });
+      list.append(clear);
     }
   };
   input.addEventListener('input', () => {
     state[key] = findPlace(input.value); // exact typed place resolves locally
-    const local = searchPlaces(input.value);
-    render(local);
+    const recent = searchRecentPlaces(input.value, loadRecent());
+    const local = mergeSuggestions({ recent, local: searchPlaces(input.value) });
+    render(local, input.value.trim().length >= 3 ? 'Searching places…' : '');
     clearTimeout(timer);
     const q = input.value.trim(), mySeq = ++seq;
     if (q.length < 3) return;
     timer = setTimeout(async () => { // debounced remote fallback
       try {
         const res = await fetch(nominatimUrl(q), { headers: { Accept: 'application/json' } });
-        if (!res.ok || mySeq !== seq) return;
+        if (mySeq !== seq) return;
+        if (!res.ok) throw new Error(`place search ${res.status}`);
         const hits = (await res.json()).map((h) => ({
           label: h.display_name, name: h.display_name,
           lat: Number(h.lat), lon: Number(h.lon), source: 'nominatim',
         })).filter((h) => Number.isFinite(h.lat));
-        // Explicit place wins; otherwise San Diego bias ranks nearby first.
-        render(rankPlaces([...local, ...hits], q).slice(0, 6));
-      } catch { /* offline: local suggestions already shown */ }
+        // Recent (max 2) first, live results unmasked; exact typed
+        // place ranks first among bundled+remote.
+        const ranked = rankPlaces([...searchPlaces(q), ...hits], q);
+        const merged = mergeSuggestions({ recent: searchRecentPlaces(q, loadRecent()), local: ranked });
+        render(merged, merged.length ? '' : `No places found for “${q}” — check spelling.`);
+      } catch {
+        if (mySeq === seq) render(local, 'Live place search failed (offline?) — recent + saved places still work.');
+      }
     }, 450);
   });
 }
@@ -155,6 +189,14 @@ $('addVehBtn').addEventListener('click', () => {
   saveGarage(); renderGarage(); reprice();
 });
 renderGarage();
+scenicOn = scenicConsentFromStore(store.get('drive.webScenic.v1', null));
+renderScenicBtn();
+$('scenicBtn').addEventListener('click', () => {
+  scenicOn = !scenicOn;
+  store.set('drive.webScenic.v1', scenicOn);
+  scenicKey = '';
+  renderScenicBtn(); renderScenic();
+});
 function reprice() {
   if (!state.routes.length) return;
   for (const r of state.routes) Object.assign(r, estimateFuel({
@@ -238,7 +280,84 @@ function fixtureRoutes() {
 }
 
 // ---------- route cards + handoff ----------
+// ---------- scenic suggestions: consent DEFAULT OFF ----------
+// Off = no fetch, no card. On = one Overpass check of public OSM
+// features near the longer route; honest-empty shows a plain
+// no-suggestion note, never a fake scenic claim.
+let scenicKey = '', scenicSeq = 0;
+const scenicFeedback = () => {
+  const raw = store.get('drive.webScenicFeedback.v1', []);
+  return Array.isArray(raw) ? raw.filter((f) => f && ['liked', 'skipped'].includes(f.kind)) : [];
+};
+function renderScenicBtn() {
+  $('scenicBtn').textContent = `🌅 Scenic suggestions: ${scenicOn ? 'ON' : 'off'}`;
+  $('scenicBtn').setAttribute('aria-pressed', String(scenicOn));
+}
+async function renderScenic() {
+  const card = $('scenicCard'), note = $('scenicNote');
+  if (!scenicOn || state.routes.length < 2) {
+    scenicSeq += 1; card.hidden = true; card.innerHTML = ''; note.textContent = '';
+    return;
+  }
+  const pick = pickScenicCandidate(state.routes);
+  if (!pick) { card.hidden = true; note.textContent = ''; return; }
+  const key = `${state.routes.map((r) => r.miles.toFixed(2)).join('/')}|${veh().mpg}|${veh().price}`;
+  if (key === scenicKey) return;
+  scenicKey = key;
+  const seq = ++scenicSeq;
+  note.textContent = '🌅 Checking public map data for a scenic way…';
+  let features = [], fetchNote = null;
+  try {
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `data=${encodeURIComponent(scenicQuery(scenicCenters(pick.candidate.coords || [])))}`,
+    });
+    if (!res.ok) throw new Error(`Overpass ${res.status}`);
+    features = parseScenicFeatures(await res.json());
+    if (!features.length) fetchNote = 'no coast, water, park or viewpoint mapped near this route';
+  } catch (e) { fetchNote = `scenic map check failed (${e.message})`; }
+  if (seq !== scenicSeq) return;
+  const skippedRecent = scenicFeedback()
+    .filter((f) => f.kind === 'skipped' && Date.now() - f.at <= 30 * 86400000).length;
+  const result = evaluateScenicWeb({
+    routes: state.routes, features,
+    vehicle: { mpg: veh().mpg, price: veh().price },
+    enabled: scenicOn, skippedRecent,
+  });
+  if (!result.suggest) {
+    card.hidden = true; card.innerHTML = '';
+    note.textContent = `🌅 Scenic check: ${fetchNote || result.reason} — no suggestion.`;
+    return;
+  }
+  note.textContent = '';
+  card.hidden = false; card.innerHTML = '';
+  const title = document.createElement('h3'); title.textContent = `🌅 ${result.card.title}`;
+  const cost = document.createElement('p'); cost.className = 'eta'; cost.textContent = result.card.costLine;
+  card.append(title, cost);
+  for (const line of result.card.why) {
+    const w = document.createElement('p'); w.className = 'note'; w.textContent = `• ${line}`; card.append(w);
+  }
+  const row = document.createElement('div'); row.className = 'driveBtns';
+  const answer = (kind) => {
+    store.set('drive.webScenicFeedback.v1',
+      [...scenicFeedback(), { kind, at: Date.now() }].slice(-50));
+    state.selected = kind === 'liked' ? result.candidateIndex : result.shortestIndex;
+    card.hidden = true; note.textContent = '';
+    renderRoutes(); drawMap();
+  };
+  const accept = document.createElement('button');
+  accept.type = 'button'; accept.className = 'primary'; accept.textContent = 'Take the scenic way';
+  accept.addEventListener('click', () => answer('liked'));
+  const keep = document.createElement('button');
+  keep.type = 'button'; keep.textContent = 'Keep shortest';
+  keep.addEventListener('click', () => answer('skipped'));
+  row.append(accept, keep); card.append(row);
+  const foot = document.createElement('p'); foot.className = 'note';
+  foot.textContent = result.card.footer; card.append(foot);
+}
 function renderRoutes() {
+  renderScenic();
   const box = $('routeCards'); box.innerHTML = '';
   state.routes.forEach((r, i) => {
     const b = document.createElement('button');
@@ -590,6 +709,24 @@ $('recBtn').addEventListener('click', () => {
   { enableHighAccuracy: true });
 });
 renderRec();
+
+// Forget driving history (two-tap): recorded miles + recent
+// searches + scenic feedback on this device. Garage stays.
+let forgetArmed = false;
+$('forgetBtn').addEventListener('click', () => {
+  if (!forgetArmed) {
+    forgetArmed = true;
+    $('forgetBtn').textContent = 'Tap again to forget driving history';
+    return;
+  }
+  forgetArmed = false;
+  $('forgetBtn').textContent = 'Forget my driving history';
+  recSessions = []; recActive = null; persistRec(); renderRec();
+  saveRecent([]);
+  store.set('drive.webScenicFeedback.v1', []);
+  scenicKey = '';
+  $('forgetMsg').textContent = 'Driving history forgotten on this device: recorded miles, recent searches and scenic feedback cleared.';
+});
 
 // ---------- offline status (honest: shell saved, routing needs network) ----------
 function renderOffline() {

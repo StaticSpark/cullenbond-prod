@@ -1,4 +1,11 @@
-# Slow Drive Web — live at cullenbond.com/drive/app/ (web-2026-12-22c)
+# Slow Drive Web — staged web-2026-12-23a (live still web-2026-12-22c)
+
+23a staged Dec 23 2026 finish lane, NOT published by that lane: scenic
+suggestions consent toggle default OFF + honest-empty OSM check,
+forget-driving-history, recorder edge parity, recent/Miramar (already
+in tree). Coordinator batches publish to cullenbond.com/drive/app/;
+until then live remains web-2026-12-22c. Publish-prep tree + sha
+manifest: qa-review-swarm-2026-12-23/drive-finish/web-2026-12-23a/.
 
 Bigger web Drive usable on other devices. Published 2026-12-22 as additive `drive/app/` on cullenbond-prod gh-pages
 (commit f0994a3); landing `drive/index.html` + `drive/privacy.html` hashes

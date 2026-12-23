@@ -21,7 +21,7 @@
   <div class="logo">Slow Drive <span>Web</span></div>
   <div class="headBtns">
     <button id="xlBtn" type="button" aria-pressed="false">XL text</button>
-    <span class="marker">web-2026-12-22c</span>
+    <span class="marker">web-2026-12-23a</span>
   </div>
 </header>
 <main>
@@ -58,6 +58,8 @@
       </div>
     </div>
     <p id="mapNote" class="note">Schematic route map. Live street tiles need the Leaflet CDN + network; offline, this canvas still draws your route.</p>
+    <div id="scenicCard" hidden></div>
+    <p id="scenicNote" class="note" role="status"></p>
     <div id="routeCards"></div>
     <div class="handoff">
       <a id="googleLink" class="btn" target="_blank" rel="noopener" hidden>Open in Google Maps</a>
@@ -106,6 +108,10 @@
     <label>New vehicle <input id="newVehName" type="text" placeholder="e.g. Prius"></label>
     <button id="addVehBtn" type="button">Add vehicle</button>
     <p id="garageMsg" class="note" role="status"></p>
+    <button id="scenicBtn" type="button" aria-pressed="false">🌅 Scenic suggestions: off</button>
+    <p class="note">Off by default. When on, a longer route past real coast, water, parks or viewpoints (public OpenStreetMap data) may be suggested with its extra miles, minutes and fuel $. History stays on this device — nothing uploaded. No scenic map data, no suggestion.</p>
+    <button id="forgetBtn" type="button">Forget my driving history</button>
+    <p id="forgetMsg" class="note" role="status"></p>
   </section>
 
   <section class="panel" aria-label="Offline">
@@ -130,7 +136,7 @@
   <footer>
     <p>Slow Drive is a route builder, not a navigator. Check the road, obey signs and speed limits, and do not use while driving.</p>
     <p><a href="../">Slow Drive home</a> · <a href="../privacy.html">Privacy</a></p>
-    <p>Routes © OpenStreetMap contributors via OSRM · Places via Nominatim · web-2026-12-22c</p>
+    <p>Routes © OpenStreetMap contributors via OSRM · Places via Nominatim · web-2026-12-23a</p>
   </footer>
 </main>
 <script type="module" src="app.js"></script>

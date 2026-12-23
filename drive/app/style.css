@@ -74,3 +74,8 @@ html.xl .suggest small{display:block;margin-left:0}
 #recBtn{background:var(--tomato);border-color:var(--tomato);color:#FFF7ED}
 #recModes button[aria-pressed="true"],#garageList button[aria-pressed="true"]{border-color:var(--basil);background:#1E3325}
 .recDay{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);color:var(--muted)}
+
+#scenicCard{border:1px solid var(--cheese,#F5C26B);border-radius:12px;padding:14px;margin:12px 0}
+#scenicCard h3{margin:0 0 6px;font-size:1.25rem}
+#scenicCard .driveBtns{flex-wrap:wrap}
+html.xl #scenicCard .driveBtns button{flex:1 1 100%}
