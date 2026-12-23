@@ -1,8 +1,8 @@
-// Pure logic for the web Drive build (web-2026-12-22b, /drive/app/).
+// Pure logic for the web Drive build (web-2026-12-22c, /drive/app/).
 // Mirrors ideas from lib/fuel.js, lib/cities.js, lib/navigation.js,
 // lib/mapsLinks.js and lib/colors.js — reimplemented small for web,
 // no imports from the Expo app (staged only, nothing published).
-export const MARKER = 'web-2026-12-22b';
+export const MARKER = 'web-2026-12-22c';
 export const FUEL_DEFAULTS = { gas: 6, diesel: 8 }; // $/gal, editable in UI
 export const FREEWAY_COLORS = ['#d93025', '#e8710a', '#f9ab00']; // red, orange, yellow
 export const SMARTEST_COLOR = '#3FA46A';

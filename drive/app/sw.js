@@ -1,6 +1,6 @@
-// Staged PWA service worker (web-2026-12-22b): cache the app shell only.
+// Staged PWA service worker (web-2026-12-22c): cache the app shell only.
 // Routing/geocoding/tiles always go to network — never serve stale routes.
-const CACHE = 'slow-drive-web-2026-12-22b';
+const CACHE = 'slow-drive-web-2026-12-22c';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'logic.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', (e) => {

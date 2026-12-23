@@ -21,7 +21,7 @@
   <div class="logo">Slow Drive <span>Web</span></div>
   <div class="headBtns">
     <button id="xlBtn" type="button" aria-pressed="false">XL text</button>
-    <span class="marker">web-2026-12-22b</span>
+    <span class="marker">web-2026-12-22c</span>
   </div>
 </header>
 <main>
@@ -87,6 +87,7 @@
       <button id="recWalkBtn" type="button" aria-pressed="false">🚶 Walk</button>
     </div>
     <button id="recBtn" class="primary" type="button">⏺ Record drive</button>
+    <h3>Last 3 days</h3>
     <div id="recHistory"></div>
     <p class="note">Keep this page open while recording — a web page cannot record in the background, and we won't pretend it can. Miles stay on this device.</p>
   </section>
@@ -115,7 +116,7 @@
 
   <section class="panel waitlist" aria-label="Waitlist">
     <h2>Phone app waitlist</h2>
-    <p class="note">App Store / Google Play estimated January 1, 2027. One launch email, no spam, no confirmation email — this page confirms your spot. Your email is stored only for that message; joining is optional.</p>
+    <p class="note">App Store / Google Play estimated January 1, 2027. One launch email, no spam, no confirmation email. If the waitlist backend isn't live yet, this page will say so plainly and your email will not be stored — no fake signup. Joining is optional.</p>
     <form id="wlForm" action="/api/waitlist" method="POST">
       <input type="hidden" name="source" value="web-app">
       <label>Email <input id="wlEmail" type="email" name="email" required placeholder="you@example.com"></label>
@@ -129,7 +130,7 @@
   <footer>
     <p>Slow Drive is a route builder, not a navigator. Check the road, obey signs and speed limits, and do not use while driving.</p>
     <p><a href="../">Slow Drive home</a> · <a href="../privacy.html">Privacy</a></p>
-    <p>Routes © OpenStreetMap contributors via OSRM · Places via Nominatim · web-2026-12-22b</p>
+    <p>Routes © OpenStreetMap contributors via OSRM · Places via Nominatim · web-2026-12-22c</p>
   </footer>
 </main>
 <script type="module" src="app.js"></script>

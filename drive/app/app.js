@@ -555,7 +555,7 @@ function renderRec() {
   $('recWalkBtn').setAttribute('aria-pressed', String(recMode === 'walk'));
   $('recBtn').textContent = recActive ? '■ Stop recording' : `⏺ Record ${recMode}`;
   const hist = $('recHistory'); hist.innerHTML = '';
-  for (const d of dailyMiles(all).slice(0, 7)) {
+  for (const d of dailyMiles(all).slice(0, 3)) { // Cullen: last ~3 days
     const row = document.createElement('div'); row.className = 'recDay';
     const a = document.createElement('span'); a.textContent = d.day;
     const b = document.createElement('span');
