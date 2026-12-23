@@ -204,6 +204,12 @@ html.gn-big .tiles{grid-template-columns:1fr}
 html.gn-big .tile{text-align:center}
 html.gn-big main{padding-bottom:320px!important}/*gn-bigtext2-20261222 200% char grid/ava no clip, text not shrunk*/.charPick button{min-width:0}.charPick button .ce{overflow:visible;max-width:100%}html.gn-big .charPick{grid-template-columns:repeat(3,minmax(0,1fr))}#members .ava{width:auto;min-width:34px;height:auto;min-height:34px;flex:0 0 auto;padding:2px 4px;overflow:visible}
 /*gn-overlap-20261222 tap targets >=44 + room for pill/min-panel*/.cacts button{min-height:44px}#members .remove{width:44px;height:44px;flex-basis:44px}#members li .share{min-height:44px!important}#chatBlocked button{min-height:44px;padding:8px 14px}#footerLeave{min-height:44px;min-width:44px}
+/*gn-presence-20261222 clips: pill clearance, footer in flow*/
+.roomhead,.codebar{margin-right:84px;max-width:calc(100% - 84px)}
+#scr-games h1,#scr-games .tag,#modeRow{margin-right:72px}
+#scr-lobby div:has(>#shareBtn){margin-right:72px}
+footer{position:static!important;margin-top:18px}
+html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-games h1,html.gn-big #scr-games .tag,html.gn-big #modeRow{margin-right:72px}
 </style>
 </head>
 <body>
@@ -314,7 +320,7 @@ html.gn-big main{padding-bottom:320px!important}/*gn-bigtext2-20261222 200% char
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222 · gn-bigtext-20261222 · gn-voicefix-20261222</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222 · gn-bigtext-20261222 · gn-voicefix-20261222 · gn-presence-20261222</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -943,6 +949,7 @@ try{const _g=new URLSearchParams(location.search).get("game");history.replaceSta
 let S=null;          // {code,host,me,local:[names added on this phone],game,mode:'vote'|'host'}
 let picked="dominoes";
 let room=null, liveNames=[], liveIds={}, removed={}, connecting=false, hostSeen=false, hostGoneAt=0;
+let gnLive=false, gnGen=0, gnBackoff=3000; /*gn-presence-20261222*/
 const gnSent={};function gnSend(t,force){if(!room)return;const now=Date.now();
   if(!force&&gnSent[t]&&now-gnSent[t]<4000)return;gnSent[t]=now;
   try{room.send('chat',{text:t});}catch(e){}}
@@ -1081,12 +1088,10 @@ function myName(input){const n=clean(input.value);
 function busy(btn,label){if(!btn)return;btn.dataset.label=btn.textContent;
   btn.textContent=label;btn.disabled=true;
   setTimeout(()=>{btn.textContent=btn.dataset.label;btn.disabled=false;},4000);}
-function members(){
+function members(){ /*gn-presence-20261222: live roster only*/
   const out=[],seen={};
   const push=n=>{const k=n.toLowerCase();if(!seen[k]&&!removed[k]){seen[k]=1;out.push(n);}};
-  if(S.host)push(S.host);
-  liveNames.forEach(push);
-  (S.local||[]).forEach(push);
+  if(gnLive)liveNames.forEach(push);
   push(S.me);
   return out;
 }
@@ -1099,11 +1104,20 @@ async function connectLive(){
   if(!window.Colyseus||!window.Colyseus.Client){
     setLive("Couldn't connect — names stay on this phone for now. ＋ Invite still works. (sdk missing)",false);return;}
   connecting=true;setLive("Connecting…",false);
+  const gen=++gnGen, myCode=S.code, myName=S.me;
   try{
     const client=new window.Colyseus.Client(SERVER);
-    room=await client.joinOrCreate("darts",
-      {queue:"private",code:"GN-"+S.code,name:S.me});
-    connecting=false;
+    let joined=null;
+    const tok=(()=>{try{return localStorage.getItem("gn_reconnect_"+myCode);}catch(e){return null;}})();
+    if(tok&&client.reconnect){ /*gn-presence-20261222 same seat first*/
+      try{joined=await client.reconnect(tok);}catch(e){joined=null;
+        try{localStorage.removeItem("gn_reconnect_"+myCode);}catch(_){}}
+    }
+    if(!joined)joined=await client.joinOrCreate("darts",
+      {queue:"private",code:"GN-"+myCode,name:myName});
+    if(gen!==gnGen||!S||S.code!==myCode){try{joined.leave();}catch(e){}connecting=false;return;}
+    room=joined;connecting=false;gnBackoff=3000;
+    try{if(room.reconnectionToken)localStorage.setItem("gn_reconnect_"+myCode,room.reconnectionToken);}catch(e){}
     const sync=()=>{
       if(!room||!room.state||!room.state.players)return;
       const names=[],ids={};
@@ -1111,8 +1125,14 @@ async function connectLive(){
       const before=liveNames.join("|");liveNames=names;liveIds=ids;
       if(S){S.local=names.filter(n=>n!==S.me);save();} // joined party shows in panel/games
       pruneVotes(names);
+      gnLive=true; /*gn-presence-20261222*/
       if(S.host&&names.includes(S.host)){hostSeen=true;hostGoneAt=0;}
-      if(!S.host&&names.length){S.host=names[0];hostSeen=true;save();renderLobby();}
+      if(names.length&&(!S.host||(!hostSeen&&!names.includes(S.host)))){
+        if(names[0]!==S.me||names.length>1){S.host=names[0];hostSeen=true;save();renderLobby();}
+        else if(!window.__gnAloneAt){window.__gnAloneAt=Date.now();setTimeout(sync,8500);}
+        else if(Date.now()-window.__gnAloneAt>8000){S.host=S.me;hostSeen=true;save();renderLobby();}
+      }
+      if(names.length>1)window.__gnAloneAt=0;
       if(hostSeen&&S.host&&S.host!==S.me&&names.length&&!names.includes(S.host)&&
          (hostGoneAt?Date.now()-hostGoneAt>6000:(hostGoneAt=Date.now(),setTimeout(sync,6500),false))){
         S.host=names[0];hostGoneAt=0;save();
@@ -1179,17 +1199,22 @@ async function connectLive(){
       }else{pendingChat=null;toast("Slow down a little, then try again.");}});
     room.onMessage("welcome",()=>{});
     room.onLeave(code=>{
-      const wasRoom=room;room=null;liveNames=[];liveIds={};
+      const wasRoom=room;room=null;liveNames=[];liveIds={};gnLive=false;
       if(S&&code===4001){toast("The host removed you from the party");resetAll(false);}
       else if(S&&wasRoom){setLive("Reconnecting…",false);renderLobby();
         setTimeout(()=>{if(S&&!room)connectLive();},1500);}
     });
   }catch(e){
-    connecting=false;room=null;
+    connecting=false;room=null;gnLive=false;
     const why=String(e&&e.message||e||"unknown error").slice(0,140);
     if(window.console)console.warn("Game Night connect failed:",why);
-    setLive("Couldn't connect — retrying… ("+why+")",false);
-    setTimeout(()=>{if(S&&!room)connectLive();},3000);
+    const full=/full or already started|4213/i.test(why);
+    setLive(full?"⚠️ Party is full or already started — seats clear in about a minute. Retrying…"
+      :"Couldn't connect — retrying… ("+why+")",false);
+    if(full)toast("Party full — seats clear in about a minute ⏳");
+    renderLobby();
+    const wait=gnBackoff;gnBackoff=Math.min(gnBackoff*2,30000);
+    setTimeout(()=>{if(S&&!room&&gen===gnGen)connectLive();},wait);
   }
 }
 function announcePick(){if(room&&S.game)try{room.send("chat",{text:"GN_PICK:"+S.game});}catch(e){}}
@@ -1210,11 +1235,13 @@ window.__gnPartyBack=function(){
   const send=()=>{if(room)try{room.send("chat",{text:"GN_BACK:"+seq});}catch(e){}};
   send();setTimeout(send,1500);setTimeout(send,3500);backToLobby(true);return true;};
 window.__gnSendChat=function(text){return sendChat(text);};
-function disconnectLive(){if(room){const r=room;room=null;liveNames=[];liveIds={};
+function disconnectLive(){gnGen++;gnLive=false;connecting=false;
+  if(room){const r=room;room=null;liveNames=[];liveIds={};
   try{r.leave();}catch(e){}}}
 
 /* ---- reset (Cullen: "Reset it") ---- */
 function resetAll(announce=true){
+  try{if(S)localStorage.removeItem("gn_reconnect_"+S.code);}catch(e){}
   disconnectLive();S=null;removed={};hostSeen=false;votes={};friendCodes={};chatMsgs=[];chatSeen={};
   $("footerLeave").hidden=true;
   try{localStorage.removeItem("gn_party");}catch(e){}
@@ -1245,8 +1272,10 @@ function renderLobby(){
   if(!S)return;
   const isHost=S.me===S.host, mem=members();
   $("roomName").textContent=S.host?poss(S.host)+" room":"Party "+S.code;
-  $("roomSub").textContent=isHost?"You're the host 👑":
-    (S.host?poss(S.host)+" party — you're in! 🎉":"You're in! 🎉");
+  $("roomSub").textContent=!gnLive?(isHost?"You're the host 👑 · connecting…":
+    (S.host?"Connecting to "+poss(S.host)+" party…":"Connecting…")):
+    (isHost?"You're the host 👑":
+    (S.host?poss(S.host)+" party — you're in! 🎉":"You're in! 🎉"));
   $("codeOut").textContent=S.code;
   $("partyHead").textContent="Party · "+mem.length;
   const myFriends=friends();
