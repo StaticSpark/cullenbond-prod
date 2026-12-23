@@ -220,6 +220,7 @@
       get roomId() { return room ? room.roomId : null; },
       get isHost() { return !!(self.welcome && self.welcome.host); },
       get code() { return self.welcome ? self.welcome.code : ''; },
+      get reconnectionToken() { return room ? room.reconnectionToken : null; },
     };
     function readRoster(r) {
       // 21h: schema roster is synced on join, long before the first
@@ -288,7 +289,15 @@
         if (cfg.onRejected) cfg.onRejected(m);
       });
       r.onError(function (code, message) {
-        if (cfg.onError) cfg.onError(new Error(message || ('room error ' + code)));
+        // dom-startfix-20261223: a WebSocket 'error' Event carries no
+        // code/reason and vendored colyseus.js forwards both as
+        // undefined. Never surface "room error undefined"; flag
+        // whether we were already seated so the UI can keep the seat.
+        var err = new Error(message ||
+          (code != null ? 'room error ' + code : 'connection error'));
+        err.code = code != null ? code : null;
+        err.joined = !!self.welcome || !!room;
+        if (cfg.onError) cfg.onError(err);
       });
       r.onLeave(function (code) { if (cfg.onLeave) cfg.onLeave(code); });
       return r;

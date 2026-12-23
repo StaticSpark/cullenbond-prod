@@ -1176,11 +1176,11 @@ async function connectLive(){
         if($("scr-games").classList.contains("on"))renderTiles();return;}
       if(t.startsWith("GN_START:")){const parts=t.slice(9).split(":");
         const g=GAMES.find(x=>x.id===parts[0]),seq=+parts[1]||0;
-        if(g&&S.me!==S.host&&seq>=(S.seq||0)){S.seq=seq;S.game=g.id;S.started=true;save();renderLobby();
+        if(g&&S.me!==S.host&&seq>(S.seq||0)){S.seq=seq;S.game=g.id;S.started=true;save();renderLobby(); /*gn-startdup-20261223 strict seq: host resends same seq, duplicates must not reload the game*/
           toast("🎮 "+(S.host||"Host")+" started "+g.name+" — going together!");
           setTimeout(()=>openGameInPlace(g),700);}return;}
       if(t.startsWith("GN_BACK")&&S.me!==S.host){const seq=+t.slice(8)||0;
-        if(seq>=(S.seq||0)){S.seq=seq;backToLobby(false);}return;}
+        if(seq>(S.seq||0)){S.seq=seq;backToLobby(false);}return;} /*gn-startdup-20261223*/
       if(t.startsWith("GN_PICK:")&&S.me!==S.host){
         const g=t.slice(8);if(GAMES.some(x=>x.id===g)&&S.game!==g){
           S.game=g;S.started=false;save();renderLobby();
@@ -1569,7 +1569,7 @@ try{const _saved=loadSaved();
     if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
     enterLobby();}}catch(e){}
 </script>
-<script src="/gn-menu.js?v=20261222-party" defer></script><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261223a" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
 </body>
 </html>

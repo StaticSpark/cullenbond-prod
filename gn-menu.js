@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222 gn-fixlane1-20261222 gn-voicefix-20261222 gn-overlap-20261222 gn-party-autojoin-20261222
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222 gn-fixlane1-20261222 gn-voicefix-20261222 gn-overlap-20261222 gn-party-autojoin-20261222 gn-startdup-20261223
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -286,7 +286,7 @@
   };
   var SLUGS = {"dominoes":"/dominoes/","darts":"/darts/","spades":"/spades/","poker":"/poker/",
     "blackjack":"/blackjack/","pong":"/pong/","solitaire":"/solitaire/","chips":"/chips/","octagon":"/games/octagon/"};
-  var frameWrap = null, framePushed = false;
+  var frameWrap = null, framePushed = false, framePath = "";
   function slugOf(path) { for (var k in SLUGS) if (SLUGS[k] === path) return k; return ""; }
   function openGame(path, push) {
     if (!frameWrap) {
@@ -305,7 +305,13 @@
     }
     frameWrap.style.display = "flex"; document.documentElement.classList.add("gn-frame-open"); /*gn-overlap-20261222*/
     var fr = frameWrap.querySelector("#gnFrame");
-    fr.removeAttribute("src"); fr.setAttribute("src", path); // clean URL, party in memory; always fresh so the game re-reads gn_party and auto-joins
+    // gn-startdup-20261223: already open on this game -> do NOT reset
+    // src. A duplicate auto-move used to reload the game and the
+    // guest took a second (ghost) seat in the room.
+    if (framePath !== path || !fr.getAttribute("src")) {
+      fr.removeAttribute("src"); fr.setAttribute("src", path); // clean URL, party in memory; fresh so the game re-reads gn_party and auto-joins
+      framePath = path;
+    }
     var g = GAMES.filter(function (x) { return x[1] === path; })[0];
     frameWrap.querySelector("#gnFrameTitle").textContent = g ? g[0] : "Game";
     var p2 = null; try { p2 = JSON.parse(store("gn_party") || "null"); } catch (e) {}
@@ -320,6 +326,7 @@
       frameWrap.style.display = "none";
       var fr2 = frameWrap.querySelector("#gnFrame");
       if (fr2) fr2.removeAttribute("src"); // next game starts fresh, always
+      framePath = "";
     }
     framePushed = false;
     if (new URLSearchParams(location.search).get("game")) history.replaceState(null, "", location.pathname);

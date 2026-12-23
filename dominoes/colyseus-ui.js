@@ -1,4 +1,4 @@
-/* gn-fixlane1-20261222 */
+/* gn-fixlane1-20261222 · dom-startfix-20261223 */
 // Dominoes server-play panel (Colyseus, staged 2026-12-19).
 // Behind a config flag: ?transport=colyseus&server=ws://<Mac-IP>:2567
 // (or localStorage dominoes.transport / dominoes.gameServerUrl).
@@ -93,6 +93,9 @@
     if (el) el.style.display = 'none';
   });
   var client = null, selected = null, notice = '';
+  // dom-startfix-20261223 state: in-room connection recovery + Start guard.
+  var leaving = false, reconnecting = false, reconnectTries = 0;
+  var starting = false, startTimer = null;
   window.__cxInviteLink = function () {
     return client && client.code && client.welcome && client.welcome.queue === 'private'
       ? (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) ) : null;
@@ -316,7 +319,9 @@
         }).join('') + '</div><p class="note">' +
         (client.isHost
           ? (roster.length < 2 ? 'Waiting for someone to join \u2014 share the code or link below.'
-             : 'Everyone above is in. Tap Start game when ready.')
+             : roster.some(function (p) { return p.connected === false; })
+               ? 'Someone disconnected \u2014 their seat is held while they reconnect. Starting now deals them in anyway; wait for them or Remove them first.'
+               : 'Everyone above is in. Tap Start game when ready.')
           : 'Waiting for leader\u2026 ' +
             esc(names[client.hostId] || (roster[0] && names[roster[0].id]) || 'the host') + ' starts the game.') +
         '</p></div>';
@@ -437,7 +442,8 @@
       (inRoom
         ? '<div>' +
           (client.isHost && !pub ? '<button type="button" id="cx-start"' +
-            (roster.length < 2 ? ' disabled' : '') + '>Start game (' + roster.length + '/4)</button>' : '') +
+            (roster.length < 2 || starting ? ' disabled' : '') + '>' +
+            (starting ? 'Starting\u2026' : 'Start game (' + roster.length + '/4)') + '</button>' : '') +
           (!client.isHost && !pub ? '<span class="note">Waiting for leader\u2026</span>' : '') +
           (myTurn && pub && (pub.phase === 'playing' || pub.phase === 'opening') && !moves.length && pub.boneyardCount > 0
             ? '<button type="button" id="cx-draw">No playable tile \u2014 draw</button>' : '') +
@@ -464,7 +470,7 @@
         ? '<div><button type="button" id="cx-invite-again">Invite again</button>' +
           '<span class="note"> Rematch keeps this room; Invite again copies the invite link.</span></div>'
         : '') +
-      '<p class="note" id="cx-marker">Build swarm-2026-12-21i \u00b7 clean-home \u00b7 party-4char \u00b7 web</p>';
+      '<p class="note" id="cx-marker">Build swarm-2026-12-21i \u00b7 dom-startfix-20261223 \u00b7 web</p>';
     wire();
     if (focusId === 'cx-code' || focusId === 'cx-name') {
       var fe = document.getElementById(focusId);
@@ -474,11 +480,55 @@
   }
 
   function fail(e) {
+    var msg = String((e && e.message) || e || 'connection error')
+      .replace(/\bundefined\b/g, 'connection error');
+    // dom-startfix-20261223: already seated -> a socket error is a
+    // hiccup, not a failed join. Keep the room/roster/hand; if the
+    // socket actually drops, onLeave auto-reconnects the held seat.
+    if (client && (client.welcome || client.room)) {
+      notice = 'Connection hiccup (' + msg + ') \u2014 you are still ' +
+        'seated. If it drops, we reconnect you automatically.';
+      draw(); return;
+    }
     warmup.stopKeepalive();
-    notice = 'Join failed: ' + ((e && e.message) || e) +
+    notice = 'Join failed: ' + msg +
       ' \u2014 if the code is wrong or the room expired, check the code ' +
       'with your host and try again. Server: ' + serverUrl;
     client = null; draw();
+  }
+  function attemptReconnect() {
+    if (!client || reconnecting || leaving) return;
+    var token = client.reconnectionToken || '';
+    if (!token) {
+      try {
+        var saved = JSON.parse(localStorage.getItem('dominoes.cxReconnect') || 'null');
+        if (saved && saved.url === serverUrl) token = saved.token || '';
+      } catch (e) {}
+    }
+    if (!token || reconnectTries >= 6) {
+      reconnecting = false; warmup.stopKeepalive();
+      notice = 'Connection lost and reconnecting did not work \u2014 ' +
+        'rejoin with the same party code; your seat is held for a bit.';
+      client = null; starting = false; draw(); return;
+    }
+    reconnecting = true; reconnectTries += 1;
+    notice = 'Connection dropped \u2014 reconnecting to your seat\u2026 ' +
+      '(try ' + reconnectTries + ')';
+    draw();
+    var delay = [1000, 2000, 4000, 8000, 12000, 15000][reconnectTries - 1];
+    setTimeout(function () {
+      if (!client || leaving) { reconnecting = false; return; }
+      client.reconnect(token).then(function () {
+        reconnecting = false; reconnectTries = 0;
+        notice = 'Reconnected \u2014 same seat.';
+        warmup.startKeepalive(); draw(); renderChat();
+        setTimeout(function () {
+          if (notice === 'Reconnected \u2014 same seat.') { notice = ''; draw(); }
+        }, 4000);
+      }).catch(function () {
+        reconnecting = false; attemptReconnect();
+      });
+    }, delay);
   }
   function connect(joinFn) {
     try { var n = myName();
@@ -510,10 +560,18 @@
           };
         } catch (e) { return {}; }
       },
-      onState: function () { selected = null; draw(); },
+      onState: function () {
+        selected = null; starting = false;
+        if (startTimer) { clearTimeout(startTimer); startTimer = null; }
+        draw();
+      },
       onRoster: function () { draw(); renderChat(); },
       onHost: function () { notice = ''; draw(); renderChat(); },
-      onHand: function () { draw(); },
+      onHand: function () {
+        starting = false;
+        if (startTimer) { clearTimeout(startTimer); startTimer = null; }
+        draw();
+      },
       onWelcome: function () { draw(); renderChat(); }, onChat: function () { renderChat(); },
       onRejected: function () { notice = 'Server rejected that move.'; draw(); },
       onChatRejected: function (m) {
@@ -523,7 +581,25 @@
         draw();
       },
       onError: fail,
-      onLeave: function () { warmup.stopKeepalive(); if (client) { client = null; notice = 'Left the room.'; draw(); } },
+      onLeave: function (code) {
+        // dom-startfix-20261223: abnormal drop while seated -> the
+        // server holds the seat; reconnect in place instead of
+        // dumping the player to the join screen.
+        if (leaving || code === 4000) {
+          warmup.stopKeepalive();
+          if (client) { client = null; notice = 'Left the room.'; draw(); }
+          return;
+        }
+        if (code === 4001 || code === 4002) {
+          warmup.stopKeepalive(); client = null; starting = false;
+          notice = code === 4001 ? 'You were removed from the room.'
+            : 'That room expired \u2014 start a new party.';
+          draw(); return;
+        }
+        if (client && client.welcome) { attemptReconnect(); return; }
+        warmup.stopKeepalive();
+        if (client) { client = null; notice = 'Left the room.'; draw(); }
+      },
     });
     // Exposed for the two-client proof harness + debugging.
     window.__cxClient = client;
@@ -612,7 +688,30 @@
       };
     });
     var st = document.getElementById('cx-start');
-    if (st) st.onclick = function () { client.start(); };
+    if (st) st.onclick = function () {
+      if (!client || starting) return;
+      starting = true; notice = ''; draw();
+      client.start();
+      // No deal in 8s: resync + send Start once more (server ignores
+      // a duplicate Start once playing), then hand the button back.
+      var retried = false;
+      var arm = function () {
+        startTimer = setTimeout(function () {
+          if (!client || client.pub) { starting = false; draw(); return; }
+          if (!retried) {
+            retried = true;
+            notice = 'Start did not answer \u2014 retrying\u2026';
+            try { client.resync(); client.start(); } catch (e) {}
+            draw(); arm(); return;
+          }
+          starting = false;
+          notice = 'Start still did not answer \u2014 check everyone ' +
+            'is connected, then tap Start game again.';
+          draw();
+        }, 8000);
+      };
+      arm();
+    };
     var dr = document.getElementById('cx-draw');
     if (dr) dr.onclick = function () { client.draw(); };
     var pa = document.getElementById('cx-pass');
@@ -620,7 +719,7 @@
     var nx = document.getElementById('cx-next');
     if (nx) nx.onclick = function () { client.nextRound(); };
     var lv = document.getElementById('cx-leave');
-    if (lv) lv.onclick = function () { warmup.stopKeepalive(); var c = client; client = null; c.leave(); notice = 'Left.'; draw(); };
+    if (lv) lv.onclick = function () { leaving = true; warmup.stopKeepalive(); var c = client; client = null; c.leave(); notice = 'Left.'; draw(); };
     mount.querySelectorAll('[data-cx-block],[data-cx-report]').forEach(function (b) {
       b.onclick = function () {
         var name = b.getAttribute('data-cx-block') || b.getAttribute('data-cx-report');
