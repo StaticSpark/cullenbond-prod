@@ -357,7 +357,7 @@ body.touch #slots{left:8px;transform:scale(.8);transform-origin:bottom left;max-
 #rankpill{left:104px;transform:none;width:calc(100vw - 196px);max-width:calc(100vw - 196px)}}
 </style></head>
 <body><div id=menu><div id=profilechip aria-label="Your profile and local rank"><span class=ava id=chipava>F</span><span><span class=pname id=chipname>Family</span><br><span class=prank id=chiprank>Unranked · local</span></span></div><div><h1>OCTAGON</h1><div id=version style="font-weight:800;opacity:.85">v2026.12.23-backlog18-hudfix</div><button id=xlbtn type=button class=alt aria-pressed=false>XL</button><button id=soundbtn type=button class=alt aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇 Sound off</button><p class=tagline>🏖️ Splash = real people, no bots · Octagon solo vs bots</p>
-<div id=gnparty style="display:none;background:linear-gradient(180deg,#14532d,#052e16);border:2px solid #ffd75e;border-radius:16px;padding:12px;margin:10px auto;max-width:560px"><div id=gnpartytext style="font-weight:900;font-size:18px;line-height:1.4"></div><button id=gnpartybtn type=button style="display:none;margin-top:8px"></button></div>
+<div id=gnparty style="display:none;background:linear-gradient(180deg,#14532d,#052e16);border:2px solid #ffd75e;border-radius:16px;padding:12px;margin:10px auto;max-width:560px"><div id=gnpartytext style="font-weight:900;font-size:18px;line-height:1.4;overflow-wrap:break-word"></div><button id=gnpartybtn type=button style="display:none;margin-top:8px;overflow-wrap:break-word"></button><button id=gnpartybtn2 type=button style="display:none;margin-top:8px;overflow-wrap:break-word"></button></div>
 <div id=playrow role=group aria-label="Play: Octagon solo against bots, Splash real people no bots">
 <button id=play type=button aria-label="Casual free-for-all, solo against bots"><svg class=mapthumb viewBox="0 0 118 52" aria-hidden=true><rect width=118 height=52 fill="#0b3d39"/><polygon points="38,6 80,6 96,18 96,34 80,46 38,46 22,34 22,18" fill="#147d6f" stroke="#5edecd" stroke-width="2"/><circle cx=59 cy=26 r=9 fill=none stroke="#ffd21f" stroke-width="2.5"/><rect x=30 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=78 y=21 width=10 height=10 fill="#e8f6f0"/><rect x=54 y=8 width=10 height=7 fill="#ffd75e"/><rect x=54 y=37 width=10 height=7 fill="#ffd75e"/></svg><span>▶ Casual FFA · vs bots</span></button>
 <button id=play-splash type=button aria-label="Splash map free-for-all, real people only, no bots"><svg class=mapthumb viewBox="0 0 118 52" aria-hidden=true><rect width=118 height=52 fill="#0369a1"/><path d="M0 40 Q15 34 30 40 T60 40 T90 40 T118 40 V52 H0 Z" fill="#38bdf8"/><ellipse cx=30 cy=30 rx=20 ry=9 fill="#fde68a"/><ellipse cx=88 cy=30 rx=20 ry=9 fill="#fde68a"/><ellipse cx=59 cy=22 rx=16 ry=8 fill="#fbbf24"/><rect x=26 y=12 width=7 height=16 fill="#f472b6"/><rect x=85 y=12 width=7 height=16 fill="#f472b6"/><path d="M29 12 Q59 -2 88 12" fill=none stroke="#fff" stroke-width=2 stroke-dasharray="4 3"/></svg><span>🏖️ Splash · no bots</span></button>
@@ -389,6 +389,14 @@ body.touch #slots{left:8px;transform:scale(.8);transform-origin:bottom left;max-
 <div id=vignette></div><div id=shieldflash></div><div id=banner></div><div id=endbar><div style="font-weight:900;margin-bottom:4px">Match over</div><div id=endresult></div><button id=rematch type=button>↻ Rematch</button><button id=requeue type=button class=alt>🌐 Queue</button></div>
 
 <div id=touch><button class=tbtn id=t-fire>FIRE</button><button class=tbtn id=t-jump>JUMP</button><button class=tbtn id=t-ads>ADS</button><button class=tbtn id=t-swap>SWAP</button><button class=tbtn id=t-nade aria-label="Grenade">💣<br>NADE</button><button class=tbtn id=t-melee>MELEE</button></div>
+<script>/*oct-splash-20261224 party panel before module/WebGL*/
+try{var __gnp=JSON.parse(localStorage.getItem('gn_party')||'null');
+ if(__gnp&&__gnp.code&&(!(__gnp.game)||__gnp.game==='octagon')){
+  var __b=document.getElementById('gnparty'),__t=document.getElementById('gnpartytext');
+  if(__b&&__t){__b.style.display='block';
+   __t.textContent='🎉 Game Night party '+String(__gnp.code).toUpperCase()+
+    ' — joining your Octagon room as '+(__gnp.me||'you')+'… no bots, real people only.';}}
+}catch(e){}</script>
 <script src="./colyseus.js"></script><script type=importmap>{"imports":{"three":"./three.module.js"}}</script>
 <script type=module>
 import * as THREE from 'three';
@@ -720,7 +728,7 @@ const peers=new Map(),seenMsg=new Set(),seenEvents=new SeenEvents(),stateGate=ne
 // auto-joins the server room; typed code + Join room does the same.
 const colyCfg=resolveColyseusConfig(location.search);
 const colyEnabled=colyCfg.enabled;
-let coly=null,colySnap=null,colyPhase='idle',colyMove={mx:0,mz:0},
+let coly=null,colySnap=null,colyPhase='idle',colyMove={mx:0,mz:0},colyPendingMap='octagon', /*oct-mapchat-20261224*/
  colyTarget=null,colyLaunched=false,colyErr='',colyLabelled=false,colyPrevPhase='',colyWant=false,colyChatLog=[];
 const colyActive=()=>colyEnabled&&!!coly&&coly.connected;
 // Warm-up: ping /health on home open (wakes the sleeping free
@@ -810,10 +818,12 @@ function applyColySnapshot(snap){if(!colyWant)return;
  for(const [id,peer] of [...peers])if(!seen.has(id)){scene.remove(peer.g);peers.delete(id)}
  peerKOs=snap.players.filter(p=>!p.me).reduce((m,p)=>Math.max(m,p.kills),0);
  if(snap.phase==='playing'&&!colyLaunched){colyLaunched=true;
-  window.start('octagon',{bots:0,koTarget:10,kind:'casual',colyLaunch:true}).then(()=>{
+  const launchMap=(snap.map==='splash'||colyPendingMap==='splash')?'splash':'octagon'; /*oct-splash-20261224 oct-mapchat-20261224*/
+  window.start(launchMap,{bots:0,koTarget:10,kind:'casual',colyLaunch:true}).then(()=>{
    const now=colySnap&&colySnap.players.find(p=>p.me);
    if(now){pos.x=now.x;pos.z=now.z;yaw=Math.atan2(now.x,now.z);pitch=0}
-   banner('🌐 Server match — real people, first to 10 KOs!',3000);announceWeapon()})}
+   banner(launchMap==='splash'?'🏖️ Splash server match — real people, no bots, first to 10 KOs!'
+     :'🌐 Server match — real people, first to 10 KOs!',3000);announceWeapon()})}
  if(snap.phase==='playing'&&colyPrevPhase==='finished'&&started){
   matchOver=false;$('endbar').style.display='none';
   if(me){pos.x=me.x;pos.z=me.z;yaw=Math.atan2(me.x,me.z)}banner('↻ Server rematch!',2500)}
@@ -826,7 +836,8 @@ function applyColySnapshot(snap){if(!colyWant)return;
 function onColyEvent(kind,msg){const nameOf=id=>{
   const p=colySnap&&colySnap.players.find(x=>x.id===id);return p?p.name:'Player'};
  if(kind==='chat'){const text=cleanChat(msg&&msg.text);
-  if(text&&text.startsWith('§w:'))setPeerWeapon(msg.from,text.slice(3),cleanName(msg.name));
+  if(text&&text.startsWith('§map:'))colyPendingMap=text.slice(5)==='splash'?'splash':'octagon';
+  else if(text&&text.startsWith('§w:'))setPeerWeapon(msg.from,text.slice(3),cleanName(msg.name));
   else if(text){colyChatLog.push({name:cleanName(msg.name),text});addMsg(cleanName(msg.name),text)}}
  else if(kind==='chat-history'){for(const m of (msg&&msg.messages)||[]){const text=cleanChat(m.text);
   if(text&&text.startsWith('§w:'))setPeerWeapon(m.from,text.slice(3),cleanName(m.name));
@@ -845,11 +856,11 @@ setInterval(()=>{if(colyPlaying()&&started){
  const mx=((keys.KeyD?1:0)-(keys.KeyA?1:0))+touchMove.x,
        mz=((keys.KeyS?1:0)-(keys.KeyW?1:0))+touchMove.y;
  colyMove=worldMove(mx,mz,yaw);
- coly.sendInput({mx:colyMove.mx,mz:colyMove.mz,fire:false,aim:aimFromYaw(yaw)})}},50);
+ coly.sendInput({mx:colyMove.mx,mz:colyMove.mz,fire:false,aim:aimFromYaw(yaw),weapon:activeWeapon(lo).id})}},50); /*oct-weapon-20261224*/
 let colyLastFire=0;
 function colyFireNow(){if(!colyPlaying())return;
  const now=performance.now();if(now-colyLastFire<260)return;colyLastFire=now;
- coly.sendInput({mx:colyMove.mx,mz:colyMove.mz,fire:true,aim:aimFromYaw(yaw)});
+ coly.sendInput({mx:colyMove.mx,mz:colyMove.mz,fire:true,aim:aimFromYaw(yaw),weapon:activeWeapon(lo).id});
  const d=new THREE.Vector3();cam.getWorldDirection(d); // own bolt (was invisible in server mode)
  tracer(cam.position.clone().add(d.clone().multiplyScalar(1.5)),cam.position.clone().add(d.multiplyScalar(70)),
   activeWeapon(lo).id==='sniper'?0xb18cff:0xffe14d)}
@@ -1183,6 +1194,16 @@ renderRank();
 let playSel=cleanPlaySel((()=>{try{return JSON.parse(localStorage.getItem('oct-play-sel')||'null')}catch(e){return null}})());
 function renderPlaySel(){/* lobbytrim: 3 big buttons carry fixed labels; selection only remembered */}
 function startPlay(map,mode){playSel=cleanPlaySel({map,mode});try{localStorage.setItem('oct-play-sel',JSON.stringify(playSel))}catch(err){}
+ /*oct-splash-20261224 already seated in party/private server room*/
+ if(colyActive()&&colySnap&&colySnap.queue==='private'&&colyPhase==='waiting'){
+   const n=colySnap.players.length;
+   if(coly.host&&n>=2){colyPendingMap=map==='splash'?'splash':'octagon';
+     coly.sendChat('§map:'+colyPendingMap);
+     setTimeout(()=>coly.start(colyPendingMap),750);
+     banner(map==='splash'?'🏖️ Starting Splash for everyone — no bots!':'▶ Starting Octagon for everyone!',2600);}
+   else if(coly.host)banner('Waiting for your party to arrive… ('+n+' here)',2600);
+   else banner('Waiting for the host to start '+(map==='splash'?'Splash':'the match')+'…',2600);
+   return;}
  const plan=joinPlan({roomCode:$('room').value,bots:5});start(playSel.map,{mode:playSel.mode,koTarget:10,bots:playSel.map==='splash'?0:plan.bots,kind:plan.inRoom?'family':undefined})} // blank code = solo bots (labelled); code typed/invite = real people, 0 bots
 function playLabels(){const c=cleanRoomCode($('room').value);document.querySelector('#play span').textContent=c?'▶ Party FFA · no bots':'▶ Solo FFA · vs bots';$('play-duel').textContent=c?'⚔️ Party Duel · no bots':'⚔️ Solo Duel · vs bot'}
 document.getElementById('play').onclick=()=>startPlay('octagon','ffa');
@@ -1345,9 +1366,10 @@ qRender();
  if(gnMe&&!$('name').value){$('name').value=gnMe;
   $('name').dispatchEvent(new Event('input'))} // profile chip shows your name
  window.__gnPartyRender=()=>{
-  const box=$('gnparty'),txt=$('gnpartytext'),btn=$('gnpartybtn');
+  const box=$('gnparty'),txt=$('gnpartytext'),btn=$('gnpartybtn'),btn2=$('gnpartybtn2');
   if(!window.__gnParty){box.style.display='none';return}
   box.style.display='block';btn.style.display='none';btn.onclick=null;
+  if(btn2){btn2.style.display='none';btn2.onclick=null;}
   const n=colySnap?colySnap.players.length:0;
   const names=colySnap?colySnap.players.map(p=>p.name+(p.me?' (you)':'')):[];
   if(colyPhase==='waiting'){
@@ -1357,8 +1379,12 @@ qRender();
     +(names.length?'Here: '+names.join(', ')+'. ':'')
     +(coly&&coly.host?(n>=2?'Everyone in? Start it!':'Waiting for your party to arrive…')
                      :'Waiting for the host to start…');
-   if(coly&&coly.host&&n>=2){btn.style.display='';btn.textContent='▶ Start match for all ('+n+' people)';
-    btn.onclick=()=>{if(coly)coly.start()}}}
+   if(coly&&coly.host&&n>=2){btn.style.display='';btn.textContent='▶ Start Octagon for all ('+n+' people)';
+    btn.onclick=()=>{if(coly){colyPendingMap='octagon';coly.sendChat('§map:octagon');
+     setTimeout(()=>coly.start('octagon'),750)}};
+    if(btn2){btn2.style.display='';btn2.textContent='🏖️ Start Splash for all — no bots ('+n+' people)';
+     btn2.onclick=()=>{if(coly){colyPendingMap='splash';coly.sendChat('§map:splash');
+     setTimeout(()=>coly.start('splash'),750)}}}}}
   else if(colyPhase==='waking'||colyPhase==='joining')
    txt.textContent='🎉 Game Night party '+gnCode+' — joining your Octagon room as '
     +(gnMe||'you')+'… no bots, real people only.';
@@ -1896,7 +1922,7 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
  get viewArms(){let a=0,h=0;const m=gunModels[activeWeapon(lo).id];m.traverse(o=>{if(o.userData.arm)a++;if(o.userData.hand)h++});return{arms:a,hands:h}},
  get botArms(){return bots.map(b=>{let a=0;b.g.traverse(o=>{if(o.userData.arm)a++});return a})},
  get drawUntil(){return lo.drawUntil||0},get queue(){return{online:qOnline,joined:qJoined,phase:qPhase,mode:qMode,count:qRoster().size,counts:{casual:qRosters.casual.size,ranked:qRosters.ranked.size},names:[...qRoster().values()].map(e=>e.name),waitSec:qWaitSec(),scope:qScope,botCount}},get rank(){return{elo:rankProfile.elo,tier:rankTier().label,placements:rankProfile.placements,wins:rankProfile.wins,losses:rankProfile.losses,casual:rankProfile.casual,unlocked:rankedUnlocked(rankProfile),kind:matchKind,oppElo,peerKOs}},get netStatus(){return netStatus},get presence(){return{topic:topics?topics.base:null,peerNames:[...peers.values()].map(p=>p.name),secure:window.isSecureContext,subtle:!!(window.crypto&&window.crypto.subtle)}},get gnParty(){return window.__gnParty?{...window.__gnParty}:null},get myName(){return myName},get started(){return started},get roomCode(){return roomCode},get koTarget(){return koTarget},get matchOver(){return matchOver},get ko(){return ko},get peerKOs(){return peerKOs},get inviteUrl(){return roomCode?inviteUrl():''},get qrShown(){return $('qrwrap').style.display!=='none'&&!!$('qrimg').src},
- get coly(){return{enabled:colyEnabled,serverUrl:colyCfg.serverUrl,source:colyCfg.source,phase:colyPhase,sessionId:coly?coly.sessionId:'',roomId:coly?coly.roomId:'',host:!!(coly&&coly.host),code:coly?coly.code:'',seq:coly?coly.seq:0,reconnects:coly?coly.reconnects:0,chat:colyChatLog,snapshot:colySnap}},colyStart:()=>{if(coly)coly.start()},colyFire:()=>colyFireNow(),colyDrop:()=>{if(coly)coly.dropForTest()},colyLeave:()=>colyLeave(),
+ get coly(){return{enabled:colyEnabled,serverUrl:colyCfg.serverUrl,source:colyCfg.source,phase:colyPhase,sessionId:coly?coly.sessionId:'',roomId:coly?coly.roomId:'',host:!!(coly&&coly.host),code:coly?coly.code:'',seq:coly?coly.seq:0,reconnects:coly?coly.reconnects:0,chat:colyChatLog,snapshot:colySnap}},colyStart:(m)=>{if(coly)coly.start(m)},colyFire:()=>colyFireNow(),colyDrop:()=>{if(coly)coly.dropForTest()},colyLeave:()=>colyLeave(),
  start:window.start,shoot,reload,slide:()=>trySlide(0,-1),respawn:()=>respawnLocal(false),
  swap:swapWeapon,grenade:throwPlayerGrenade,melee:meleeAttack,feed,showHitmarker,
  hitBot:(i,dmg)=>damageBot(i,dmg),hurt:hurtPlayer,
@@ -1924,5 +1950,11 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
     addMsg('Mom','gg last round!');addMsg('Dad','one more?');
     if(q.get('chat')==='collapsed'){chatAuto=true;chatUnread=2;renderChatFold()}else bumpChatActivity(true)}});
   document.querySelector('#maplabel').textContent=demo.toUpperCase()+' · '+(mode==='duel'?'⚔️ DUEL first to '+DUEL_ROUND_TARGET:'FFA first to '+koTarget)+(demo==='splash'?' · NO BOTS':(mode==='duel'?' · SOLO vs BOT':' · SOLO vs BOTS'))}}
-</script><script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-menu-20261222-party -->
+</script><script src="/gn-menu.js?v=20261224" defer></script><!-- gn-menu-20261222-party -->
+
+<!-- gn-icons-20261224 staged -->
+<link rel="stylesheet" href="/gn-icons.css?v=20261224">
+<script src="/gn-icons.js?v=20261224" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261224">
+<script src="/gn-simple.js?v=20261224" defer></script>
 </body></html>

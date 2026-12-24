@@ -59,6 +59,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;t
 <p class="note">Tap a card, tap where it goes.<br>Double-tap sends it home.</p>
 </section>
 
+<div id="partyBar" hidden style="text-align:center;font-weight:800;color:#ffe9b0;background:rgba(0,0,0,.35);border-radius:12px;padding:9px 10px;margin:0 66px 8px 0;overflow-wrap:break-word"></div>
 <section id="game" hidden>
 <div id="bar"><div class="stat" id="stat">Moves 0</div>
 <button id="undoBtn">Undo</button><button id="hintBtn">Hint</button>
@@ -67,10 +68,10 @@ button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;t
 <div id="msg"></div>
 <div id="tableau"></div>
 </section>
-<p class="ver">Solitaire v20261222a · free · no sign-up</p>
+<p class="ver">Solitaire v20261222a · sol-party-20261224 · free · no sign-up</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
-<script>
+<script src="colyseus.js"></script><script>
 "use strict";
 const SUITS=["♠","♥","♣","♦"], RANKS=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 const $=id=>document.getElementById(id);
@@ -78,8 +79,10 @@ let stock,waste,found,tab,sel,moves,history,startTime,timer;
 const isRed=c=>c.s===1||c.s===3;
 function snapshot(){history.push(JSON.stringify({stock,waste,found,tab,moves}));if(history.length>200)history.shift();}
 function restore(j){({stock,waste,found,tab,moves}=JSON.parse(j));sel=null;render();}
-function newGame(){const d=[];for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r,up:false});
- for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+function newGame(seed){const d=[];for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r,up:false});
+ let rnd=Math.random;
+ if(seed){let a=seed>>>0;rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+ for(let i=d.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
  tab=[[],[],[],[],[],[],[]];
  for(let col=0;col<7;col++)for(let n=0;n<=col;n++){const c=d.pop();c.up=n===col;tab[col].push(c);}
  stock=d;waste=[];found=[[],[],[],[]];sel=null;moves=0;history=[];startTime=Date.now();
@@ -102,7 +105,7 @@ function removeSel(){if(sel.from==="waste")waste.pop();
  else if(sel.from==="found")found[sel.suit].pop();
  else{tab[sel.col].splice(sel.idx);
    const t=tab[sel.col];if(t.length&&!t[t.length-1].up)t[t.length-1].up=true;}}
-function afterMove(){moves++;sel=null;render();checkWin();}
+function afterMove(){moves++;sel=null;render();checkWin();if(window.__solMoved)__solMoved("");}
 function tryFoundation(){const cards=selCards();if(cards.length!==1)return false;
  const c=cards[0];if(!canFoundation(c))return false;
  snapshot();removeSel();found[c.s].push(c);afterMove();return true;}
@@ -123,7 +126,7 @@ function render(){tick();
  stockEl.onclick=()=>{snapshot();
    if(stock.length){const c=stock.pop();c.up=true;waste.push(c);}
    else{stock=waste.reverse();stock.forEach(c=>c.up=false);waste=[];}
-   moves++;sel=null;render();};
+   moves++;sel=null;render();if(window.__solMoved)__solMoved("");};
  top.appendChild(stockEl);
  const wasteEl=document.createElement("div");wasteEl.className="slot";
  if(waste.length){const c=waste[waste.length-1];const el=cardEl(c);
@@ -152,10 +155,13 @@ function render(){tick();
    tb.appendChild(colEl);});}
 function checkWin(){if(found.every(f=>f.length===13)){clearInterval(timer);
  const s=Math.floor((Date.now()-startTime)/1000);
- $("panel").innerHTML=`<h2>🏆 You win!</h2><p>${moves} moves · ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}</p>
+ const party=window.__solParty&&__solParty.code;
+ $("panel").innerHTML=`<h2>🏆 ${party?"Party wins!":"You win!"}</h2><p>${moves} moves · ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}</p>
  <button id="again">▶ Play again</button>`;
  $("overlay").hidden=false;
- $("again").onclick=()=>{$("overlay").hidden=true;newGame();};}}
+ if(window.__solWin)__solWin();
+ $("again").onclick=()=>{$("overlay").hidden=true;
+   if(window.__solNewDeal)__solNewDeal();else newGame();};}}
 function hint(){ // find any legal move, flash it
  const movesList=[];
  const wasteTop=waste[waste.length-1];
@@ -166,16 +172,117 @@ function hint(){ // find any legal move, flash it
    for(let t=0;t<7;t++)if(t!==col&&canTableau(c,t)&&!(idx===0&&tab[t].length===0))
      movesList.push(`Move ${RANKS[c.r]}${SUITS[c.s]} to column ${t+1}`);});});
  msg(movesList.length?("💡 "+movesList[0]):(stock.length?"💡 Draw from the stock":"💡 Recycle the waste"));}
-$("play").onclick=()=>{$("home").hidden=true;$("game").hidden=false;newGame();};
-$("newBtn").onclick=newGame;
-$("undoBtn").onclick=()=>{if(history.length)restore(history.pop());};
+$("play").onclick=()=>{$("home").hidden=true;$("game").hidden=false;
+ if(window.__solPlay)__solPlay();else newGame();};
+$("newBtn").onclick=()=>{if(window.__solNewDeal)__solNewDeal();else newGame();};
+$("undoBtn").onclick=()=>{if(history.length){restore(history.pop());
+ if(window.__solMoved)__solMoved("undo");}};
 $("hintBtn").onclick=hint;
 $("homeBtn").onclick=()=>{clearInterval(timer);$("game").hidden=true;$("home").hidden=false;};
 window.addEventListener("resize",()=>{if(stock&&!$("game").hidden)render();});
+window.__solMoved=(why)=>solMoved(why);
+window.__solNewDeal=()=>{if(solCode)solNewDeal();else newGame();};
+window.__solPlay=()=>{if(!solCode){newGame();return;}
+ if(solSeed&&stock){render();return;} /* party deal already here */
+ const isHost=solParty&&solParty.host&&solParty.host===solMe;
+ if(!isHost&&solRoom&&solRoster.length>=2){msg("Waiting for the host deal…");
+   try{solRoom.send("chat",{text:"SL_REQ:"+Date.now()});}catch(e){}
+   setTimeout(()=>{if(!solSeed)solNewDeal();},4500);return;}
+ solNewDeal();};
+window.__solWin=()=>{if(solRoom&&!solWon){solWon=true;
+ try{solRoom.send("chat",{text:"SL_WIN:"+solSeed+":"+moves});}catch(e){}}};
 window.__solitaireTest={winNearly(){found=[0,1,2,3].map(s=>Array.from({length:s===0?12:13},(_,r)=>({s,r,up:true})));
  tab=[[{s:0,r:12,up:true}],[],[],[],[],[],[]];stock=[];waste=[];sel=null;moves=0;history=[];render();msg("One card left");},
  longColumn(){tab=[Array.from({length:19},(_,i)=>({s:i%2?1:0,r:12-(i%13),up:i>=6})),[],[],[],[],[],[]];
  stock=[];waste=[];found=[[],[],[],[]];sel=null;render();},
  state(){return{found:found.map(f=>f.length),cols:tab.map(c=>c.length),moves};}};
-</script><script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-menu-20261221 -->
+
+/* sol-party-20261224: party co-op board. Same Railway relay pattern as
+   Poker/Blackjack/Pong/Spades: private SL-<partyCode> room (darts room
+   type), board state over chat prefix SL_S: (fits 200-char cap:
+   52 cards x2 + piles). Every move (draw/move/undo/new deal) broadcasts
+   the whole board, last writer wins, server echo = ack, resend if the
+   chat rate quota ate it. Sender name is server-derived. Solo unchanged. */
+const SOL_SERVER=(()=>{const q=new URLSearchParams(location.search).get("server")||"";
+  return /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q)?q
+    :"wss://colyseus-server-production-41edf067.up.railway.app";})();
+let solParty=null;try{solParty=JSON.parse(localStorage.getItem("gn_party")||"null");}catch(e){}
+const solCode=solParty&&solParty.code?String(solParty.code).toUpperCase().replace(/[^A-Z]/g,"").slice(0,4):"";
+const solMe=solParty&&solParty.me?String(solParty.me).slice(0,18):"";
+let solRoom=null,solMyId="",solRoster=[],solSeed=0,solLastTs=0,solPending=null,solEchoT=null,solWon=false;
+function solEncode(){const enc=p=>p.map(c=>(c.s*13+c.r+(c.up?64:0)).toString(36).toUpperCase().padStart(2,"0")).join("");
+  return [stock,waste,...found,...tab].map(enc).join(".");}
+function solDecode(str){const piles=str.split(".");if(piles.length!==13)return false;
+  const dec=s=>{const out=[];for(let i=0;i+1<s.length;i+=2){const v=parseInt(s.slice(i,i+2),36);
+    if(!(v>=0&&v<116))return null;const id=v%64;if(id>=52)return null;out.push({s:Math.floor(id/13),r:id%13,up:v>=64});}return out;};
+  const all=piles.map(dec);if(all.some(p=>!p))return false;
+  if(all.reduce((n,p)=>n+p.length,0)!==52)return false;
+  stock=all[0];waste=all[1];found=all.slice(2,6);tab=all.slice(6,13);
+  sel=null;history=[];return true;}
+function solPartyBar(extra){const bar=$("partyBar");if(!bar)return;
+  if(!solCode){bar.hidden=true;return;}
+  bar.hidden=false;
+  const names=solRoster.length?solRoster.join(", "):(solMe||"you");
+  bar.textContent="🎉 Party "+solCode+" · "+names+" · co-op board — every move shows for everyone"+(extra?" · "+extra:"");}
+function solSendState(why){if(!solRoom||!stock)return;
+  const ts=Date.now();solLastTs=Math.max(solLastTs,ts);
+  const text="SL_S:"+ts+":"+solSeed+":"+moves+":"+solEncode();
+  solPending=text;
+  try{solRoom.send("chat",{text});}catch(e){}
+  clearTimeout(solEchoT);
+  solEchoT=setTimeout(()=>{if(solPending===text&&solRoom)
+    try{solRoom.send("chat",{text});}catch(e){}},2600);
+  if(why)solPartyBar(why);}
+let solDebT=null;
+function solMoved(why){if(!solCode)return;clearTimeout(solDebT);
+  solDebT=setTimeout(()=>solSendState(why),220);}
+function solApplyRemote(m){const parts=String(m.text).split(":");
+  if(parts[0]==="SL_REQ"){if(stock&&solSeed)setTimeout(()=>solSendState(""),300+Math.random()*900);return;}
+  if(parts[0]==="SL_WIN"){if(!solWon){solWon=true;clearInterval(timer);
+    $("panel").innerHTML=`<h2>🏆 Party wins!</h2><p>${String(m.name||"Your party").replace(/[<>&"]/g,"")} sent the last card home · ${parts[2]||moves} moves</p><button id="again">▶ Play again</button>`;
+    $("overlay").hidden=false;
+    $("again").onclick=()=>{$("overlay").hidden=true;solNewDeal();};}
+    return;}
+  if(parts[0]!=="SL_S"||parts.length<5)return;
+  const ts=+parts[1]||0;if(ts<=solLastTs&&solSeed)return;
+  const seed=+parts[2]||0,mv=+parts[3]||0;
+  if(!solDecode(parts.slice(4).join(":")))return;
+  solLastTs=ts;solSeed=seed;moves=mv;solWon=found.every(f=>f.length===13);
+  if(!startTime)startTime=Date.now();
+  clearInterval(timer);timer=setInterval(tick,1000);
+  $("home").hidden=true;$("game").hidden=false;
+  render();msg("🃏 "+(m.name||"Party")+" moved · Moves "+moves);
+  solPartyBar("last move: "+(m.name||"party"));}
+function solNewDeal(){solSeed=(Math.random()*1e9)|0;solWon=false;
+  newGame(solSeed);solSendState("new deal by "+(solMe||"you"));}
+async function solJoin(){if(!solCode||!window.Colyseus)return;
+  solPartyBar("joining…");
+  try{const client=new window.Colyseus.Client(SOL_SERVER);
+    solRoom=await client.joinOrCreate("darts",{queue:"private",code:"SL-"+solCode,name:solMe||"Player"});
+  }catch(e){solPartyBar("could not reach party — solo board");return;}
+  solMyId=solRoom.sessionId;
+  const sync=()=>{solRoster=[];
+    if(solRoom.state&&solRoom.state.players)
+      solRoom.state.players.forEach(p=>{if(p.connected!==false)solRoster.push(p.name);});
+    solPartyBar("");};
+  solRoom.onStateChange(sync);sync();
+  solRoom.onMessage("chat",m=>{if(!m||typeof m.text!=="string")return;
+    if(m.from===solMyId){if(solPending===m.text){solPending=null;clearTimeout(solEchoT);}return;}
+    if(m.text.startsWith("SL_"))solApplyRemote(m);});
+  solRoom.onMessage("chat-history",m=>{if(m&&Array.isArray(m.messages))
+    for(const h of m.messages)if(h&&h.from!==solMyId&&typeof h.text==="string"&&h.text.startsWith("SL_S:"))solApplyRemote(h);});
+  solRoom.onMessage("chat-rejected",()=>{});
+  solRoom.onMessage("welcome",()=>{});
+  try{solRoom.send("chat",{text:"SL_REQ:"+Date.now()});}catch(e){}
+  if(stock&&solSeed)solSendState("");}
+window.__solParty={get code(){return solCode},get roster(){return solRoster},
+  get seed(){return solSeed},get moves(){return moves}};
+solJoin();
+</script><script src="/gn-menu.js?v=20261224" defer></script><!-- gn-menu-20261221 sol-party-20261224 -->
+
+<!-- gn-icons-20261224 staged -->
+<link rel="stylesheet" href="/gn-icons.css?v=20261224">
+<script src="/gn-icons.js?v=20261224" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261224">
+<script src="/gn-simple.js?v=20261224" defer></script>
 </body></html>

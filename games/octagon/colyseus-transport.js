@@ -120,6 +120,7 @@ export function snapshotFromState(state, sessionId) {
   }
   return {
     phase: String(state.phase || 'waiting'),
+    map: state.map === 'splash' ? 'splash' : 'octagon', /*oct-splash-20261224*/
     code: String(state.code || ''), queue: String(state.queue || ''),
     seq: Number(state.seq) || 0, winner: String(state.winner || ''),
     players,
@@ -280,8 +281,10 @@ export class ColyseusOctagon {
   }
 
   // Host-only on the server; harmless no-op for guests.
-  start() {
-    if (this.room) this.room.send('start', {});
+  // oct-splash-20261224: host picks the arena; server validates the
+  // whitelist (splash|octagon) and state.map carries it to everyone.
+  start(map) {
+    if (this.room) this.room.send('start', { map: map === 'splash' ? 'splash' : 'octagon' });
   }
 
   rematch() {
@@ -289,12 +292,13 @@ export class ColyseusOctagon {
   }
 
   // Sequenced intent only. Returns the seq sent, or 0 if not in a room.
-  sendInput({ mx = 0, mz = 0, fire = false, aim = 0 } = {}) {
+  sendInput({ mx = 0, mz = 0, fire = false, aim = 0, weapon = 'br' } = {}) {
     if (!this.room) return 0;
     const seq = ++this.seq;
-    this.room.send('input', {
+    this.room.send('input', { /*oct-weapon-20261224 server validates id*/
       seq, mx: clamp1(mx), mz: clamp1(mz),
       fire: !!fire, aim: Number(aim) || 0,
+      weapon: ['br','shotgun','sniper','fists','grenade'].includes(weapon) ? weapon : 'br',
     });
     return seq;
   }

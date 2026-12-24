@@ -182,7 +182,9 @@ let aimVal=0,powVal=0,meterMode=null,meterT0=0,rafId=null,shotType=0,lastResult=
 
 function show(id){for(const s of["home","lobby","game"])$(s).hidden=s!==id;}
 function msg(t){$("msg").textContent=t;}
-function iAmLeader(){return solo||(roster.length&&roster[0].id===myId)||(hostName&&hostName===myName&&roster.length&&roster[0].name===myName);}
+function iAmLeader(){if(solo)return true; /*pong-leader-20261224*/
+  if(hostName&&roster.some(r=>r.name===hostName))return hostName===myName;
+  return roster.length&&roster[0].id===myId;}
 function teamSeats(t){return players.map((p,i)=>i).filter(i=>players[i].team===t);}
 function teamNames(t){return teamSeats(t).map(i=>players[i].name+(players[i].bot?" 🤖":"")).join(" + ");}
 function cupsLeft(t){return 10-sunk[t].size;}
@@ -609,5 +611,11 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="pong"?normCode(GN_
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261224" defer></script><!-- gn-menu-20261221 -->
+
+<!-- gn-icons-20261224 staged -->
+<link rel="stylesheet" href="/gn-icons.css?v=20261224">
+<script src="/gn-icons.js?v=20261224" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261224">
+<script src="/gn-simple.js?v=20261224" defer></script>
 </body></html>

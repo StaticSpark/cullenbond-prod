@@ -1,0 +1,29 @@
+/* gn-icons-20261224 STAGED, not published.
+   Icons QA fix: plain labels under icon-only buttons, 48px tap targets,
+   wrap instead of clip at big text, party mini-panel stops covering
+   Create/Join. Include AFTER gn-menu.js styles (end of body). */
+/* 1. Tap targets + wrap, every surface */
+button,[role="button"],input,select{min-height:48px!important;box-sizing:border-box}
+button,[role="button"]{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+a[href]{box-sizing:border-box;overflow-wrap:anywhere;max-width:100%;min-height:44px;display:inline-flex;align-items:center}
+nav,.topicons,.toprow{flex-wrap:wrap!important}
+nav>*,.topicons>*,.toprow>*{min-width:0;max-width:100%}
+nav a,.topicons a,.toprow a{min-height:48px;display:inline-flex;align-items:center;gap:6px;padding:8px 12px}
+/* 2. Visible plain label under an icon (added by gn-icons.js) */
+.gn-icon-label{display:block;font-size:11px;font-weight:900;letter-spacing:.02em;line-height:1.15;margin-top:2px;text-align:center;overflow-wrap:anywhere}
+button.gn-labelled{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:auto;min-width:52px;padding:6px 8px}
+/* 3. Voice pill: labelled stack, not a mystery icon column */
+#gnCallPill{border-radius:26px;padding:6px 4px;max-width:84px}
+#gnCallPill button{width:64px;max-width:76px;height:auto;min-height:56px;border-radius:20px;padding:6px 4px}
+#gnCallBtn{border-radius:20px!important}
+/* 4. Party mini-panel: short text, wider cap so big text wraps, less cover */
+#gnPanel.min{max-width:min(240px,68vw)}
+#gnPanel.min #gnFaces>div{overflow-wrap:anywhere;min-width:0}
+#gnMaxBtn,#gnMinBtn{min-height:48px;min-width:72px}
+#gnClose{min-width:52px;min-height:52px}
+/* 5. Character picker labels were 12px */
+button.gn-char{font-size:13px;padding:6px 2px}
+button.gn-char .gn-icon-label{font-size:14px}
+/* 6. Big-text safety: nothing wider than the phone */
+img,svg,video,canvas{max-width:100%}
+h1,h2{overflow-wrap:anywhere}

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17102e"><title>Reverse — Game Night</title>
+<meta name="description" content="Reverse: fast color-match cards with your Game Night party. Match the color or number, flip the direction, empty your hand first. Real people, no bots in party games.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='8' y='8' width='84' height='84' rx='18' fill='%2317102e'/%3E%3Ctext x='50' y='70' font-size='52' text-anchor='middle' fill='%23ffd75e' font-weight='900'%3E%E2%87%84%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;width:100%;overflow-x:hidden}
+*{max-width:100%}
+body{background:radial-gradient(120% 90% at 50% 0%,#2b1c5e,#17102e 72%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+main{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:10px 12px calc(76px + env(safe-area-inset-bottom))}
+h1{text-align:center;font-size:2.4rem;letter-spacing:2px;margin:8px 0 0}
+.sub{text-align:center;color:#d8ccff;margin:2px 0 8px;font-size:1.05rem;line-height:1.4}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation;min-height:52px}
+.big{background:#ffd75e;color:#17102e;font-size:1.2rem;width:100%;margin-top:10px;box-shadow:0 4px 0 #b57f14}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #b57f14}
+.big:disabled{opacity:.45;box-shadow:none}
+.ghost{background:rgba(255,255,255,.14);color:#FAF6EF;font-size:1.05rem;width:100%;margin-top:10px}
+label{display:block;font-weight:800;margin:12px 0 4px}
+input{width:100%;min-height:52px;font:inherit;font-size:1.15rem;font-weight:700;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;padding:8px 12px}
+input::placeholder{color:#b7a8e8}
+#codeInput{text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:1.4rem}
+.err{color:#ffb3a7;font-weight:800;min-height:1.4em;margin-top:8px;text-align:center}
+.note{text-align:center;color:#d8ccff;line-height:1.45}
+#partyCode{font-size:2.2rem;letter-spacing:8px;text-align:center;font-weight:900;color:#ffd75e}
+#roster div{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.1);border-radius:12px;padding:12px;margin-top:8px;font-weight:800;font-size:1.05rem}
+#roster .me{outline:2px solid #ffd75e}
+#roster span{opacity:.8;font-weight:700}
+.toprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toprow .ttl{font-size:1.5rem;font-weight:900;letter-spacing:1px}
+#lobbyBtn{background:rgba(255,255,255,.14);color:#FAF6EF;padding:0 14px;min-height:48px;margin-left:auto}
+#msg{overflow-wrap:anywhere;text-align:center;font-size:1.15rem;font-weight:800;min-height:1.5em;margin:8px 0;line-height:1.35}
+#players{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pchip{background:rgba(255,255,255,.12);border-radius:999px;padding:7px 12px;font-weight:800;font-size:.98rem;overflow-wrap:anywhere;text-align:center}
+.pchip.turn{background:#ffd75e;color:#17102e}
+.pchip.last{outline:3px solid #ff6b5e}
+.table{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0 6px;flex-wrap:wrap}
+.pile{text-align:center;font-weight:800;color:#d8ccff}
+.card{width:76px;height:108px;border-radius:14px;border:3px solid rgba(255,255,255,.85);position:relative;flex:none;box-shadow:0 4px 10px rgba(0,0,0,.45);user-select:none;color:#fff}
+.card .bigv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.card .corner{position:absolute;top:4px;left:7px;font-size:.95rem;font-weight:900;line-height:1.05}
+.c0{background:linear-gradient(150deg,#e0483e,#a8231c)} .c1{background:linear-gradient(150deg,#2f7fe0,#17509c)}
+.c2{background:linear-gradient(150deg,#2fae5f,#166b38)} .c3{background:linear-gradient(150deg,#f2b33d,#c07f10)}
+.c4{background:conic-gradient(#e0483e 0 25%,#f2b33d 0 50%,#2fae5f 0 75%,#2f7fe0 0)}
+.back{background:repeating-linear-gradient(45deg,#241647 0 10px,#31205f 10px 20px);display:flex;align-items:center;justify-content:center;font-size:2rem;color:#ffd75e}
+#dirArrow{font-size:1.6rem;font-weight:900;color:#ffd75e;text-align:center}
+#clock{text-align:center;font-weight:900;color:#ffd75e;min-height:1.4em;font-size:1.05rem}
+#hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+#hand .card{width:64px;height:92px;padding:0;min-height:92px}
+#hand .card .bigv{font-size:1.8rem}
+#hand .card.playable{outline:4px solid #ffd75e;transform:translateY(-8px)}
+#hand .card:disabled{opacity:.55}
+#drawBtn{font-size:1.25rem}
+#colorPick{display:none;gap:8px;justify-content:center;margin:10px 0}
+#colorPick button{flex:1;min-height:56px;color:#fff;font-size:1.3rem;border:3px solid rgba(255,255,255,.85)}
+#ticker{text-align:center;color:#d8ccff;min-height:1.4em;margin-top:10px;font-weight:700;overflow-wrap:anywhere}
+.chatrow{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.chatrow input{flex:1;min-width:0}
+.chatrow button{background:#ffd75e;color:#17102e;padding:0 18px}
+#overlay{position:fixed;inset:0;background:rgba(10,6,26,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+#overlay[hidden]{display:none}
+#panel{background:#241647;border-radius:20px;padding:20px;width:100%;max-width:400px;text-align:center;max-height:92dvh;overflow:auto}
+#panel h2{font-size:1.9rem;margin:4px 0}
+</style></head><body>
+<main>
+<section id="home">
+<h1>⇄ REVERSE</h1>
+<p class="sub">Fast color-match cards.<br>Match the <b>color</b> or <b>number</b> — first to empty their hand wins!</p>
+<label for="nameInput">Your name</label>
+<input id="nameInput" maxlength="18" autocomplete="name" placeholder="John Smith">
+<label for="codeInput">Party code (to join)</label>
+<input id="codeInput" maxlength="4" autocomplete="off" placeholder="ABCD">
+<button class="big" id="createBtn">▶ Play with party</button>
+<button class="ghost" id="joinBtn">🔑 Join party</button>
+<button class="ghost" id="soloBtn">🤖 Practice vs bots</button>
+<p class="note">Party games are real people only — no bots.<br>Bots are practice only, and labelled.</p>
+<div class="err" id="homeErr"></div>
+</section>
+
+<section id="lobby" hidden>
+<h1>⇄ REVERSE</h1>
+<p class="sub">Party code</p>
+<div id="partyCode">····</div>
+<p class="note">Same code = same party — send it to everyone and you all play together.</p>
+<div id="roster"></div>
+<button class="big" id="startBtn">▶ Start game</button>
+<button class="ghost" id="inviteBtn">📤 Invite friends</button>
+<button class="ghost" id="leaveBtn">← Leave</button>
+<p class="note" id="lobbyNote"></p>
+<div class="err" id="lobbyErr"></div>
+</section>
+
+<section id="game" hidden>
+<div class="toprow"><span class="ttl">⇄ Reverse</span><button id="lobbyBtn">← Lobby</button></div>
+<div id="msg"></div>
+<div id="players"></div>
+<div class="table">
+<div class="pile"><div class="card back">⇄</div><div id="deckCount"></div></div>
+<div><div id="dirArrow">➡</div><div id="clock"></div></div>
+<div class="pile"><div id="topCard"></div><div id="topLabel"></div></div>
+</div>
+<div id="colorPick" aria-label="Pick a color">
+<button class="c0" data-color="0" aria-label="Red">●</button>
+<button class="c1" data-color="1" aria-label="Blue">▲</button>
+<button class="c2" data-color="2" aria-label="Green">■</button>
+<button class="c3" data-color="3" aria-label="Yellow">★</button>
+</div>
+<div id="hand" aria-label="Your cards"></div>
+<button class="big" id="drawBtn">🂠 Draw a card</button>
+<div id="ticker"></div>
+<div class="chatrow" id="chatRow"><input id="chatInput" maxlength="120" placeholder="Party chat…"><button id="chatSend">Send</button></div>
+</section>
+</main>
+<div id="overlay" hidden><div id="panel"></div></div>
+
+<script src="colyseus.js"></script>
+<script>
+"use strict";
+/* Reverse — gn-reverse-20261224 staged. Original name/art, fast
+   color-match mechanics (Crazy Eights family). No Mattel/Uno branding.
+   Transport: same interim pattern as Blackjack/Spades — private room
+   code RV-<partyCode> on the live server; only human actions travel
+   (RV_START/RV_PLAY/RV_DRAW over room chat); deck is seeded so every
+   phone runs the identical game. Bots ONLY in labelled practice. */
+const SERVER=(()=>{const q=new URLSearchParams(location.search).get("server")||"";
+  return /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q)?q
+    :"wss://colyseus-server-production-41edf067.up.railway.app";})();
+const COLORS=["Red","Blue","Green","Yellow"],SHAPES=["●","▲","■","★"];
+const VALS=["0","1","2","3","4","5","6","7","8","9","⇄","⊘","+2","🌈"];
+const HAND_SIZE=5,TURN_SECONDS=20;
+const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
+const cleanName=s=>String(s||"").replace(/[:|<>]/g," ").replace(/\s+/g," ").trim().slice(0,18);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function normCode(raw){let s=String(raw||"").trim();
+  try{const u=new URL(s);s=u.searchParams.get("party")||u.searchParams.get("code")||u.searchParams.get("join")||s;}catch(e){}
+  s=s.toUpperCase().replace(/[^A-Z]/g,"");return s.length>=4?s.slice(0,4):"";}
+function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c="";
+  for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+let myName="",partyCode="",hostName="";
+let room=null,myId="",roster=[],seats=null,mySeat=-1,solo=false;
+let phase="home"; // home|lobby|playing|over
+let deck=[],discard=[],hands=[],turn=-1,dir=1,curColor=0,winner=-1,reshuffles=0,seed0=0;
+let pendingWild=-1,busy=false,replaying=false,pendingEcho=null,echoTimer=null,clockTimer=null,clockLeft=0;
+
+const cardColor=c=>Math.floor(c/14),cardVal=c=>c%14;
+const cardLabel=c=>cardVal(c)===13?"Wild":COLORS[cardColor(c)]+" "+VALS[cardVal(c)];
+function cardHTML(c){const col=cardColor(c),v=cardVal(c);
+  const corner=v===13?"🌈":SHAPES[col]+"<br>"+VALS[v];
+  return `<span class="corner">${corner}</span><span class="bigv">${VALS[v]}</span>`;}
+function show(id){for(const s of["home","lobby","game"])$(s).hidden=s!==id;}
+function msg(t){$("msg").textContent=t;}
+function iAmLeader(){if(solo)return true;
+  const humans=roster.filter(r=>r.connected);
+  if(hostName&&humans.some(r=>r.name===hostName))return myName===hostName;
+  return humans.length&&humans[0].id===myId;}
+function buildSeats(){return roster.filter(r=>r.connected).slice(0,6)
+  .map(r=>({id:r.id,name:r.name,bot:false}));}
+function seatIsBot(p){if(!seats||!seats[p])return false;if(seats[p].bot)return true;
+  if(solo)return p!==0;const r=roster.find(x=>x.id===seats[p].id);return !r||!r.connected;}
+
+function buildDeck(seed){const rnd=mulberry32(seed>>>0),d=[];
+  for(let col=0;col<4;col++){d.push(col*14+0);
+    for(let v=1;v<=12;v++){d.push(col*14+v);d.push(col*14+v);}}
+  for(let i=0;i<4;i++)d.push(4*14+13);
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+  return d;}
+function drawCards(p,n){for(let k=0;k<n;k++){
+  if(!deck.length){reshuffles++;const top=discard.pop();
+    deck=discard;discard=[top];
+    const rnd=mulberry32((seed0+reshuffles*7919)>>>0);
+    for(let i=deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}}
+  if(deck.length)hands[p].push(deck.pop());}}
+function nextSeat(from,steps){const n=seats.length;
+  return ((from+dir*steps)%n+n)%n;}
+function playable(c){const top=discard[discard.length-1];
+  return cardVal(c)===13||cardColor(c)===curColor||cardVal(c)===cardVal(top);}
+
+function startGame(seed,newSeats){
+  seed0=seed;seats=newSeats;reshuffles=0;winner=-1;dir=1;pendingWild=-1;
+  mySeat=solo?0:seats.findIndex(s=>s.id===myId&&!s.bot);
+  deck=buildDeck(seed);hands=seats.map(()=>[]);
+  for(let k=0;k<HAND_SIZE;k++)for(let p=0;p<seats.length;p++)hands[p].push(deck.pop());
+  let starter=deck.pop();
+  while(cardVal(starter)===13){deck.unshift(starter);starter=deck.pop();}
+  discard=[starter];curColor=cardColor(starter);
+  turn=0;phase="playing";$("overlay").hidden=true;show("game");
+  msg(seats[0].name+" starts — match "+COLORS[curColor]+" "+SHAPES[curColor]+" or "+VALS[cardVal(starter)]);
+  render();schedule();
+}
+function applyPlay(p,card,chosen){
+  if(phase!=="playing"||turn!==p)return false;
+  const idx=hands[p].indexOf(card);if(idx<0||!playable(card))return false;
+  hands[p].splice(idx,1);discard.push(card);
+  const v=cardVal(card);
+  curColor=v===13?Math.max(0,Math.min(3,chosen|0)):cardColor(card);
+  if(hands[p].length===0){winner=p;phase="over";render();finishGame();return true;}
+  const last=hands[p].length===1;
+  let note=seats[p].name+" played "+cardLabel(card)+(last?" — LAST CARD! 🔥":"");
+  if(v===10){dir=-dir;note+=" — direction reversed ⇄";
+    turn=seats.length===2?p:nextSeat(p,1);}
+  else if(v===11){note+=" — "+seats[nextSeat(p,1)].name+" skipped ⊘";turn=nextSeat(p,2);}
+  else if(v===12){const victim=nextSeat(p,1);drawCards(victim,2);
+    note+=" — "+seats[victim].name+" draws 2 and is skipped";turn=nextSeat(p,2);}
+  else if(v===13){note+=" — color is now "+COLORS[curColor]+" "+SHAPES[curColor];turn=nextSeat(p,1);}
+  else turn=nextSeat(p,1);
+  msg(note);render();schedule();return true;
+}
+function applyDraw(p){
+  if(phase!=="playing"||turn!==p)return false;
+  drawCards(p,1);msg(seats[p].name+" drew a card 🂠");
+  turn=nextSeat(p,1);render();schedule();return true;
+}
+function finishGame(){
+  stopClock();
+  const w=seats[winner],leader=iAmLeader();
+  msg("🏆 "+w.name+" wins Reverse!");
+  $("panel").innerHTML=`<h2>🏆 ${esc(w.name)} wins!</h2>
+    <p style="color:#d8ccff">${winner===mySeat?"You emptied your hand first 🎉":"First to empty their hand."}</p>
+    ${seats.map((s,i)=>`<p>${esc(s.name)}${s.bot?" 🤖":""}${i===mySeat?" (you)":""} — ${hands[i].length} card${hands[i].length===1?"":"s"} left</p>`).join("")}
+    ${leader?`<button class="big" id="again">▶ Play again</button>`
+            :`<p>Waiting for ${esc(hostName||"the leader")}…</p>`}
+    ${solo?"":`<button class="ghost" id="toLobby">← Lobby</button>`}`;
+  $("overlay").hidden=false;
+  if(leader)$("again").onclick=()=>leaderStart();
+  if(!solo)$("toLobby").onclick=goLobby;
+  render();
+}
+function goLobby(){phase="lobby";$("overlay").hidden=true;stopClock();show("lobby");renderLobby();}
+
+function render(){
+  if(!seats)return;
+  $("players").innerHTML=seats.map((s,i)=>
+    `<span class="pchip${turn===i&&phase==="playing"?" turn":""}${hands[i]&&hands[i].length===1?" last":""}">${esc(s.name)}${s.bot?" 🤖":""}${i===mySeat?" (you)":""} · 🂠 ${hands[i]?hands[i].length:0}${hands[i]&&hands[i].length===1?" 🔥":""}</span>`).join("");
+  const top=discard[discard.length-1];
+  $("topCard").innerHTML=top===undefined?"":`<div class="card c${cardVal(top)===13?4:curColor}">${cardHTML(top)}</div>`;
+  $("topLabel").textContent=top===undefined?"":"match "+COLORS[curColor]+" "+SHAPES[curColor];
+  $("deckCount").textContent=deck.length+" left";
+  $("dirArrow").textContent=dir===1?"➡":"⬅";
+  const myTurn=phase==="playing"&&turn===mySeat&&pendingWild<0;
+  const handEl=$("hand");handEl.innerHTML="";
+  if(mySeat>=0&&hands[mySeat])hands[mySeat].forEach(c=>{
+    const b=document.createElement("button");
+    b.className="card c"+cardColor(c)+(myTurn&&playable(c)?" playable":"");
+    b.innerHTML=cardHTML(c);b.setAttribute("aria-label",cardLabel(c));
+    b.dataset.card=c;b.disabled=!myTurn||!playable(c);
+    b.onclick=()=>humanPlay(c);handEl.appendChild(b);});
+  $("drawBtn").disabled=!myTurn;
+  $("drawBtn").textContent=myTurn?"🂠 Draw a card":"🂠 Draw a card"+(phase==="playing"&&seats[turn]?" — "+seats[turn].name+"'s turn":"");
+  $("colorPick").style.display=pendingWild>=0?"flex":"none";
+  window.__reverse={phase,turn,mySeat,dir,curColor,winner,
+    top:discard[discard.length-1],counts:hands.map(h=>h.length),
+    myHand:mySeat>=0?hands[mySeat].slice():[],
+    seats:seats.map(s=>s.name),partyCode};
+}
+function renderLobby(){
+  $("partyCode").textContent=partyCode||"····";
+  const humans=roster.filter(r=>r.connected);
+  $("roster").innerHTML=humans.map(r=>
+    `<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>${r.name===hostName?"⭐ leader":"real person"}</span></div>`).join("")
+    +(humans.length<2?`<div>Waiting…<span>share the code</span></div>`:"");
+  const leader=iAmLeader();
+  $("startBtn").disabled=!leader||!room||humans.length<2;
+  $("startBtn").textContent=leader?(humans.length<2?"Waiting for a friend…":"▶ Start game")
+    :("Waiting for "+(hostName||"the leader")+"…");
+  $("lobbyNote").textContent=humans.length+" real "+(humans.length===1?"person":"people")+
+    " here — no bots in party games. Fast game, "+HAND_SIZE+" cards each.";
+}
+
+/* fast pace: 20s turn clock; only the current player's phone acts */
+function stopClock(){clearInterval(clockTimer);clockTimer=null;$("clock").textContent="";}
+function startClock(){
+  stopClock();if(phase!=="playing"||replaying)return;
+  clockLeft=TURN_SECONDS;$("clock").textContent="⏱ "+clockLeft;
+  clockTimer=setInterval(()=>{clockLeft--;
+    if(clockLeft<=0){stopClock();
+      if(phase==="playing"&&turn===mySeat&&pendingWild<0){msg("⏱ Time! You draw.");humanDraw();}
+      return;}
+    $("clock").textContent="⏱ "+clockLeft;},1000);
+}
+function botMove(p){
+  const opts=hands[p].filter(playable);
+  if(!opts.length)return{draw:true};
+  opts.sort((a,b)=>(cardVal(b)>=10)-(cardVal(a)>=10));
+  const c=opts[0];
+  let chosen=0;if(cardVal(c)===13){const cnt=[0,0,0,0];
+    hands[p].forEach(x=>{if(cardColor(x)<4)cnt[cardColor(x)]++;});
+    chosen=cnt.indexOf(Math.max(...cnt));}
+  return{card:c,chosen};
+}
+function schedule(){
+  if(replaying||phase!=="playing")return;
+  if(turn===mySeat){msg("Your turn — match "+COLORS[curColor]+" "+SHAPES[curColor]+" or draw");render();startClock();return;}
+  stopClock();
+  if(seatIsBot(turn)){if(busy)return;busy=true;render();
+    setTimeout(()=>{busy=false;if(phase!=="playing")return;
+      const m=botMove(turn);
+      if(m.draw)applyDraw(turn);else applyPlay(turn,m.card,m.chosen);},750);}
+  else{msg("Waiting for "+seats[turn].name+"…");render();startClock();}
+}
+function sendControl(text){if(solo||!room)return;pendingEcho=text;
+  try{room.send("chat",{text});}catch(e){}
+  clearTimeout(echoTimer);
+  echoTimer=setTimeout(()=>{if(pendingEcho===text)sendControl(text);},3000);}
+function humanPlay(c){
+  if(cardVal(c)===13){pendingWild=c;msg("🌈 Pick a color");render();return;}
+  if(applyPlay(mySeat,c,0))sendControl("RV_PLAY:"+mySeat+":"+c+":0");
+}
+document.querySelectorAll("#colorPick button").forEach(b=>b.onclick=()=>{
+  const c=pendingWild,chosen=+b.dataset.color;pendingWild=-1;
+  if(c>=0&&applyPlay(mySeat,c,chosen))sendControl("RV_PLAY:"+mySeat+":"+c+":"+chosen);
+  else render();});
+function humanDraw(){if(applyDraw(mySeat))sendControl("RV_DRAW:"+mySeat);}
+$("drawBtn").onclick=humanDraw;
+function leaderStart(){
+  const seed=(Math.random()*4294967295)>>>0;
+  const newSeats=solo?[{id:"ME",name:myName,bot:false},
+    {id:"BOT",name:"Bot Fox 🤖",bot:true},{id:"BOT",name:"Bot Frog 🤖",bot:true}]
+    :buildSeats();
+  if(newSeats.length<2)return;
+  startGame(seed,newSeats);
+  if(!solo)sendControl("RV_START:"+seed+":"+
+    newSeats.map(s=>s.id).join(",")+":"+newSeats.map(s=>s.name).join("|"));
+}
+function advanceReplayBots(){let guard=0;
+  while(guard++<200&&seats&&phase==="playing"&&seatIsBot(turn)&&turn!==mySeat){
+    const m=botMove(turn);
+    if(!(m.draw?applyDraw(turn):applyPlay(turn,m.card,m.chosen)))break;}}
+function handleControl(text,fromId){
+  if(fromId===myId){if(pendingEcho===text){pendingEcho=null;clearTimeout(echoTimer);}return;}
+  const parts=String(text).split(":");
+  if(parts[0]==="RV_START"&&parts.length>=4){
+    const seed=+parts[1],ids=parts[2].split(","),
+      names=parts.slice(3).join(":").split("|");
+    if(ids.length!==names.length||ids.length<2)return;
+    startGame(seed,ids.map((id,i)=>({id,name:cleanName(names[i])||"Player",bot:id==="BOT"})));
+  }else if(parts[0]==="RV_PLAY"){const p=+parts[1];
+    if(seats&&seats[p]&&seats[p].id===fromId)applyPlay(p,+parts[2],+parts[3]);
+  }else if(parts[0]==="RV_DRAW"){const p=+parts[1];
+    if(seats&&seats[p]&&seats[p].id===fromId)applyDraw(p);}
+}
+async function joinParty(code){
+  if(window.__gnJoining===code||(room&&partyCode===code))return;window.__gnJoining=code;
+  partyCode=code;solo=false;roster=[{id:"",name:myName,connected:true}];show("lobby");renderLobby();
+  $("lobbyNote").textContent="Connecting to party "+code+"…";
+  if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
+  try{const client=new window.Colyseus.Client(SERVER);
+    room=await client.joinOrCreate("darts",{queue:"private",code:"RV-"+code,name:myName});
+  }catch(e){$("lobbyErr").textContent="Couldn't reach the party. Check the code and connection, then try again.";
+    $("lobbyNote").textContent="Not connected.";window.__gnJoining="";return;}
+  myId=room.sessionId;
+  const sync=()=>{roster=[];
+    if(room.state&&room.state.players)
+      room.state.players.forEach((p,id)=>roster.push({id,name:cleanName(p.name)||"Player",connected:p.connected!==false}));
+    if(phase==="lobby"||phase==="home")renderLobby();else render();};
+  room.onStateChange(sync);
+  if(room.state&&room.state.players&&room.state.players.onAdd)room.state.players.onAdd(sync);
+  if(room.state&&room.state.players&&room.state.players.onRemove)room.state.players.onRemove(sync);
+  room.onMessage("chat",m=>{if(!m||typeof m.text!=="string")return;
+    if(m.text.startsWith("RV_"))handleControl(m.text,m.from);
+    else if(!m.text.startsWith("GN_"))
+      $("ticker").textContent="💬 "+(cleanName(m.name)||"Player")+": "+m.text.slice(0,120);});
+  room.onMessage("chat-history",m=>{if(!m||!Array.isArray(m.messages))return;
+    replaying=true;
+    for(const h of m.messages)if(h&&typeof h.text==="string"&&h.text.startsWith("RV_")){
+      handleControl(h.text,h.from);advanceReplayBots();}
+    replaying=false;busy=false;
+    if(phase==="playing"){render();schedule();}});
+  room.onMessage("chat-rejected",()=>{});
+  room.onMessage("welcome",()=>{});
+  room.onLeave(()=>{if(phase!=="home")$("lobbyErr").textContent="Connection dropped — reload to rejoin party "+partyCode+".";});
+  phase="lobby";sync();
+  try{localStorage.setItem("gn_party",JSON.stringify({code:code,host:hostName||"",me:myName,game:"reverse",mode:"host",started:true}));}catch(e){}
+  history.replaceState(null,"",location.pathname);
+}
+function saveName(){try{localStorage.setItem("gn_name",myName);
+  const p=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"{}");
+  p.nickname=myName;localStorage.setItem("gamenight.profile.v1",JSON.stringify(p));}catch(e){}}
+function readName(){myName=cleanName($("nameInput").value);
+  if(!myName){$("homeErr").textContent="Type your name first 🙂";$("nameInput").focus();return false;}
+  $("homeErr").textContent="";saveName();return true;}
+try{const p=JSON.parse(localStorage.getItem("gamenight.profile.v1")||"{}");
+  $("nameInput").value=cleanName(p.nickname||localStorage.getItem("gn_name")||"");
+}catch(e){$("nameInput").value="";}
+$("createBtn").onclick=()=>{if(!readName())return;hostName=myName;joinParty(newCode());};
+$("joinBtn").onclick=()=>{if(!readName())return;
+  const code=normCode($("codeInput").value);
+  if(!code){$("homeErr").textContent="Type the 4-letter party code.";$("codeInput").focus();return;}
+  joinParty(code);};
+$("soloBtn").onclick=()=>{if(!readName())return;
+  solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];
+  $("chatRow").style.display="none";leaderStart();};
+$("startBtn").onclick=()=>{if(iAmLeader())leaderStart();};
+$("chatSend").onclick=sendChat;
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat();});
+function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
+  if(!t||!room)return;$("chatInput").value="";
+  try{room.send("chat",{text:t});}catch(e){}}
+$("inviteBtn").onclick=async()=>{
+  const link=location.origin+location.pathname+"?code="+partyCode;
+  const text="Join my Reverse party ⇄ "+link+" (party code "+partyCode+")";
+  try{if(navigator.share){await navigator.share({title:"Reverse",text,url:link});return;}}catch(e){if(e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
+  catch(e){prompt("Copy your invite link:",text);}};
+function leave(){try{if(room)room.leave();}catch(e){}
+  room=null;window.__gnJoining="";roster=[];seats=null;mySeat=-1;phase="home";solo=false;
+  stopClock();$("overlay").hidden=true;$("chatRow").style.display="";show("home");
+  history.replaceState(null,"",location.pathname);}
+$("leaveBtn").onclick=leave;
+$("lobbyBtn").onclick=()=>{if(solo)leave();else goLobby();};
+const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();
+if(GN_MEM.host)hostName=cleanName(GN_MEM.host);
+if(GN_MEM.me&&!$("nameInput").value)$("nameInput").value=cleanName(GN_MEM.me);
+const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="reverse"?normCode(GN_MEM.code||""):"");
+try{history.replaceState(null,"",location.pathname);}catch(e){}
+if(startCode&&readName())joinParty(startCode);
+else if(startCode)$("codeInput").value=startCode;
+</script><script src="/gn-menu.js?v=20261224" defer></script><!-- gn-reverse-20261224 -->
+<link rel="stylesheet" href="/gn-icons.css?v=20261224">
+<script src="/gn-icons.js?v=20261224" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261224">
+<script src="/gn-simple.js?v=20261224" defer></script>
+</body></html>

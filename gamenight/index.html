@@ -320,7 +320,7 @@ html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-ga
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222 · gn-bigtext-20261222 · gn-voicefix-20261222 · gn-presence-20261222</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222 · gn-bigtext-20261222 · gn-voicefix-20261222 · gn-presence-20261222 · gn-bugs-20261224</footer>
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -933,10 +933,12 @@ const GAMES=[
   url:"https://cullenbond.com/poker/"},
  {id:"blackjack",wide:true,name:"Blackjack 21",ico:"21",ds:"everyone vs dealer · free chips",pl:"2–4 players · no real money",
   url:"https://cullenbond.com/blackjack/"},
+ {id:"reverse",wide:true,name:"Reverse",ico:"⇄",ds:"fast color-match cards · real people",pl:"2–6 players",
+  url:"https://cullenbond.com/reverse/"},
 ];
 GAMES.push({id:"chips",name:"Chips",ico:"🟡",ds:"stack chips · free, no real money",pl:"party",url:"https://cullenbond.com/chips/"},
  {id:"pong",name:"Pong",ico:"🔴",ds:"real people · party room",pl:"2 players",url:"https://cullenbond.com/pong/"});
-GAMES.sort((a,b)=>["dominoes","darts","spades","poker","blackjack","pong","solitaire","chips","octagon"].indexOf(a.id)-["dominoes","darts","spades","poker","blackjack","pong","solitaire","chips","octagon"].indexOf(b.id));
+GAMES.sort((a,b)=>["dominoes","darts","spades","poker","blackjack","reverse","pong","solitaire","chips","octagon"].indexOf(a.id)-["dominoes","darts","spades","poker","blackjack","reverse","pong","solitaire","chips","octagon"].indexOf(b.id));
 const q=new URLSearchParams(location.search);
 /* Accepts 4-char code, lowercase, spaces/dash, pasted invite link/text
    (extracts ?party=/?code=), legacy 8-char -> first 4 (see header limit). */
@@ -945,15 +947,41 @@ const normCode=c=>{const raw=String(c||"");
   const s=(m?m[1]:raw).toUpperCase().replace(/[^A-Z0-9]/g,"");
   return s.length===4?s:(s.length===8?s.slice(0,4):"");};
 const invite={code:normCode(q.get("code")||""),host:"",game:""};
-try{const _g=new URLSearchParams(location.search).get("game");history.replaceState(null,"",location.pathname+(_g?"?game="+encodeURIComponent(_g):""));}catch(e){} // strip code, keep ?game=
+try{const _q=new URLSearchParams(location.search),_k=new URLSearchParams();["game","friend","name","char","friends","section"].forEach(k=>{if(_q.get(k))_k.set(k,_q.get(k));});history.replaceState(null,"",location.pathname+(_k.toString()?"?"+_k.toString():""));}catch(e){} // gn-friendsflow-20261224 strip party code, keep game + friend/app-invite params (no party in friend link)
 let S=null;          // {code,host,me,local:[names added on this phone],game,mode:'vote'|'host'}
 let picked="dominoes";
 let room=null, liveNames=[], liveIds={}, removed={}, connecting=false, hostSeen=false, hostGoneAt=0;
 let gnLive=false, gnGen=0, gnBackoff=3000; /*gn-presence-20261222*/
-const gnSent={};function gnSend(t,force){if(!room)return;const now=Date.now();
+const gnSent={},gnPending=new Map(),liveSeen={}; /*gn-bugs-20261224*/
+function gnSend(t,force){if(!room)return;const now=Date.now();
   if(!force&&gnSent[t]&&now-gnSent[t]<4000)return;gnSent[t]=now;
-  try{room.send('chat',{text:t});}catch(e){}}
-function gnAnnounceChar(){if(!room||!S)return;gnSend("GN_CHAR2:"+S.me+":"+myAnimal()+":"+Date.now(),true);} /*gn-charfix3-20261223 nonce: identical GN_CHAR repeats eaten upstream*/
+  if(t.startsWith("GN_HERE:"))for(const k of[...gnPending.keys()])
+    if(k.startsWith("GN_HERE:"))gnPending.delete(k); // newest heartbeat wins
+  if(!gnPending.has(t))gnPending.set(t,{tries:0,last:0});
+  else if(now-gnPending.get(t).last<2400)return; /*gn-bugs2-20261224*/
+  try{room.send('chat',{text:t});gnPending.get(t).last=now;
+    gnPending.get(t).tries++;}catch(e){}}
+setInterval(()=>{if(!room)return;const now=Date.now();let sent=0;
+  for(const[t,p]of[...gnPending]){ // no server echo = dropped (rate quota)
+    if(now-p.last<2400)continue;
+    if(p.tries>=(t.startsWith("GN_HERE:")?2:6)){gnPending.delete(t);continue;}
+    if(sent>=2)break;sent++;
+    try{room.send('chat',{text:t});p.last=now;p.tries++;}catch(e){}}},1200);
+let gnCharAt=0;
+function gnAnnounceChar(){if(!room||!S)return;const now=Date.now();
+  if(now-gnCharAt<4000)return;gnCharAt=now; /*gn-bugs2-20261224*/
+  gnSend("GN_CHAR2:"+S.me+":"+myAnimal()+":"+now,true);} /*gn-charfix3-20261223 nonce: identical GN_CHAR repeats eaten upstream*/
+let gnHereAt=0;
+function gnHere(){if(!room||!S)return;const now=Date.now();
+  if(now-gnHereAt<8000)return;gnHereAt=now; /*gn-bugs2-20261224*/
+  gnSend("GN_HERE:"+encodeURIComponent(S.me)+":"+myAnimal()+":"+now,true);}
+function gnPing(){if(!room||!S)return;gnHere();
+  gnSend("GN_PING:"+Date.now(),true);}
+setInterval(()=>{if(room&&S&&!document.hidden)gnHere();},12000);
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&room&&S)gnHere();});
+window.__gnBugs={members:()=>members(),seen:()=>({...liveSeen}),
+  pending:()=>[...gnPending.keys()]};
 let votes={}; // name -> gameId
 let friendCodes={}; // name -> friend code (GN_FRIEND / invite param)
 /*gn-character-20261222*/const CHARACTERS=[["🦊", "Fox"], ["🐼", "Panda"], ["🦉", "Owl"], ["🐸", "Frog"], ["🐵", "Monkey"], ["🦁", "Lion"], ["🐯", "Tiger"], ["🐰", "Bunny"], ["🐻", "Bear"], ["🐱", "Cat"], ["🐶", "Dog"], ["🐧", "Penguin"]];
@@ -973,9 +1001,9 @@ function pickCharacter(e){if(!charOk(e))return;
   if(S&&S.me)saveChar(S.me,e);
   syncCharPick();if(S)renderLobby();
   try{window.dispatchEvent(new CustomEvent("gn-character",{detail:e}));}catch(x){}
-  if(room&&S)gnSend("GN_CHAR:"+S.me+":"+e);}
+  if(room&&S)gnSend("GN_CHAR2:"+S.me+":"+e+":"+Date.now(),true);}
 document.querySelectorAll(".charPick [data-char]").forEach(b=>b.onclick=()=>pickCharacter(b.dataset.char));
-window.addEventListener("gn-character",e=>{syncCharPick();if(S){renderLobby();/*gn-charfix-20261223 panel pick reaches party*/if(room&&e.detail&&charOk(e.detail))gnSend("GN_CHAR:"+S.me+":"+e.detail);}});
+window.addEventListener("gn-character",e=>{syncCharPick();if(S){renderLobby();/*gn-charfix-20261223 panel pick reaches party*/if(room&&e.detail&&charOk(e.detail))gnSend("GN_CHAR2:"+S.me+":"+e.detail+":"+Date.now(),true);}});
 syncCharPick();
 /* ---- lobby chat (v21g) ---- */
 let chatMsgs=[]; // {id,name,text,ts} GN_CHAT only, deduped by server id
@@ -1089,10 +1117,11 @@ function myName(input){const n=clean(input.value);
 function busy(btn,label){if(!btn)return;btn.dataset.label=btn.textContent;
   btn.textContent=label;btn.disabled=true;
   setTimeout(()=>{btn.textContent=btn.dataset.label;btn.disabled=false;},4000);}
-function members(){ /*gn-presence-20261222: live roster only*/
-  const out=[],seen={};
+function members(){ /*gn-bugs-20261224: roster + heartbeat union*/
+  const out=[],seen={},now=Date.now();
   const push=n=>{const k=n.toLowerCase();if(!seen[k]&&!removed[k]){seen[k]=1;out.push(n);}};
   if(gnLive)liveNames.forEach(push);
+  Object.keys(liveSeen).forEach(n=>{if(now-liveSeen[n]<40000)push(n);});
   push(S.me);
   return out;
 }
@@ -1118,12 +1147,14 @@ async function connectLive(){
       {queue:"private",code:"GN-"+myCode,name:myName});
     if(gen!==gnGen||!S||S.code!==myCode){try{joined.leave();}catch(e){}connecting=false;return;}
     room=joined;connecting=false;gnBackoff=3000;
+    (window.__gnStat?__gnStat.sessionStart(!!tok):(window.__gnStatQ=window.__gnStatQ||[]).push(['start',!!tok]));/*gn-stat-20261224*/
     try{if(room.reconnectionToken)localStorage.setItem("gn_reconnect_"+myCode,room.reconnectionToken);}catch(e){}
     const sync=()=>{
       if(!room||!room.state||!room.state.players)return;
       const names=[],ids={};
       room.state.players.forEach((p,id)=>{if(p.connected!==false){names.push(p.name);ids[p.name.toLowerCase()]=id;}});
       const before=liveNames.join("|");liveNames=names;liveIds=ids;
+      names.forEach(n=>liveSeen[n]=Date.now()); /*gn-bugs-20261224*/
       if(S){S.local=names.filter(n=>n!==S.me);save();} // joined party shows in panel/games
       pruneVotes(names);
       gnLive=true; /*gn-presence-20261222*/
@@ -1151,13 +1182,25 @@ async function connectLive(){
         gnAnnounceChar(); /*gn-charfix2/3*/
         setTimeout(gnAnnounceChar,6500); /*past server 5msg/5s chat window*/
         setTimeout(gnAnnounceChar,13000);
-        renderLobby();
+        setTimeout(gnHere,900); /*gn-bugs-20261224 presence+char*/
         if($("scr-games").classList.contains("on"))renderTiles();
       }
+      renderLobby(); /*gn-bugs-20261224 never leave a stale count*/
     };
     room.onStateChange(sync);sync();
-    room.onMessage("chat",m=>{
+    const handleControl=m=>{
       const t=String(m&&m.text||"");
+      if(gnPending.has(t))gnPending.delete(t); /*gn-bugs-20261224 echo=ack*/
+      if(t.startsWith("GN_HERE:")){const parts=t.slice(8).split(":");
+        const nm=decodeURIComponent(parts[0]||""),ts=+parts[2]||0;
+        if(nm&&Date.now()-ts<60000){const fresh=!liveSeen[nm]||
+          Date.now()-liveSeen[nm]>40000;liveSeen[nm]=Date.now();
+          if(charOk(parts[1]))saveChar(nm,parts[1]);
+          if(fresh||!members().includes(nm))renderLobby();else renderLobby();}
+        return;}
+      if(t.startsWith("GN_PING:")){const ts=+t.slice(8)||0;
+        if(S&&m.name!==S.me&&Date.now()-ts<30000)
+          setTimeout(gnHere,300+Math.random()*1200);return;}
       if(t.startsWith("GN_CHAT:")||t.startsWith("GN_REPORT:")){addChatMsg(m);return;}
       if(t.startsWith("GN_HOST:")){
         const next=t.slice(8);
@@ -1181,20 +1224,31 @@ async function connectLive(){
         if($("scr-games").classList.contains("on"))renderTiles();return;}
       if(t.startsWith("GN_START:")){const parts=t.slice(9).split(":");
         const g=GAMES.find(x=>x.id===parts[0]),seq=+parts[1]||0;
-        if(g&&S.me!==S.host&&seq>(S.seq||0)){S.seq=seq;S.game=g.id;S.started=true;save();renderLobby(); /*gn-startdup-20261223 strict seq: host resends same seq, duplicates must not reload the game*/
+        if(g&&S.me!==S.host&&seq>(S.seq||0)){S.seq=seq;S.game=g.id;S.started=true;
+          if(parts[2])S.host=decodeURIComponent(parts[2]); /*gn-bugs3-20261224*/
+          save();renderLobby(); /*gn-startdup-20261223 strict seq: host resends same seq, duplicates must not reload the game*/
           toast("🎮 "+(S.host||"Host")+" started "+g.name+" — going together!");
           setTimeout(()=>openGameInPlace(g),700);}return;}
       if(t.startsWith("GN_BACK")&&S.me!==S.host){const seq=+t.slice(8)||0;
         if(seq>(S.seq||0)){S.seq=seq;backToLobby(false);}return;} /*gn-startdup-20261223*/
       if(t.startsWith("GN_PICK:")&&S.me!==S.host){
-        const g=t.slice(8);if(GAMES.some(x=>x.id===g)&&S.game!==g){
+        const g=t.slice(8).split(":")[0];if(GAMES.some(x=>x.id===g)&&S.game!==g){
           S.game=g;S.started=false;save();renderLobby();
           toast((S.mode||"host")==="vote"
             ?"🗳 Leading vote: "+GAMES.find(x=>x.id===g).name
             :(S.host||"Host")+" picked "+GAMES.find(x=>x.id===g).name+" 🎮");}
       }
-    });
-    room.onMessage("chat-history",h=>{((h&&h.messages)||[]).forEach(addChatMsg);});
+    };
+    room.onMessage("chat",m=>{const t=String(m&&m.text||"");
+      if(t.startsWith("GN_CHAT:")||t.startsWith("GN_REPORT:")){addChatMsg(m);return;}
+      handleControl(m);});
+    room.onMessage("chat-history",h=>{((h&&h.messages)||[]).forEach(m=>{
+      const t=String(m&&m.text||"");
+      if(t.startsWith("GN_CHAT:")||t.startsWith("GN_REPORT:"))addChatMsg(m);
+      /*gn-bugs-20261224 late joiner learns chars/host/mode from history;
+        never replay START/BACK (stale moves)*/
+      else if(!t.startsWith("GN_START")&&!t.startsWith("GN_BACK"))
+        handleControl(m);});});
     room.onMessage("chat-rejected",r=>{
       if(!r||r.reason!=="rate")return;
       if(pendingChat&&pendingChat.tries<3&&Date.now()-pendingChat.at<12000){
@@ -1204,6 +1258,7 @@ async function connectLive(){
       }else{pendingChat=null;toast("Slow down a little, then try again.");}});
     room.onMessage("welcome",()=>{});
     room.onLeave(code=>{
+      (window.__gnStat?__gnStat.sessionPause():(window.__gnStatQ=window.__gnStatQ||[]).push(['pause']));/*gn-stat-20261224*/
       const wasRoom=room;room=null;liveNames=[];liveIds={};gnLive=false;
       if(S&&code===4001){toast("The host removed you from the party");resetAll(false);}
       else if(S&&wasRoom){setLive("Reconnecting…",false);renderLobby();
@@ -1222,7 +1277,11 @@ async function connectLive(){
     setTimeout(()=>{if(S&&!room&&gen===gnGen)connectLive();},wait);
   }
 }
-function announcePick(){if(room&&S.game)try{room.send("chat",{text:"GN_PICK:"+S.game});}catch(e){}}
+let lastPickAnn={game:"",at:0};
+function announcePick(){if(!room||!S.game)return;const now=Date.now();
+  if(lastPickAnn.game===S.game&&now-lastPickAnn.at<3000)return;
+  lastPickAnn={game:S.game,at:now};
+  gnSend("GN_PICK:"+S.game+":"+now,true);} /*gn-bugs-20261224*/
 /* gn-partyflow-20261222: afterwards — host brings the whole party back
    to the lobby together, then picks the next game. No reload anywhere,
    so voice call + text chat + lobby room carry through. */
@@ -1231,16 +1290,18 @@ function backToLobby(fromHost){
   S.started=false;S.game="";save();
   if(window.__gnCloseGame)window.__gnCloseGame(true);
   renderLobby();show("scr-lobby");
+  setTimeout(gnPing,400); /*gn-bugs-20261224 recount after lobby*/
   toast(fromHost?"↩ Back to the lobby — pick the next game 🎉"
     :"↩ "+(S.host||"Host")+" brought everyone back to the lobby");
 }
 window.__gnPartyBack=function(){
   if(!S||S.me!==S.host)return false;
   S.seq=(S.seq||0)+1;save();const seq=S.seq;
-  const send=()=>{if(room)try{room.send("chat",{text:"GN_BACK:"+seq});}catch(e){}};
-  send();setTimeout(send,1500);setTimeout(send,3500);backToLobby(true);return true;};
+  gnSend("GN_BACK:"+seq,true); /*gn-bugs-20261224 echo-retry*/
+  backToLobby(true);return true;};
 window.__gnSendChat=function(text){return sendChat(text);};
 function disconnectLive(){gnGen++;gnLive=false;connecting=false;
+  (window.__gnStat?__gnStat.sessionStop():(window.__gnStatQ=window.__gnStatQ||[]).push(['stop']));/*gn-stat-20261224*/
   if(room){const r=room;room=null;liveNames=[];liveIds={};
   try{r.leave();}catch(e){}}}
 
@@ -1269,7 +1330,7 @@ function leaveParty(){
   if(!confirm("Leave "+(S.host?poss(S.host)+" party":"this party")+"?"))return;
   if(S.me===S.host){
     const next=members().find(m=>m!==S.me);
-    if(next&&room)try{room.send("chat",{text:"GN_HOST:"+next});}catch(e){}
+    if(next)gnSend("GN_HOST:"+next,true);
   }
   resetAll(false);toast("You left the party 🚪");
 }
@@ -1301,7 +1362,7 @@ function renderLobby(){
   document.querySelectorAll("[data-makehost]").forEach(b=>b.onclick=()=>{
     const next=b.dataset.makehost;
     S.host=next;save();
-    if(room)try{room.send("chat",{text:"GN_HOST:"+next});}catch(e){}
+    gnSend("GN_HOST:"+next,true);
     renderLobby();toast(next+" is host now 👑");});
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
     const gone=b.dataset.remove;
@@ -1396,7 +1457,7 @@ function renderTiles(){
   document.querySelectorAll("[data-game]").forEach(t=>t.onclick=()=>{
     picked=t.dataset.game;
     if(mode==="vote"){votes[S.me]=picked;
-      if(room)try{room.send("chat",{text:"GN_VOTE:"+S.me+":"+picked});}catch(e){}
+      gnSend("GN_VOTE:"+S.me+":"+picked,true);
       if(isHost){const w=winner();if(S.game!==w){S.game=w;S.started=false;save();announcePick();}}
       toast("Voted "+GAMES.find(g=>g.id===picked).name+" 🗳");}
     else if(isHost){S.game=picked;save();announcePick();}
@@ -1551,18 +1612,17 @@ $("friendAdd").onclick=()=>{
 /* games */
 $("backLobby").onclick=e=>{e.preventDefault();renderLobby();show("scr-lobby");};
 $("modeHost").onclick=()=>{if(!S||S.me!==S.host)return;S.mode="host";save();
-  if(room)try{room.send("chat",{text:"GN_MODE:host"});}catch(e){}
+  gnSend("GN_MODE:host",true);
   toast("Host picks the game");renderLobby();renderTiles();};
 $("modeVote").onclick=()=>{if(!S||S.me!==S.host)return;S.mode="vote";save();
-  if(room)try{room.send("chat",{text:"GN_MODE:vote"});}catch(e){}
+  gnSend("GN_MODE:vote",true);
   toast("🗳 Vote started — everybody tap a game");renderLobby();renderTiles();};
 $("startBtn").onclick=()=>{
   if(S.me!==S.host){toast("Waiting for "+(S.host||"host")+" to start ⏳");return;}
   const g=GAMES.find(x=>x.id===((S.mode==="vote"&&S.me===S.host)?winner():picked));
   if(S.me===S.host){S.game=g.id;S.started=true;S.seq=(S.seq||0)+1;save();
     const seq=S.seq;
-    const sendStart=()=>{if(room)try{room.send("chat",{text:"GN_START:"+g.id+":"+seq});}catch(e){}};
-    sendStart();setTimeout(sendStart,1500);setTimeout(sendStart,3500);setTimeout(sendStart,6500);}
+    gnSend("GN_START:"+g.id+":"+seq+":"+encodeURIComponent(S.host||S.me),true);} /*gn-bugs3-20261224*/
   toast("Starting "+g.name+" — party "+S.code+" carries in 🎉");
   setTimeout(()=>openGameInPlace(g),450);};
 /* gn-partyflow: saved party rejoins the lobby on load (unless a
@@ -1574,7 +1634,16 @@ try{const _saved=loadSaved();
     if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
     enterLobby();}}catch(e){}
 </script>
-<script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261224" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
+
+<!-- gn-icons-20261224 staged -->
+<link rel="stylesheet" href="/gn-icons.css?v=20261224">
+<script src="/gn-icons.js?v=20261224" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261224">
+<script src="/gn-simple.js?v=20261224" defer></script>
+<!-- gn-stat-20261224 staged: local stats, this phone only -->
+<link rel="stylesheet" href="/gn-stat.css?v=20261224">
+<script src="/gn-stat.js?v=20261224" defer></script>
 </body>
 </html>

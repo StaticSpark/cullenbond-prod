@@ -2220,7 +2220,7 @@
           waitStatus: '🎉 Party ' + partyInfo.party + ' — waiting for ' + partyInfo.host + ' to open Darts…' });
       } else {
         // No host named: join if open, else open it for the party.
-        joinColyPrivate(pCode, { retries: 3, timeoutMs: 30000,
+        joinColyPrivate(pCode, { retries: 30, timeoutMs: 75000, /*darts-hostrace-20261224*/
           status: '🎉 Party ' + partyInfo.party + ' — joining your party room…',
           onError: function () {
             if (role === null) return false;

@@ -90,6 +90,8 @@ h1,.sub,.free,#partyLine,.tapHint,.ver,#total,#emptyHint{overflow-wrap:anywhere}
  <p class="sub">The chips app · ♠ Texas Hold'em &amp; Poker inside</p>
  <div class="free">Free chips · no real money</div>
  <div id="partyLine"></div>
+ <div id="stackWinner" hidden style="margin-top:8px;background:#ffd75e;color:#07281a;font-weight:900;border-radius:14px;padding:12px 14px;overflow-wrap:break-word"></div>
+ <div id="partyStacks" hidden style="margin-top:8px;background:rgba(0,0,0,.35);border-radius:14px;padding:10px 14px;line-height:1.5;overflow-wrap:break-word;max-width:100%"></div>
 
  <div id="stackBox">
   <div id="columns"></div>
@@ -112,8 +114,9 @@ h1,.sub,.free,#partyLine,.tapHint,.ver,#total,#emptyHint{overflow-wrap:anywhere}
  <a id="play" href="/poker/?mode=holdem">▶ Play Texas Hold'em</a>
  <div class="subRow"><a id="bj" href="/poker/?mode=draw">🃏 Five-card Poker</a>
  <a id="bj2" href="/blackjack/" style="display:block;margin-top:9px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:18px;font-weight:900;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 0">Blackjack</a></div>
- <div class="ver">Chips v20261222a · chips-bigtext-20261222 · Hold'em · no bots, practice only · ♢ Game Night · Cullen Bond</div>
+ <div class="ver">Chips v20261222a · chips-party-20261224 · chips-bigtext-20261222 · Hold'em · no bots, practice only · ♢ Game Night · Cullen Bond</div>
 </main>
+<script src="colyseus.js"></script>
 <script>
 (function(){
 "use strict";
@@ -163,12 +166,106 @@ function render(){
 document.querySelectorAll("#rack button").forEach(function(b){
  b.onclick=function(){var d=+b.getAttribute("data-add");
    if(total()+d>CAP)return;
-   counts[d]++;undoStack.push(d);render();};
+   counts[d]++;undoStack.push(d);render();if(window.__chChanged)__chChanged();};
 });
-$("undoBtn").onclick=function(){var d=undoStack.pop();if(d)counts[d]=Math.max(0,counts[d]-1);render();};
-$("clearBtn").onclick=function(){DENOMS.forEach(function(d){counts[d]=0;});undoStack=[];render();};
+$("undoBtn").onclick=function(){var d=undoStack.pop();if(d)counts[d]=Math.max(0,counts[d]-1);render();if(window.__chChanged)__chChanged();};
+$("clearBtn").onclick=function(){DENOMS.forEach(function(d){counts[d]=0;});undoStack=[];render();if(window.__chChanged)__chChanged();};
 render();
+window.__chChanged=function(){chChanged();};
+
+/* chips-party-20261224: party stacks. Private CH-<partyCode> room
+   (darts room type) over chat prefix CH_STACK: — every stack change
+   shows on every party screen, leader crowned, $10,000 cap stack =
+   winner banner for all. Sender name server-derived. Solo unchanged. */
+var CH_SERVER=(function(){var q=new URLSearchParams(location.search).get("server")||"";
+  return /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q)?q
+    :"wss://colyseus-server-production-41edf067.up.railway.app";})();
+var chMe=(party&&party.me)?String(party.me).slice(0,18):"";
+var chRoom=null,chMyId="",chRoster=[],chStacks={},chPending=null,chEchoT=null,chDebT=null,chWonFor="";
+function chEsc(s){return String(s).replace(/[<>&"]/g,function(c){
+  return {"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c];});}
+function chRenderParty(){
+  var box=$("partyStacks");if(!box)return;
+  if(!code){box.hidden=true;return;}
+  box.hidden=false;
+  var names=chRoster.slice();
+  Object.keys(chStacks).forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
+  if(chMe&&names.indexOf(chMe)<0)names.push(chMe);
+  var rows=names.map(function(n){
+    var st=n===chMe?total():(chStacks[n]?chStacks[n].total:0);
+    return {n:n,st:st};}).sort(function(a,b){return b.st-a.st;});
+  var top=rows.length?rows[0].st:0;
+  box.innerHTML="<div style='font-weight:900;color:#ffd75e'>🎉 Party stacks — "+
+    chEsc(code)+"</div>"+rows.map(function(r){
+      return "<div>"+(r.st===top&&top>0?"👑 ":"")+chEsc(r.n)+
+        (r.n===chMe?" (you)":"")+" — <b>$"+r.st.toLocaleString("en-US")+"</b></div>";
+    }).join("")+
+    "<div style='opacity:.85;font-size:13px'>First to $10,000 wins the stack race</div>";
+  var win=rows.filter(function(r){return r.st>=CAP;})[0];
+  var wb=$("stackWinner");
+  if(win){wb.hidden=false;
+    wb.textContent="🏆 "+win.n+" built the $10,000 stack — stack race winner!";}
+  else wb.hidden=true;
+}
+function chSendStack(){
+  if(!chRoom)return;
+  var text="CH_STACK:"+DENOMS.map(function(d){return counts[d];}).join(",")+":"+Date.now();
+  chPending=text;
+  try{chRoom.send("chat",{text:text});}catch(e){}
+  clearTimeout(chEchoT);
+  chEchoT=setTimeout(function(){if(chPending===text&&chRoom)
+    try{chRoom.send("chat",{text:text});}catch(e){}},2600);
+}
+function chChanged(){chRenderParty();if(!code)return;
+  clearTimeout(chDebT);chDebT=setTimeout(chSendStack,650);}
+async function chJoin(){
+  if(!code||!window.Colyseus){chRenderParty();return;}
+  try{var client=new window.Colyseus.Client(CH_SERVER);
+    chRoom=await client.joinOrCreate("darts",
+      {queue:"private",code:"CH-"+code,name:chMe||"Player"});
+  }catch(e){chRenderParty();return;}
+  chMyId=chRoom.sessionId;
+  var sync=function(){chRoster=[];
+    if(chRoom.state&&chRoom.state.players)
+      chRoom.state.players.forEach(function(p){
+        if(p.connected!==false)chRoster.push(p.name);});
+    chRenderParty();};
+  chRoom.onStateChange(sync);sync();
+  chRoom.onMessage("chat",function(m){
+    if(!m||typeof m.text!=="string")return;
+    if(m.from===chMyId){if(chPending===m.text){chPending=null;clearTimeout(chEchoT);}return;}
+    if(m.text.indexOf("CH_REQ")===0){
+      setTimeout(chSendStack,300+Math.random()*900);return;}
+    if(m.text.indexOf("CH_STACK:")===0){
+      var parts=m.text.slice(9).split(":"),cs=parts[0].split(",").map(Number);
+      if(cs.length!==4||cs.some(function(x){return !(x>=0&&x<=999);}))return;
+      var st=0;DENOMS.forEach(function(d,i){st+=d*cs[i];});
+      chStacks[m.name||"Player"]={counts:cs,total:Math.min(st,CAP),ts:+parts[1]||0};
+      chRenderParty();}});
+  chRoom.onMessage("chat-history",function(m){
+    if(m&&Array.isArray(m.messages))m.messages.forEach(function(h){
+      if(h&&h.from!==chMyId&&typeof h.text==="string"&&
+         h.text.indexOf("CH_STACK:")===0){
+        var parts=h.text.slice(9).split(":"),cs=parts[0].split(",").map(Number);
+        if(cs.length!==4)return;var st=0;
+        DENOMS.forEach(function(d,i){st+=d*cs[i];});
+        chStacks[h.name||"Player"]={counts:cs,total:Math.min(st,CAP),ts:+parts[1]||0};}});
+    chRenderParty();});
+  chRoom.onMessage("chat-rejected",function(){});
+  chRoom.onMessage("welcome",function(){});
+  try{chRoom.send("chat",{text:"CH_REQ:"+Date.now()});}catch(e){}
+  chSendStack();
+}
+window.__chipsParty={get code(){return code},get roster(){return chRoster},
+  get stacks(){return chStacks},get total(){return total()}};
+chRenderParty();chJoin();
 })();
 </script>
-<script src="/gn-menu.js?v=20261223b" defer></script><!-- gn-menu-20261221 -->
+<script src="/gn-menu.js?v=20261224" defer></script><!-- gn-menu-20261221 -->
+
+<!-- gn-icons-20261224 staged -->
+<link rel="stylesheet" href="/gn-icons.css?v=20261224">
+<script src="/gn-icons.js?v=20261224" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261224">
+<script src="/gn-simple.js?v=20261224" defer></script>
 </body></html>
