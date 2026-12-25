@@ -2030,14 +2030,14 @@
       copy.onclick = function () {
         var done = function () {
           copy.textContent = 'Copied!';
-          setRoomStatus('Link copied — send it to your friend.');
+          setRoomStatus('Invite copied — send it to your friend.'); /*gn-dd-20261225*/
         };
         var fail = function () {
           copy.textContent = 'Copy link';
           setRoomStatus('Copy failed — share code ' + state.roomCode + ' instead.');
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(link).then(done, fail);
+          navigator.clipboard.writeText(msg).then(done, fail); /*gn-dd-20261225 copy = exact party invite in party, room invite standalone*/
         } else fail();
       };
     }

@@ -674,10 +674,12 @@
     var cp = document.getElementById('cx-copy');
     if (cp) cp.onclick = function () {
       var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) );
-      var done = function(){ notice='Copied invite link! Paste it to join.'; draw();
+      var gnP=null;try{gnP=JSON.parse(localStorage.getItem('gn_party')||'null')}catch(e){} /*gn-dd-20261225 copy = exact party invite in party*/
+      var msg='Join my party: '+((gnP&&gnP.code)?'https://cullenbond.com/gamenight/?code='+gnP.code:link);
+      var done = function(){ notice='Copied invite! Paste it to join.'; draw();
         var el=document.getElementById('cx-copied'); if (el) el.textContent='Copied!'; };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
-      else { var ta=document.createElement('textarea'); ta.value=link; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); done(); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(done, done);
+      else { var ta=document.createElement('textarea'); ta.value=msg; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); done(); }
     };
     var sh = document.getElementById('cx-share');
     if (sh) sh.onclick = function () {
@@ -754,8 +756,10 @@
     var ia = document.getElementById('cx-invite-again');
     if (ia) ia.onclick = function () {
       var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) );
-      var done = function () { notice = 'Invite link copied! Paste it to join.'; draw(); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
+      var gnP=null;try{gnP=JSON.parse(localStorage.getItem('gn_party')||'null')}catch(e){} /*gn-dd-20261225 invite-again = exact party invite in party*/
+      var msg='Join my party: '+((gnP&&gnP.code)?'https://cullenbond.com/gamenight/?code='+gnP.code:link);
+      var done = function () { notice = 'Invite copied! Paste it to join.'; draw(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(done, done);
       else done();
     };
     var pr = document.getElementById('cx-practice');

@@ -153,7 +153,7 @@ html.gn-big .topicons{padding-right:72px;justify-content:flex-start}
 <label for="codeInput">Party code</label>
 <div class="row" style="margin-top:0"><input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="flex:1">
 <button class="ghost" id="joinBtn" style="flex:0 0 38%">Join</button></div>
-<p class="note" id="homeNote">Same 4-letter code as Game Night. Free stack 1,000 Chips. Hold'em blinds 25/50. Party games are real people only — no bots. Bots are practice only.</p>
+<p class="note" id="homeNote">Same 4-letter code as Game Night. Free stack 1,000 Chips. Hold'em blinds 25/50. Party games are real people only — no bots. Bots are practice only. One pot for everyone — side pots aren't in yet, so a short all-in can win the whole pot.</p>
 <p class="err" id="homeErr"></p>
 </section>
 
@@ -184,7 +184,7 @@ html.gn-big .topicons{padding-right:72px;justify-content:flex-start}
 <div id="actions"></div>
 <div id="ticker"></div>
 </section>
-<p class="ver">Poker v20261222a · Chips · Texas Hold'em + five-card draw · no bots, practice only · free Chips · no real money · holdem-20261221 · chips-bigtext-20261222</p>
+<p class="ver">Poker v20261222a · Chips · Texas Hold'em + five-card draw · no bots, practice only · free Chips · no real money · holdem-20261221 · chips-bigtext-20261222 · poker-chips-qa-20261225</p>
 </main>
 <div id="overlay" hidden><div class="panel" id="panel"></div></div>
 <script src="colyseus.js"></script>
@@ -270,11 +270,12 @@ function evaluate(hand){
   if(cat===0)label=RANKS[tie[0]]+" high";
   return{cat,score,label};
 }
-function evaluate7(cards){let best=null;
-  for(let a=0;a<cards.length;a++)for(let b=a+1;b<cards.length;b++){
-    const five=cards.filter((c,i)=>i!==a&&i!==b);
-    if(five.length!==5)continue;
-    const e=evaluate(five);if(!best||e.score>best.score)best=e;}
+function evaluate7(cards){let best=null;/*poker-chips-qa-20261225 best 5 of 5/6/7*/
+  const idx=cards.map((_,i)=>i),pick=[];
+  (function go(start){if(pick.length===5){
+      const e=evaluate(pick.map(i=>cards[i]));
+      if(!best||e.score>best.score)best=e;return;}
+    for(let i=start;i<idx.length;i++){pick.push(i);go(i+1);pick.pop();}})(0);
   return best||evaluate(cards.slice(0,5));}
 function botStrength(p){
   if(gameMode==="holdem"){
@@ -321,11 +322,18 @@ function botAction(p){
 
 /* ---- seats / leader ---- */
 function seatIsBot(p){return !!(seats&&seats[p]&&seats[p].bot);} // practice only — party seats are real people
+/*poker-chips-qa-20261225 ghost/reconnect seats put the same name in the
+   roster twice — dedupe by name, keep my own entry (same as blackjack).*/
+function dedupeRoster(list){const out=[],idx={};
+  for(const r of list){const k=String(r.name||"").trim().toLowerCase();if(!k)continue;
+    if(idx[k]===undefined){idx[k]=out.length;out.push(r);}
+    else if(r.id===myId&&out[idx[k]].id!==myId)out[idx[k]]=r;}
+  return out;}
 function iAmLeader(){if(solo)return true;
-  const humans=roster.filter(r=>r.connected);
+  const humans=dedupeRoster(roster.filter(r=>r.connected));
   if(hostName&&humans.some(r=>r.name===hostName))return myName===hostName;
   return humans.length&&humans[0].id===myId;}
-function buildSeats(){return roster.filter(r=>r.connected).slice(0,4)
+function buildSeats(){return dedupeRoster(roster.filter(r=>r.connected)).slice(0,4)/*poker-chips-qa-20261225*/
   .map(r=>({id:r.id,name:r.name,bot:false}));} // no bots in party games
 
 /* ---- render ---- */
@@ -379,7 +387,7 @@ function renderActions(){
 }
 function renderLobby(){
   $("partyCode").textContent=partyCode||"····";
-  const humans=roster.filter(r=>r.connected),rows=[];
+  const humans=dedupeRoster(roster.filter(r=>r.connected)),rows=[];/*poker-chips-qa-20261225*/
   for(let i=0;i<4;i++){const r=humans[i];
     rows.push(r?`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>🪙 1,000 free</span></div>`
                :`<div style="opacity:.65">Empty seat<span>waiting for a real person</span></div>`);}
@@ -392,7 +400,8 @@ function renderLobby(){
   $("lobbyNote").textContent=humans.length+" real "+(humans.length===1?"person":"people")+
     " here · "+modeName()+" · no bots in party games. "+
     (gameMode==="holdem"?"Blinds 25/50 Chips.":"Ante 25 Chips.")+
-    (enough?"":" Invite a friend with ＋ Invite, or Practice vs bots from home.");
+    " One pot for everyone — side pots aren't in yet, so a short all-in can win the whole pot."+/*poker-chips-qa-20261225*/
+    (enough?"":" Invite a friend with 🎉 Invite to party, or Practice vs bots from home.");
 }
 
 /* ---- game flow ---- */
@@ -470,7 +479,7 @@ function applyAct(p,action){
   render();schedule();return true;
 }
 function nextActive(from){for(let k=1;k<=N;k++){const p=(from+k)%N;if(!folded[p]&&chips[p]>0)return p;}return -1;}
-function collectBets(){pot+=bets.reduce((a,b)=>a+b,0);bets=[0,0,0,0];currentBet=0;acted=seats.map(()=>false);}
+function collectBets(){pot+=bets.reduce((a,b)=>a+b,0);bets=seats.map(()=>0);/*poker-chips-qa-20261225*/currentBet=0;acted=seats.map(()=>false);}
 function applyDraw(p,indices){
   if(phase!=="draw"||turn!==p||folded[p])return false;
   const idx=[...new Set(indices)].filter(i=>i>=0&&i<5).sort((a,b)=>b-a);
@@ -499,8 +508,9 @@ function finishHand(){
     const evals=alive.map(p=>[p,gameMode==="holdem"?evaluate7(hands[p].concat(board)):evaluate(hands[p])]);
     const best=Math.max(...evals.map(e=>e[1].score));
     winners=evals.filter(e=>e[1].score===best).map(e=>e[0]);
+    const share0=Math.floor(pot/winners.length),rem0=pot-share0*winners.length;/*poker-chips-qa-20261225 remainder row*/
     rows=evals.sort((a,b)=>b[1].score-a[1].score).map(([p,e])=>
-      `<tr><td>${winners.includes(p)?"🏆 ":""}${esc(seats[p].name)}${seats[p].bot?" 🤖":""}<br>${hands[p].map(c=>RANKS[c.r]+SUITS[c.s]).join(" ")}${gameMode==="holdem"?"<br>board "+board.map(c=>RANKS[c.r]+SUITS[c.s]).join(" "):""}</td><td>${e.label}</td><td>🪙 ${chips[p]+(winners.includes(p)?Math.floor(pot/winners.length):0)}</td></tr>`);
+      `<tr><td>${winners.includes(p)?"🏆 ":""}${esc(seats[p].name)}${seats[p].bot?" 🤖":""}<br>${hands[p].map(c=>RANKS[c.r]+SUITS[c.s]).join(" ")}${gameMode==="holdem"?"<br>board "+board.map(c=>RANKS[c.r]+SUITS[c.s]).join(" "):""}</td><td>${e.label}</td><td>🪙 ${chips[p]+(winners.includes(p)?share0+(p===winners[0]?rem0:0):0)}</td></tr>`);
   }
   const share=Math.floor(pot/winners.length);
   winners.forEach(p=>chips[p]+=share);
@@ -644,7 +654,7 @@ function setMode(m){gameMode=m;
   $("modeSub").textContent=m==="holdem"?"Texas Hold'em · your party · no bots":"Five-card draw · your party · no bots";
   $("homeNote").textContent="Free stack 1,000 Chips. "+
     (m==="holdem"?"Blinds 25/50, best 5 of 7.":"Ante 25, swap cards once.")+
-    " Party = real people, no bots.";
+    " Party = real people, no bots. One pot for everyone — side pots aren't in yet, so a short all-in can win the whole pot.";/*poker-chips-qa-20261225*/
   if(phase==="lobby")renderLobby();}
 $("modeHoldem").onclick=()=>setMode("holdem");
 $("modeDraw").onclick=()=>setMode("draw");
