@@ -35,7 +35,7 @@
     '</div><button id="gnGearClose">Done</button>';
 
 
-  var GAME_PATHS = ["/dominoes/","/darts/","/spades/","/poker/","/blackjack/","/reverse/","/pong/","/solitaire/","/chips/","/games/octagon/"];
+  var GAME_PATHS = ["/dominoes/","/darts/","/spades/","/poker/","/blackjack/","/reverse/","/pong/","/solitaire/","/chips/","/chess/","/checkers/","/games/octagon/"];
   function inGame() {
     var w = $("#gnFrameWrap");
     if (w && w.style.display !== "none" && $("#gnFrame") && $("#gnFrame").getAttribute("src")) return true;
@@ -62,6 +62,7 @@
     if (p) { p.classList.remove("min"); p.classList.add("open"); }
     return p;
   }
+  function selectBar(el){document.querySelectorAll("#gnSimpleBar button").forEach(function(b){if(b.id!=="gsPlay")b.classList.toggle("on",b===el)});}
   function toggleGear(force) {
     var show = typeof force === "boolean" ? force : sheet.hidden;
     sheet.hidden = !show;
@@ -89,12 +90,12 @@
       }
       if (!clickEl($("#toGames")) && !clickEl($("#primary"))) location.href = "/gamenight/";
     };
-    $("#gsParty").onclick = function () { toggleGear(false); openPanel(); };
-    $("#gsChat").onclick = function () {
+    $("#gsParty").onclick = function () { selectBar(this); toggleGear(false); openPanel(); };
+    $("#gsChat").onclick = function () { selectBar(this);
       toggleGear(false); openPanel();
       var i = $("#gnChatIn") || $("#chatIn"); if (i) i.focus();
     };
-    $("#gsCall").onclick = function () { toggleGear(false); clickEl($("#gnCallBtn")); };
+    $("#gsCall").onclick = function () { selectBar(this); toggleGear(false); clickEl($("#gnCallBtn")); };
     $("#gsGear").onclick = function () { toggleGear(); };
     $("#gnGearClose").onclick = function () { toggleGear(false); };
     $("#gsMic").onclick = function () { if (!clickEl($("#gnPillMic"))) clickEl($("#gnMic")); };
@@ -221,7 +222,7 @@
     if (gj) gj.textContent = (card && !card.hidden) ? "🔑 Join party" : "🔑 Join";
     /* Add-me code stays current. */
     var ac = $("#guAddCode");
-    if (ac) ac.textContent = ""; ac.hidden = true;
+    if (ac) { ac.textContent = ""; ac.hidden = true; }
     /* Honest presence: Offline really means not in this party. */
     var fl = $("#friendList");
     if (fl && /Offline/.test(fl.textContent)) {

@@ -104,3 +104,28 @@ body.guSimple{padding-bottom:0!important}
 .gfDmMsg.mine{background:rgba(245,196,81,.35);align-self:flex-end}
 .gfRow .gfMini{flex:0 1 auto}
 #scr-friends{overflow-y:auto}
+
+/* gn-topbar-20261224 Cullen: party icons bottom too much.
+   Small icons top, label expands only when selected (.on). */
+body{padding-bottom:0!important;padding-top:54px!important}
+body.guSimple{padding-top:0!important}
+#gnSimpleBar{top:0;bottom:auto;border-top:0;border-bottom:2px solid rgba(245,196,81,.55);
+ padding:calc(4px + env(safe-area-inset-top)) 6px 4px;justify-content:flex-end;gap:4px;background:rgba(3,26,14,.92)}
+#gnSimpleBar button{flex:0 0 auto;min-height:44px;min-width:44px;padding:4px 8px;font-size:0;flex-direction:row;gap:6px}
+#gnSimpleBar button .gi{font-size:20px}
+#gnSimpleBar button.on{font-size:15px;background:rgba(245,196,81,.3)}
+#gnFrameWrap{bottom:0!important;top:54px!important}
+#gnGearSheet{padding-bottom:24px}
+
+/* gn-discord-20261224: right chat always open (desktop), games middle.
+   Phone: chat = right drawer from top Chat icon, games stay middle. */
+@media(min-width:900px){
+ #gnPanel{transform:none!important;width:320px!important;top:54px!important;height:calc(100dvh - 54px)!important}
+ #gnPanel.min{display:flex!important;flex-direction:column!important;max-width:320px!important;bottom:auto!important;right:0!important;border-radius:0}
+ #gnPanel.min h2,#gnPanel.min #gnChat,#gnPanel.min #gnChatPin,#gnPanel.min #gnPartyBox{display:block!important}
+ body{padding-right:320px!important}
+ main{margin-left:auto!important;margin-right:auto!important}
+}
+@media(max-width:899px){
+ #gnPanel{top:54px!important;height:calc(100dvh - 54px)!important;width:min(320px,86vw)!important}
+}
