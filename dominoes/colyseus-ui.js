@@ -682,7 +682,8 @@
     var sh = document.getElementById('cx-share');
     if (sh) sh.onclick = function () {
       var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) );
-      if (navigator.share) navigator.share({text:'Join my party: '+link}).catch(function(){});
+      var gnP=null;try{gnP=JSON.parse(localStorage.getItem('gn_party')||'null')}catch(e){} /*gn-board-20261225 exact party invite when in a party*/
+      if (navigator.share) navigator.share({text:'Join my party: '+((gnP&&gnP.code)?'https://cullenbond.com/gamenight/?code='+gnP.code:link)}).catch(function(){});
       else if (cp) cp.onclick();
     };
     mount.querySelectorAll('[data-cx-makehost]').forEach(function (b) {

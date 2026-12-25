@@ -178,7 +178,7 @@ button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 <div class="row"><input id="chatInput" maxlength="120" placeholder="Chat…" aria-label="Chat with your party" style="flex:1">
 <button class="ghost" id="chatSend" style="flex:0 0 28%">Send</button></div>
 <div class="row startRow"><button class="big" id="startBtn" disabled>▶ Start game</button></div>
-<div class="row inviteRow"><button class="ghost" id="inviteBtn">＋ Invite</button>
+<div class="row inviteRow"><button class="ghost" id="inviteBtn">🎉 Invite to party</button><!-- gn-cards-20261225 -->
 <button class="ghost" id="leaveBtn">Leave</button></div><!--gn-emu-20261225-->
 <p class="err" id="lobbyErr"></p>
 </section>
@@ -579,7 +579,7 @@ function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
   if(!t||!room)return;$("chatInput").value="";
   try{room.send("chat",{text:t});}catch(e){}}
 $("inviteBtn").onclick=async()=>{if(tapGuard())return;
-  const link=location.origin+location.pathname+"?code="+partyCode;
+  const link=location.origin+"/gamenight/?code="+partyCode; /* gn-cards-20261225 exact invite */
   const text="Join my party: "+link; /* gn-invite-20261225 */
   try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}

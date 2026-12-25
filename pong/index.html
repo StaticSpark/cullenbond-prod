@@ -583,7 +583,7 @@ $("copyBtn").onclick=async()=>{
   try{await navigator.clipboard.writeText(partyCode);$("lobbyNote").textContent="Code copied ⧉";}
   catch(e){prompt("Party code:",partyCode);}};
 $("inviteBtn").onclick=async()=>{
-  const link=location.origin+location.pathname+"?code="+partyCode;
+  const link=location.origin+"/gamenight/?code="+partyCode;/*gn-board-20261225 exact party invite*/
   const text="Join my party: "+link; /* gn-invite-20261225 */
   try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}

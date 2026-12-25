@@ -35,7 +35,12 @@
     '</div><div class="grow">' +
     '<a href="/gamenight/">♞ Game Night lobby</a>' +
     '<button id="gsLeave">🚪 Leave party</button>' +
-    '</div><button id="gnGearClose">Done</button>';
+    '</div><div class="grow">' + /*gn-safety-20261225*/
+    '<a href="/gamenight/privacy/">Privacy</a>' +
+    '<a href="/gamenight/terms/">Terms</a>' +
+    '<button id="gsDeleteData" data-gn-delete>Delete my data</button>' +
+    '</div><p class="gsub">18+ · Free chips · No real money</p>' +
+    '<button id="gnGearClose">Done</button>';
 
 
   var GAME_PATHS = ["/dominoes/","/darts/","/spades/","/poker/","/blackjack/","/reverse/","/pong/","/solitaire/","/chips/","/chess/","/checkers/","/games/octagon/"];

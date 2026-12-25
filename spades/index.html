@@ -139,7 +139,7 @@ html.sp-big #hand{position:sticky;bottom:0;z-index:4;background:rgba(11,61,46,.9
 <div class="roster" id="roster"></div>
 <p class="note" id="lobbyNote">Connecting…</p>
 <button class="big" id="startBtn" disabled>▶ Start game</button>
-<button class="ghost" id="inviteBtn">＋ Invite</button>
+<button class="ghost" id="inviteBtn">🎉 Invite to party</button><!-- gn-cards-20261225 -->
 <button class="ghost" id="leaveBtn">Leave party</button>
 <p class="err" id="lobbyErr"></p>
 </section>
@@ -539,7 +539,7 @@ $("soloBtn").onclick=()=>{if(!readName())return;
   solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];dealer=3;leaderStart(true);};
 $("startBtn").onclick=()=>{if(iAmLeader())leaderStart(true);};
 $("inviteBtn").onclick=async()=>{
-  const link=location.origin+location.pathname+"?code="+partyCode;
+  const link=location.origin+"/gamenight/?code="+partyCode; /* gn-cards-20261225 exact invite */
   const text="Join my party: "+link; /* gn-invite-20261225 */
   try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}

@@ -2019,7 +2019,8 @@
       state.roomCode, useColy ? colyCfg.url : '');
     if (!window.QR) { qr.hidden = true; } else { qr.src = window.QR.qrBmpDataUri(link); qr.hidden = false; } // local QR, link never leaves device
     share.hidden = false;
-    var msg = 'Join my party: ' + link;
+    var gnP=null;try{gnP=JSON.parse(localStorage.getItem('gn_party')||'null')}catch(e){} /*gn-board-20261225 party invite exact; standalone room link*/
+    var msg = 'Join my party: ' + (gnP&&gnP.code ? 'https://cullenbond.com/gamenight/?code='+gnP.code : link);
     share.onclick = function () {
       if (navigator.share) navigator.share({ text: msg });
       else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { setRoomStatus('Invite copied — send it to your friend.'); });

@@ -162,7 +162,7 @@ html.gn-big .topicons{padding-right:72px;justify-content:flex-start}
 <div class="row"><input id="chatInput" maxlength="120" placeholder="Say something…" style="flex:1">
 <button class="ghost" id="chatSend" style="flex:0 0 28%">Send</button></div>
 <div class="row"><button class="big" id="startBtn" disabled>▶ Start game</button>
-<button class="ghost" id="inviteBtn">＋ Invite</button>
+<button class="ghost" id="inviteBtn">🎉 Invite to party</button><!-- gn-cards-20261225 -->
 <button class="ghost" id="leaveBtn">Leave</button></div>
 <p class="err" id="lobbyErr"></p>
 </section>
@@ -661,7 +661,7 @@ function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
   if(!t||!room)return;$("chatInput").value="";
   try{room.send("chat",{text:t});}catch(e){}}
 $("inviteBtn").onclick=async()=>{
-  const link=location.origin+location.pathname+"?code="+partyCode;
+  const link=location.origin+"/gamenight/?code="+partyCode; /* gn-cards-20261225 exact invite */
   const text="Join my party: "+link; /* gn-invite-20261225 */
   try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}

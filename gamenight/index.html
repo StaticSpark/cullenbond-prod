@@ -210,6 +210,20 @@ html.gn-big main{padding-bottom:320px!important}/*gn-bigtext2-20261222 200% char
 #scr-lobby div:has(>#shareBtn){margin-right:72px}
 footer{position:static!important;margin-top:18px}
 html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-games h1,html.gn-big #scr-games .tag,html.gn-big #modeRow{margin-right:72px}
+/*gn-safety-20261225 legal row + 18+ gate, big-text safe*/
+#gnLegalRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 4px}
+#gnLegalRow a,#gnLegalRow button{flex:1 1 100px;min-height:52px;display:flex;align-items:center;justify-content:center;padding:10px 8px;border-radius:14px;border:2px solid rgba(245,196,81,.55);background:rgba(0,0,0,.3);color:#ffd873;font:800 16px system-ui;text-decoration:none;cursor:pointer;overflow-wrap:anywhere;text-align:center;box-sizing:border-box}
+#gnLegalRow button{color:#ffb3b3;border-color:rgba(255,157,157,.55)}
+#gnAgeGate{position:fixed;inset:0;z-index:100020;background:rgba(2,20,10,.94);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow-y:auto}
+#gnAgeGate[hidden]{display:none!important}
+.gnAgeCard{width:100%;max-width:min(440px,94vw);max-height:94dvh;overflow-y:auto;box-sizing:border-box;background:#07301b;border:3px solid #f5c451;border-radius:22px;padding:22px 18px;text-align:center;color:#fff8ea;overflow-wrap:break-word}
+.gnAgeCard h2{font-size:32px;margin:0 0 10px;line-height:1.15}
+.gnAgeCard p{font-size:18px;line-height:1.45;margin:8px 0}
+#gnAgeYes{width:100%;min-height:76px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffd75e,#f5c451);color:#231a02;font:900 24px system-ui;cursor:pointer;padding:14px 10px;margin-top:14px;white-space:normal;overflow-wrap:break-word}
+#gnAgeNo{width:100%;min-height:60px;border:2px solid rgba(255,248,234,.5);border-radius:16px;background:transparent;color:#fff8ea;font:800 18px system-ui;cursor:pointer;padding:12px 10px;margin-top:10px;white-space:normal;overflow-wrap:break-word}
+.gnAgeLinks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.gnAgeLinks a{flex:1 1 110px;min-height:52px;display:flex;align-items:center;justify-content:center;padding:10px;border-radius:14px;border:2px solid rgba(245,196,81,.55);color:#ffd873;font:800 16px system-ui;text-decoration:none;box-sizing:border-box;overflow-wrap:anywhere}
+footer a{color:#ffd873}
 </style>
 </head>
 <body>
@@ -239,7 +253,8 @@ html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-ga
     <div class="chips"><span><img src='/domino-marble.svg?v=20261221e' alt='' width='20' height='20' style='display:inline-block;vertical-align:-5px'> Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>🃏 Poker</span><span>21 Blackjack</span><span>🔴 Pong</span><span>🟡 Chips</span><span><span style="display:inline-block;background:#fff;color:#C7431F;border-radius:4px;padding:0 4px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span> Solitaire</span><span>⬢ Octagon</span></div>
     <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends</a>
     <button class="big" id="gnHomeInvite" type="button" style="min-height:64px">🎉 Invite to party</button>
-    <p class="hint">Tap Invite — friends tap the link, type a name, they're in<br><span style="font-size:13px">Free · no sign-up</span></p><script>document.getElementById("gnHomeInvite").onclick=function(){if(window.__gnFlow)window.__gnFlow.shareAddMe(this);else{var t="Game Night: https://cullenbond.com/gamenight/";if(navigator.share)navigator.share({text:t});else if(navigator.clipboard)navigator.clipboard.writeText(t);}};</script>
+    <p class="hint">Tap Invite — friends tap the link, type a name, they're in<br><span style="font-size:13px">Free · no sign-up · 18+</span></p>
+    <nav id="gnLegalRow" aria-label="Privacy, terms and your data"><a href="/gamenight/privacy/">Privacy</a><a href="/gamenight/terms/">Terms</a><button type="button" data-gn-delete>Delete my data</button></nav><!--gn-safety-20261225--><script>document.getElementById("gnHomeInvite").onclick=function(){if(window.__gnFlow)window.__gnFlow.shareAddMe(this);else{var t="Game Night: https://cullenbond.com/gamenight/";if(navigator.share)navigator.share({text:t});else if(navigator.clipboard)navigator.clipboard.writeText(t);}};</script>
   </section>
 
   <!-- JOIN BY CODE -->
@@ -321,7 +336,18 @@ html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-ga
   </section>
 </main>
 
-<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · v20261221m · gn-partyflow-20261222 · gn-bigtext-20261222 · gn-voicefix-20261222 · gn-presence-20261222 · gn-bugs-20261224</footer>
+<footer><button id="footerLeave" hidden style="background:#ff9d9d;border:0;border-radius:10px;padding:6px 14px;font-size:15px;font-weight:900;color:#4a0606;margin-right:10px;cursor:pointer">🚪 Leave party</button>Game Night · 18+ · <a href="/gamenight/privacy/">Privacy</a> · <a href="/gamenight/terms/">Terms</a> · <button type="button" data-gn-delete style="background:none;border:0;color:#ffb3b3;font:inherit;font-weight:800;cursor:pointer;min-height:44px">Delete my data</button> · gn-safety-20261225</footer>
+<div id="gnAgeGate" hidden role="dialog" aria-modal="true" aria-labelledby="gnAgeTitle">
+  <div class="gnAgeCard">
+    <h2 id="gnAgeTitle">Game Night is 18+</h2>
+    <p>Adults only. You will chat and play with people in your party.</p>
+    <p>Chips are free. <b>No real money</b> — nothing to buy, win, or cash out.</p>
+    <button type="button" id="gnAgeYes">I am 18 or older — Enter</button>
+    <button type="button" id="gnAgeNo">I am under 18</button>
+    <p id="gnAgeMsg" hidden>Sorry — Game Night is for adults 18 and older. Please close this page.</p>
+    <div class="gnAgeLinks"><a href="/gamenight/privacy/">Privacy</a><a href="/gamenight/terms/">Terms</a></div>
+  </div>
+</div><!--gn-safety-20261225-->
 <div id="toast" role="status"></div>
 
 <script src="colyseus.js"></script><script src="gamenight-identity.js"></script>
@@ -1665,7 +1691,7 @@ $("startBtn").onclick=()=>{
    different invite code is in the link), so the lobby room is live
    under the game frame and ← Party lands in the lobby, not Home. */
 try{const _saved=loadSaved();
-  if(_saved&&(!invite.code||invite.code===_saved.code)){
+  if(_saved&&localStorage.getItem("gn_age_ok")==="1"&&(!invite.code||invite.code===_saved.code)){/*gn-safety-20261225 no rejoin before 18+*/
     S=_saved;removed={};
     if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
     enterLobby();}}catch(e){}
@@ -1677,7 +1703,7 @@ try{if(invite.code){
   if(!S||S.code!==invite.code){
     const known=clean($("name").value)||clean(profile().nickname||"")||
       clean(localStorage.getItem("gn_name")||"");
-    if(known){$("name").value=known;disconnectLive();removed={};
+    if(known&&localStorage.getItem("gn_age_ok")==="1"){$("name").value=known;disconnectLive();removed={};/*gn-safety-20261225 no code auto-join before 18+*/
       S={code:invite.code,host:"",me:known,local:[],game:invite.game||"",mode:"host"};
       picked=S.game&&GAMES.some(g=>g.id===S.game)?S.game:picked;
       enterLobby();}
@@ -1688,6 +1714,47 @@ try{if(invite.code){
       setTimeout(()=>{try{$("name").focus();}catch(e){}},350);}
   }}}catch(e){}
 </script>
+<script>
+/*gn-safety-20261225 18+ gate once (gn_age_ok) + delete my data.
+  Gate blocks interaction; ?code= stays in the URL. On Enter with a
+  party code or saved party we reload once so the normal join/rejoin
+  path runs after confirmation, exactly as before. */
+(function(){
+  var gate=document.getElementById("gnAgeGate");
+  function ageOk(){try{return localStorage.getItem("gn_age_ok")==="1";}catch(e){return false;}}
+  if(gate&&!ageOk()){gate.hidden=false;
+    var y=document.getElementById("gnAgeYes");if(y)setTimeout(function(){try{y.focus();}catch(e){}},60);}
+  var yes=document.getElementById("gnAgeYes");
+  if(yes)yes.onclick=function(){
+    try{localStorage.setItem("gn_age_ok","1");}catch(e){}
+    /* shell strips ?code= from URL on load; pending code lives in
+       the prefilled join field + visible invite card. Re-attach it
+       so the normal join/auto-join path runs after 18+ Enter. */
+    var jc=document.getElementById("joinCode"),card=document.getElementById("inviteCard");
+    var pending=(card&&!card.hidden&&jc&&jc.value)?jc.value.trim():"";
+    var saved=false;try{saved=!!localStorage.getItem("gn_party");}catch(e){}
+    if(pending){location.href="/gamenight/?code="+encodeURIComponent(pending);return;}
+    if(saved){location.reload();return;}
+    if(gate)gate.hidden=true;
+  };
+  var no=document.getElementById("gnAgeNo");
+  if(no)no.onclick=function(){var m=document.getElementById("gnAgeMsg");if(m)m.hidden=false;};
+  window.__gnDeleteData=function(){
+    if(!confirm("Delete my data? This clears your name, party, friends, blocked list, saved chat and stats on this device, and leaves your party. You will see the 18+ screen again."))return false;
+    try{
+      var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+        if(k&&(k.indexOf("gn_")===0||k.indexOf("gamenight.")===0||k==="gfJoinRequest"))keys.push(k);}
+      keys.forEach(function(k){localStorage.removeItem(k);});
+    }catch(e){}
+    location.href="/gamenight/";
+    return true;
+  };
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest?e.target.closest("[data-gn-delete]"):null;
+    if(b){e.preventDefault();window.__gnDeleteData();}
+  });
+})();
+</script>
 <script src="/gn-menu.js?v=20261225" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
 
@@ -1695,7 +1762,7 @@ try{if(invite.code){
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
 <script src="/gn-icons.js?v=20261224" defer></script>
 <link rel="stylesheet" href="/gn-simple.css?v=20261225">
-<script src="/gn-simple.js?v=20261225b" defer></script>
+<script src="/gn-simple.js?v=20261225c" defer></script>
 <!-- gn-stat-20261224 staged: local stats, this phone only -->
 <link rel="stylesheet" href="/gn-stat.css?v=20261224">
 <script src="/gn-stat.js?v=20261224" defer></script>

@@ -1023,7 +1023,8 @@
     share.hidden = false;
     el('copy-room').hidden = false;
     el('lobby-share').hidden = false;
-    var msg = 'Join my party: ' + link;
+    var gnP=null;try{gnP=JSON.parse(localStorage.getItem('gn_party')||'null')}catch(e){} /*gn-board-20261225 in a party, invite is the exact party link; standalone keeps room link*/
+    var msg = 'Join my party: ' + (gnP&&gnP.code ? 'https://cullenbond.com/gamenight/?code='+gnP.code : link);
     var feedback = function (text) {
       el('share-feedback').textContent = text;
       el('net-status').textContent = text;

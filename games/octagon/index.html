@@ -376,7 +376,7 @@ body.pad-on #pad{opacity:1!important;left:50%;right:auto;transform:translateX(-5
  #padprompts span{font-size:14px;padding:7px 10px}
  body.pad-on #pad{font-size:13px;bottom:8px}
 }
-</style></head>
+</style><style>/*gn-board-20261225 chat-column clip fix*/html.gn-layout #menu{right:var(--gnChatW,38vw)}html.gn-layout #menu h1{font-size:clamp(30px,11vw,72px)}</style></head>
 <body><div id=menu><div id=profilechip aria-label="Your profile and local rank"><span class=ava id=chipava>F</span><span><span class=pname id=chipname>Family</span><br><span class=prank id=chiprank>Unranked · local</span></span></div><div><h1>OCTAGON</h1><div id=version style="font-weight:800;opacity:.85">v2026.12.23-backlog18-hudfix</div><button id=xlbtn type=button class=alt aria-pressed=false>XL</button><button id=soundbtn type=button class=alt aria-pressed=true aria-label="Sound off. Tap to turn sound on">🔇 Sound off</button><p class=tagline>🏖️ Splash = real people, no bots · Octagon solo vs bots</p>
 <div id=gnparty style="display:none;background:linear-gradient(180deg,#14532d,#052e16);border:2px solid #ffd75e;border-radius:16px;padding:12px;margin:10px auto;max-width:560px"><div id=gnpartytext style="font-weight:900;font-size:18px;line-height:1.4;overflow-wrap:break-word"></div><button id=gnpartybtn type=button style="display:none;margin-top:8px;overflow-wrap:break-word"></button><button id=gnpartybtn2 type=button style="display:none;margin-top:8px;overflow-wrap:break-word"></button></div>
 <div id=playrow role=group aria-label="Play: Octagon solo against bots, Splash real people no bots">
@@ -1059,7 +1059,7 @@ function renderInvite(){playLabels();const code=cleanRoomCode($('room').value);c
 $('room').addEventListener('input',()=>{renderInvite();playLabels()});
 $('copyinvite').onclick=async()=>{const code=cleanRoomCode($('room').value);
  if(!code){$('roommsg').textContent='Create a room first, then copy.';return}
- try{await navigator.clipboard.writeText(inviteUrlFor(code));$('roommsg').textContent='Invite copied — family only.'}
+ try{await navigator.clipboard.writeText('Join my party: '+((window.__gnParty&&window.__gnParty.code)?'https://cullenbond.com/gamenight/?code='+window.__gnParty.code:inviteUrlFor(code)));$('roommsg').textContent='Invite copied.'/*gn-board-20261225*/}
  catch(e){prompt('Copy this family invite link:',inviteUrlFor(code))}};
 $('joinroom').onclick=()=>{const code=cleanRoomCode($('room').value);
  if(!code){$('roommsg').textContent='Type a room code first.';$('room').focus();return}
@@ -1135,7 +1135,7 @@ $('chatin').addEventListener('keydown',e=>{e.stopPropagation();
  if(e.key==='Enter'){sendChat();$('chatin').blur();lockPointer()}
  if(e.key==='Escape'){$('chatin').blur();lockPointer()}});
 $('copy').onclick=async()=>{if(colyActive()&&colySnap&&colySnap.code){roomCode=colySnap.code}if(!roomCode){addMsg('','Solo mode — no invite link. Create a family room from the menu.',true);return}
- try{await navigator.clipboard.writeText(inviteUrl());addMsg('','Invite link copied — send it only to family.',true)}
+ try{await navigator.clipboard.writeText('Join my party: '+((window.__gnParty&&window.__gnParty.code)?'https://cullenbond.com/gamenight/?code='+window.__gnParty.code:inviteUrl()));addMsg('','Invite copied.',true)}/*gn-board-20261225*/
  catch(e){prompt('Copy this family invite link:',inviteUrl())}};
 $('leavebtn').onclick=()=>{toLobby();if(window.__gnParty&&window.__gnParty.framed){try{parent.postMessage({type:'gn-leave-game',game:'octagon'},location.origin)}catch(e){}}if(window.__gnPartyRender)window.__gnPartyRender()};document.addEventListener('pointerlockchange',()=>{if(started&&!document.pointerLockElement&&!matchOver)banner('⏸ Paused — ✕ Leave (top-left) or click game to resume',2600)});$('rematch').onclick=()=>rematch();$('requeue').onclick=()=>toLobby();$('toqueue').onclick=()=>toLobby();
 function renderChatFold(){const folded=chatHidden||chatAuto;
