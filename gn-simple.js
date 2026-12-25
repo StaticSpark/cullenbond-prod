@@ -1,27 +1,30 @@
 /* gn-simple-20261224+gn-backfix-20261224 STAGED, not published.
-   Bottom bar: Play / Party / Chat / Call / Gear. Wires to the real
+   Top bar: Play first / Party / Chat / Call / ⚙ Settings. Wires to the real
    existing controls (gn-menu panel, call pill buttons, lobby chat) —
    no fake state. Character picker + friends + invite + camera + mic
-   + leave live in Gear / Party, not on the main screen. */
+   + leave live in Settings / Party, not on the main screen. */
 (function () {
-  if (window.__gnSimple) return; window.__gnSimple = "gn-simple-20261224+gn-backfix-20261224";
+  if (window.__gnSimple) return; window.__gnSimple = "gn-simple-20261224+gn-backfix-20261224+gn-layout-20261224";
+  /* gn-layout: game left / chat right always open, top window only.
+     Inside the game iframe no class, so the game fills the frame. */
+  if (window.top === window.self) document.documentElement.classList.add("gn-layout");
   function $(s, r) { return (r || document).querySelector(s); }
   function clickEl(el) { if (el) { el.click(); return true; } return false; }
 
   var bar = document.createElement("nav");
   bar.id = "gnSimpleBar"; bar.setAttribute("aria-label", "Game Night");
   bar.innerHTML =
-    '<button id="gsPlay"><span class="gi">▶</span>Play</button>' +
+    '<button id="gsPlay" class="on" aria-label="Play, pick a game"><span class="gi">▶</span>Play</button>' +
     '<button id="gsParty"><span class="gi">👥</span>Party</button>' +
     '<button id="gsChat"><span class="gi">💬</span>Chat</button>' +
     '<button id="gsCall"><span class="gi">📞</span>Call</button>' +
-    '<button id="gsGear" aria-haspopup="true" aria-expanded="false"><span class="gi">⚙</span>Gear</button>';
+    '<button id="gsGear" aria-label="Settings" title="Settings" aria-haspopup="true" aria-expanded="false"><span class="gi" aria-hidden="true">⚙</span></button>';
 
   var sheet = document.createElement("div");
   sheet.id = "gnGearSheet"; sheet.hidden = true;
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Settings");
   sheet.innerHTML =
-    '<h2>⚙ Gear</h2><p class="gsub">The extra stuff lives here.</p>' +
+    '<h2>Settings</h2><p class="gsub">The extra stuff lives here.</p>' +
     '<div id="gsCharSlot"></div>' +
     '<div class="grow">' +
     '<button id="gsMic">🎤 Mic</button>' +
@@ -49,7 +52,7 @@
     var play = $("#gsPlay"), game = inGame();
     if (play) {
       play.innerHTML = game ? '<span class="gi">🎮</span>Games' : '<span class="gi">▶</span>Play';
-      play.classList.toggle("on", game);
+      play.classList.toggle("on", true); /* Play stays prominent first at top */
       play.setAttribute("aria-label", game ? "Back to lobby, pick another game" : "Play, pick a game");
     }
     var back = $("#gnFrameBack");
@@ -72,7 +75,7 @@
     if (window.parent !== window) return; /* gn-backfix: no duplicate bar inside game iframe; outer bar is the way back */
     if (!document.body || $("#gnSimpleBar")) return;
     document.body.appendChild(bar); document.body.appendChild(sheet);
-    /* Move (not copy) the home character picker into Gear: listeners stay. */
+    /* Move (not copy) the home character picker into Settings: listeners stay. */
     var wrap = $("#scr-home .charPickWrap"), slot = $("#gsCharSlot");
     if (wrap && slot) slot.appendChild(wrap);
     $("#gsPlay").onclick = function () {
@@ -103,7 +106,7 @@
     $("#gsInvite").onclick = function () { toggleGear(false);
       if (window.__gnFlow) window.__gnFlow.shareAddMe(this); };
     $("#gsFriends").onclick = function () { toggleGear(false);
-      /* gn-friendsflow: Gear->Friends opens the real Friends screen,
+      /* gn-friendsflow: Settings->Friends opens the real Friends screen,
          not the old party panel (QA bug Dec24). */
       if (window.__gnFlow) window.__gnFlow.openFriends();
       else location.href = "/gamenight/?friends=1"; };
@@ -118,11 +121,14 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
   else wire();
-  /* gn-menu builds late; keep bar last/on top, panel starts hidden-min */
+  /* gn-menu builds late; keep bar on top. gn-layout: no toggle —
+     chat panel is always open, even after gn-menu setMin(true)
+     when a game starts. */
   setInterval(function () {
     if (!$("#gnSimpleBar")) wire();
     var p = $("#gnPanel");
-    if (p && !p.classList.contains("open")) p.classList.add("min");
+    if (p) { p.classList.remove("min"); p.classList.add("open");
+      document.documentElement.classList.remove("gn-min"); }
     refreshBack();
   }, 800);
 })();
@@ -525,12 +531,12 @@
     else prompt("Copy this:", text);
     return text;
   }
-  /* ---- Friends screen routing (Gear -> Friends bug fix) ---- */
+  /* ---- Friends screen routing (Settings -> Friends bug fix) ---- */
   function openFriends(section) {
     var fr = $("#scr-friends");
     if (!fr) { location.href = "/gamenight/?friends=1" + (section ? "&section=" + section : ""); return false; }
     document.querySelectorAll(".screen").forEach(function (s) { s.classList.toggle("on", s.id === "scr-friends"); });
-    var p = $("#gnPanel"); if (p) { p.classList.remove("open"); p.classList.add("min"); }
+    var p = $("#gnPanel"); if (p) { p.classList.remove("min"); p.classList.add("open"); } /* gn-layout: chat stays open */
     var sheet = $("#gnGearSheet"); if (sheet) sheet.hidden = true;
     if (window.__gnFriendSys) window.__gnFriendSys.render();
     buildCards();

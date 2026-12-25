@@ -107,7 +107,7 @@ body.guSimple{padding-bottom:0!important}
 
 /* gn-topbar-20261224 Cullen: party icons bottom too much.
    Small icons top, label expands only when selected (.on). */
-body{padding-bottom:0!important;padding-top:54px!important}
+html.gn-layout body{padding-bottom:0!important;padding-top:54px!important}
 body.guSimple{padding-top:0!important}
 #gnSimpleBar{top:0;bottom:auto;border-top:0;border-bottom:2px solid rgba(245,196,81,.55);
  padding:calc(4px + env(safe-area-inset-top)) 6px 4px;justify-content:flex-end;gap:4px;background:rgba(3,26,14,.92)}
@@ -123,9 +123,159 @@ body.guSimple{padding-top:0!important}
  #gnPanel{transform:none!important;width:320px!important;top:54px!important;height:calc(100dvh - 54px)!important}
  #gnPanel.min{display:flex!important;flex-direction:column!important;max-width:320px!important;bottom:auto!important;right:0!important;border-radius:0}
  #gnPanel.min h2,#gnPanel.min #gnChat,#gnPanel.min #gnChatPin,#gnPanel.min #gnPartyBox{display:block!important}
- body{padding-right:320px!important}
+ html.gn-layout body{padding-right:320px!important}
  main{margin-left:auto!important;margin-right:auto!important}
 }
 @media(max-width:899px){
  #gnPanel{top:54px!important;height:calc(100dvh - 54px)!important;width:min(320px,86vw)!important}
+}
+
+/* gn-felt-20261224: dark green rugged pool-table felt, refined.
+   Layered: vignette + fine anisotropic fiber noise (feTurbulence
+   0.85/0.6, overlay) + coarse worn mottling (0.011/0.017, soft-light)
+   + faint nap lines both directions + deep green radial base.
+   Not flat, not milky: blend modes keep the green saturated.
+   main shares the stack with fixed attachment so no seam vs body. */
+:root{
+ --gn-felt-fine:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85 0.6' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23f)' opacity='0.55'/%3E%3C/svg%3E");
+ --gn-felt-coarse:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011 0.017' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='360' height='360' filter='url(%23c)' opacity='0.6'/%3E%3C/svg%3E");
+ --gn-felt-nap:repeating-linear-gradient(93deg,rgba(255,255,255,.022) 0 1px,transparent 1px 4px);
+ --gn-felt-weave:repeating-linear-gradient(3deg,rgba(0,0,0,.05) 0 1px,transparent 1px 4px);
+ --gn-felt-vig:radial-gradient(118% 82% at 50% 40%,transparent 48%,rgba(0,0,0,.62) 100%);
+}
+html{background:#03170d}
+body,main{
+ background:
+  var(--gn-felt-vig),
+  var(--gn-felt-fine) 0 0/180px 180px repeat,
+  var(--gn-felt-coarse) 0 0/360px 360px repeat,
+  var(--gn-felt-nap),
+  var(--gn-felt-weave),
+  radial-gradient(125% 92% at 50% 0%,#175c36 0%,#0e4628 38%,#08331d 68%,#041f12 100%)
+  !important;
+ background-blend-mode:normal,overlay,soft-light,normal,normal,normal!important;
+ background-attachment:fixed!important;
+ background-color:#08331d!important;
+}
+/* Panel / bar / sheet: same felt, a shade darker (rail cloth),
+   so chrome reads as part of the table, not a flat slab. */
+#gnPanel,#gnSimpleBar,#gnGearSheet,.gfCard{
+ background:
+  var(--gn-felt-fine) 0 0/180px 180px repeat,
+  var(--gn-felt-coarse) 0 0/360px 360px repeat,
+  var(--gn-felt-nap),
+  var(--gn-felt-weave),
+  linear-gradient(180deg,#0a3a21 0%,#062a17 55%,#041d10 100%)
+  !important;
+ background-blend-mode:overlay,soft-light,normal,normal,normal!important;
+ background-color:#062a17!important;
+}
+
+/* gn-layout-20261224 CORRECTION, no toggle: game always LEFT,
+   chat RIGHT always open — lobby, game start, and inside the
+   iframe frame alike. Play first/leftmost + prominent in the top
+   bar; party icons small, always visible at the top of the chat
+   column; other top icons small. Phone: chat right ~38%, game
+   left ~62%, no drawer. Scoped to html.gn-layout (top window
+   only, set in gn-simple.js) so the game inside the iframe fills
+   the frame instead of reserving a second chat column. */
+:root{--gnTop:54px;--gnChatW:320px}
+@media(max-width:899px){:root{--gnChatW:38vw}}
+html.gn-layout body{padding:var(--gnTop) var(--gnChatW) 0 0!important;
+ box-sizing:border-box;min-height:100dvh}
+/* Left column fills the space left of chat, no centered cap. */
+html.gn-layout main{max-width:none!important;width:auto!important;
+ margin:0!important;box-sizing:border-box;
+ min-height:calc(100dvh - var(--gnTop))}
+/* Top bar always visible (home too): Play left + prominent,
+   Party/Chat/Call/Settings small icons at the right end. */
+html.gn-layout #gnSimpleBar,html.gn-layout body.guSimple #gnSimpleBar{
+ display:flex!important;justify-content:flex-start!important;
+ align-items:center;left:0;right:0;top:0;bottom:auto;
+ height:var(--gnTop);box-sizing:border-box}
+html.gn-layout #gnSimpleBar button{flex:0 0 auto;min-width:44px;
+ min-height:44px;font-size:0}
+html.gn-layout #gnSimpleBar button.on{font-size:13px}
+html.gn-layout #gnSimpleBar #gsPlay{order:-1;margin-right:auto;
+ font-size:17px!important;font-weight:900;min-width:108px;
+ padding:4px 18px;border-radius:12px;color:#231a02!important;
+ background:linear-gradient(180deg,#ffd75e,#f5c451)!important;
+ outline:2px solid rgba(255,248,234,.65)}
+html.gn-layout #gnSimpleBar #gsPlay .gi{font-size:18px}
+/* Chat column: always open, .min renders identical to .open so
+   gn-menu's setMin(true) on game start cannot hide/shrink it. */
+html.gn-layout #gnPanel,html.gn-layout #gnPanel.min,
+html.gn-layout #gnPanel.open{display:flex!important;
+ flex-direction:column!important;position:fixed!important;
+ right:0!important;left:auto!important;top:var(--gnTop)!important;
+ bottom:0!important;height:auto!important;
+ width:var(--gnChatW)!important;max-width:var(--gnChatW)!important;
+ min-width:0!important;transform:none!important;border-radius:0!important;
+ box-sizing:border-box;overflow-y:auto!important;overflow-x:hidden!important;
+ padding:10px 10px calc(10px + env(safe-area-inset-bottom))!important}
+/* Undo gn-menu .min child-hiding (camera/char-grid keep own state). */
+html.gn-layout #gnPanel.min h2,html.gn-layout #gnPanel.min .sub,
+html.gn-layout #gnPanel.min #gnPartyBox,html.gn-layout #gnPanel.min #gnFriends,
+html.gn-layout #gnPanel.min .gnAppsH,html.gn-layout #gnPanel.min #gnChat,
+html.gn-layout #gnPanel.min .gnFoot,html.gn-layout #gnPanel.min #gnVoiceMsg,
+html.gn-layout #gnPanel.min #gnCharBtn{display:block!important}
+html.gn-layout #gnPanel.min #gnActions,html.gn-layout #gnPanel.min #gnChatPin,
+html.gn-layout #gnPanel.min #gnVoiceBtns{display:flex!important}
+html.gn-layout #gnPanel.min nav{display:grid!important}
+/* No toggle controls anywhere. First panel row holds only them. */
+html.gn-layout #gnTab,html.gn-layout #gnClose,html.gn-layout #gnMinBtn,
+html.gn-layout #gnMaxBtn,html.gn-layout #gnPillExpand,
+html.gn-layout #gnPanel>div:first-child{display:none!important}
+/* Chat column order: title, small party icons, party, chat, rest. */
+html.gn-layout #gnPanel h2{order:1}
+html.gn-layout #gnPanel .sub{order:2}
+html.gn-layout #gnPanel #gnVoice{order:3;margin-bottom:10px}
+html.gn-layout #gnPanel #gnPartyBox{order:4}
+html.gn-layout #gnPanel #gnChatPin{order:5}
+html.gn-layout #gnPanel #gnChat{order:6;margin-top:0}
+html.gn-layout #gnPanel #gnActions{order:7;margin-top:12px}
+html.gn-layout #gnPanel #gnFriends{order:8}
+html.gn-layout #gnPanel .gnAppsH{order:9}
+html.gn-layout #gnPanel nav{order:10}
+html.gn-layout #gnPanel .gnFoot{order:11}
+html.gn-layout #gnFaces{flex-wrap:wrap!important;gap:6px}
+html.gn-layout .gnFace{width:44px;max-width:44px}
+html.gn-layout .gnFace .animal{font-size:28px}
+html.gn-layout .gnFace .nm{font-size:11px;white-space:normal;
+ overflow-wrap:anywhere}
+/* Game frame = left column only; chat stays right of it.
+   No display set here: gn-menu inline display shows/hides it. */
+html.gn-layout #gnFrameWrap{left:0!important;
+ right:var(--gnChatW)!important;top:var(--gnTop)!important;
+ bottom:0!important;width:auto!important;height:auto!important}
+html.gn-layout #gnGearSheet{left:0;right:var(--gnChatW)}
+html.gn-layout #gnVoiceToast{right:calc(var(--gnChatW) + 8px)}
+/* Phone: narrower chat column, everything in it shrinks to fit. */
+@media(max-width:899px){
+ html.gn-layout #gnPanel{padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important}
+ html.gn-layout #gnPanel h2{font-size:17px}
+ html.gn-layout #gnPanel .sub{font-size:11px}
+ html.gn-layout #gnPanel .code{font-size:18px;letter-spacing:1px}
+ html.gn-layout #gnPanel .who{font-size:13px}
+ html.gn-layout #gnPanel nav{grid-template-columns:1fr}
+ html.gn-layout #gnPanel nav a{font-size:13px;padding:6px;min-height:44px}
+ html.gn-layout #gnChat .m{font-size:13px;padding:6px 7px}
+ html.gn-layout #gnChatPin{flex-direction:column}
+ html.gn-layout #gnChatIn{flex:none!important;width:100%;box-sizing:border-box;font-size:14px}
+ html.gn-layout #gnChatSend{min-height:44px}
+ html.gn-layout #gnVoiceBtns button{flex:1 1 64px;padding:7px 4px;font-size:13px}
+ html.gn-layout #gnActions button{font-size:14px!important;padding:10px 4px!important}
+ html.gn-layout .gnFace{width:38px;max-width:38px}
+ html.gn-layout .gnFace .animal{font-size:24px}
+ html.gn-layout .gnFace .nm{font-size:10px}
+ html.gn-layout #gnSimpleBar #gsPlay{min-width:92px;padding:4px 12px}
+}
+/* gn-layout frame header fits the left column (no letter wrap). */
+html.gn-layout #gnFrameBack{white-space:nowrap;flex:0 0 auto}
+html.gn-layout #gnFrameTitle{white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis;min-width:0}
+@media(max-width:899px){
+ html.gn-layout #gnFrameWrap>div>span:last-child{display:none}
+ html.gn-layout #gnFrameBack{min-height:48px!important;
+  font-size:15px!important;padding:8px 10px!important}
 }
