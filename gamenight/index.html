@@ -959,6 +959,11 @@ function gnSend(t,force){if(!room)return;const now=Date.now();
   if(!force&&gnSent[t]&&now-gnSent[t]<4000)return;gnSent[t]=now;
   if(t.startsWith("GN_HERE:"))for(const k of[...gnPending.keys()])
     if(k.startsWith("GN_HERE:"))gnPending.delete(k); // newest heartbeat wins
+  /*gn-fix-sim-bugs-20261224 newest mode/pick wins: a stale pending
+    GN_MODE:vote retry must not flip the host back out of host-picks*/
+  for(const pre of["GN_MODE:","GN_PICK:"])if(t.startsWith(pre))
+    for(const k of[...gnPending.keys()])
+      if(k.startsWith(pre)&&k!==t)gnPending.delete(k);
   if(!gnPending.has(t))gnPending.set(t,{tries:0,last:0});
   else if(now-gnPending.get(t).last<2400)return; /*gn-bugs2-20261224*/
   try{room.send('chat',{text:t});gnPending.get(t).last=now;
@@ -985,6 +990,7 @@ document.addEventListener("visibilitychange",()=>{
 window.__gnBugs={members:()=>members(),seen:()=>({...liveSeen}),
   pending:()=>[...gnPending.keys()]};
 let votes={}; // name -> gameId
+let lastModeSeq=0; /*gn-fix-sim-bugs-20261224*/
 let friendCodes={}; // name -> friend code (GN_FRIEND / invite param)
 /*gn-character-20261222*/const CHARACTERS=[["🦊", "Fox"], ["🐼", "Panda"], ["🦉", "Owl"], ["🐸", "Frog"], ["🐵", "Monkey"], ["🦁", "Lion"], ["🐯", "Tiger"], ["🐰", "Bunny"], ["🐻", "Bear"], ["🐱", "Cat"], ["🐶", "Dog"], ["🐧", "Penguin"]];
 let charByName={};try{charByName=JSON.parse(localStorage.getItem("gn_chars")||"{}")||{};}catch(e){}
@@ -1170,7 +1176,7 @@ async function connectLive(){
       if(hostSeen&&S.host&&S.host!==S.me&&names.length&&!names.includes(S.host)&&
          (hostGoneAt?Date.now()-hostGoneAt>6000:(hostGoneAt=Date.now(),setTimeout(sync,6500),false))){
         S.host=names[0];hostGoneAt=0;save();
-        if(S.host===S.me){gnSend("GN_HOST:"+S.me,true);gnSend("GN_MODE:"+(S.mode||"host"),true);
+        if(S.host===S.me){gnSend("GN_HOST:"+S.me,true);gnSend("GN_MODE:"+(S.mode||"host")+":"+lastModeSeq,true);
           toast("Host left — you're host now 👑");}
         renderLobby();
       }
@@ -1178,7 +1184,7 @@ async function connectLive(){
       if(before!==names.join("|")){
         const fresh=names.filter(n=>!before.split("|").includes(n)&&n!==S.me);
         if(fresh.length&&before)toast(fresh.join(", ")+" joined the party 🎉");
-        if(S.me===S.host){if(S.game)announcePick();gnSend('GN_HOST:'+S.host,true);gnSend('GN_MODE:'+(S.mode||'host'),true);}
+        if(S.me===S.host){if(S.game)announcePick();gnSend('GN_HOST:'+S.host,true);gnSend('GN_MODE:'+(S.mode||'host')+':'+lastModeSeq,true);}
         const fc=profile().friendCode;
         if(fc)gnSend("GN_FRIEND:"+S.me+":"+fc);
         gnAnnounceChar(); /*gn-charfix2/3*/
@@ -1219,7 +1225,11 @@ async function connectLive(){
       if(t.startsWith("GN_VOTE:")){const parts=t.slice(8).split(":");
         if(parts.length===2){votes[parts[0]]=parts[1];renderLobby();
           if($("scr-games").classList.contains("on"))renderTiles();}return;}
-      if(t.startsWith("GN_MODE:")){const nextMode=t.slice(8)==="host"?"host":"vote";
+      if(t.startsWith("GN_MODE:")){const mp=t.slice(8).split(":");
+        const nextMode=mp[0]==="host"?"host":"vote",mseq=+mp[1]||0;
+        if(mseq&&mseq<lastModeSeq)return; /*stale retry/history*/
+        if(mseq)lastModeSeq=mseq;
+        if(S.me===S.host&&m&&m.name===S.me)return; /*own echo: host is truth*/
         const changed=S.mode!==nextMode;S.mode=nextMode;save();
         if(changed)toast(S.mode==="vote"?"🗳 Vote for a game — everybody chooses!":"Host picks the game");
         renderLobby();
@@ -1487,7 +1497,8 @@ $("primary").onclick=()=>{
   S={code:newCode(),host:me,me,local:[],game:"",mode:"host"};
   enterLobby();
 };
-$("name").addEventListener("keydown",e=>{if(e.key==="Enter")$("primary").click();});
+$("name").addEventListener("keydown",e=>{if(e.key==="Enter"){
+  if(invite.code)$("inviteJoin").click();else $("primary").click();}}); /*gn-fix-sim-bugs-20261224 code link: Enter joins party, not create*/
 $("resumeBtn").onclick=()=>{const saved=loadSaved();if(!saved)return;
   S=saved;removed={};enterLobby();};
 $("joinLink").onclick=e=>{e.preventDefault();$("joinName").value=$("name").value;
@@ -1561,7 +1572,7 @@ if(invite.code){
   $("inviteCard").hidden=false;
 }
 $("inviteJoin").onclick=()=>{const me=myName($("name"));
-  if(!me){toast("Type your name above, then tap Join 🙂");return;}
+  if(!me){toast("Type your name, then tap Join 🙂");$("name").focus();return;}
   busy($("inviteJoin"),"Joining…");
   $("inviteCard").hidden=true;
   disconnectLive();removed={};
@@ -1613,10 +1624,10 @@ $("friendAdd").onclick=()=>{
 /* games */
 $("backLobby").onclick=e=>{e.preventDefault();renderLobby();show("scr-lobby");};
 $("modeHost").onclick=()=>{if(!S||S.me!==S.host)return;S.mode="host";save();
-  gnSend("GN_MODE:host",true);
+  lastModeSeq=Date.now();gnSend("GN_MODE:host:"+lastModeSeq,true); /*gn-fix-sim-bugs-20261224*/
   toast("Host picks the game");renderLobby();renderTiles();};
 $("modeVote").onclick=()=>{if(!S||S.me!==S.host)return;S.mode="vote";save();
-  gnSend("GN_MODE:vote",true);
+  lastModeSeq=Date.now();gnSend("GN_MODE:vote:"+lastModeSeq,true);
   toast("🗳 Vote started — everybody tap a game");renderLobby();renderTiles();};
 $("startBtn").onclick=()=>{
   if(S.me!==S.host){toast("Waiting for "+(S.host||"host")+" to start ⏳");return;}
@@ -1634,6 +1645,24 @@ try{const _saved=loadSaved();
     S=_saved;removed={};
     if(S.game&&GAMES.some(g=>g.id===S.game))picked=S.game;
     enterLobby();}}catch(e){}
+/*gn-fix-sim-bugs-20261224 ?code= joins directly: known name = straight
+  into the party (no name/Play tap); no name = inline prompt on home,
+  Join/Enter auto-joins. Code prefilled on join screen as fallback.*/
+try{if(invite.code){
+  $("joinCode").value=invite.code;
+  if(!S||S.code!==invite.code){
+    const known=clean($("name").value)||clean(profile().nickname||"")||
+      clean(localStorage.getItem("gn_name")||"");
+    if(known){$("name").value=known;disconnectLive();removed={};
+      S={code:invite.code,host:"",me:known,local:[],game:invite.game||"",mode:"host"};
+      picked=S.game&&GAMES.some(g=>g.id===S.game)?S.game:picked;
+      enterLobby();}
+    else{const card=$("inviteCard");card.hidden=false;
+      card.classList.add("gnCodeJoin");
+      $("inviteText").textContent="🎉 Party "+invite.code+" — type your name, tap Join";
+      $("name").placeholder="Your name";
+      setTimeout(()=>{try{$("name").focus();}catch(e){}},350);}
+  }}}catch(e){}
 </script>
 <script src="/gn-menu.js?v=20261224" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->

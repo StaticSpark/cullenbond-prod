@@ -15,6 +15,8 @@
     ["Solitaire", "/solitaire/", "A♥"],
     ["Chips", "/chips/", "🟡"],
     ["Reverse", "/reverse/", "⇄"],
+    ["Chess", "/chess/", "♞"],
+    ["Checkers", "/checkers/", "🔴"],
     ["Octagon", "/games/octagon/", "⬢"]
   ];
   function store(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -284,7 +286,7 @@
     pinIn.scrollIntoView({block:"center"}); pinIn.focus();
   };
   var SLUGS = {"dominoes":"/dominoes/","darts":"/darts/","spades":"/spades/","poker":"/poker/",
-    "blackjack":"/blackjack/","reverse":"/reverse/","pong":"/pong/","solitaire":"/solitaire/","chips":"/chips/","octagon":"/games/octagon/"};
+    "blackjack":"/blackjack/","reverse":"/reverse/","pong":"/pong/","solitaire":"/solitaire/","chips":"/chips/","chess":"/chess/","checkers":"/checkers/","octagon":"/games/octagon/"}; /*gn-fix-sim-bugs-20261224*/
   var frameWrap = null, framePushed = false, framePath = "";
   function slugOf(path) { for (var k in SLUGS) if (SLUGS[k] === path) return k; return ""; }
   function openGame(path, push) {

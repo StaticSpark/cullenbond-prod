@@ -279,3 +279,37 @@ html.gn-layout #gnFrameTitle{white-space:nowrap;overflow:hidden;
  html.gn-layout #gnFrameBack{min-height:48px!important;
   font-size:15px!important;padding:8px 10px!important}
 }
+
+/* gn-fix-sim-bugs-20261224 (sim QA): chat input clipped right,
+   mode row squeezed by stale pill margins, code-link card hidden.
+   Chat column is already reserved by gn-layout, so the old
+   presence margins (72/84px for the call pill) only steal width
+   from the left column. Inputs: min-width:0 + max-width:100% so
+   intrinsic input size can never push past the panel edge;
+   16px stops iOS focus-zoom clipping. */
+html.gn-layout #gnPanel>*{min-width:0!important;max-width:100%!important}
+html.gn-layout #gnChatPin{width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;flex-wrap:nowrap!important}
+html.gn-layout #gnChatIn{flex:1 1 0!important;min-width:0!important;
+ width:auto!important;max-width:100%!important;box-sizing:border-box!important;
+ font-size:16px!important}
+html.gn-layout #gnChatSend{flex:0 0 auto!important;max-width:100%!important;
+ box-sizing:border-box!important}
+html.gn-layout #scr-lobby .addrow{flex-wrap:nowrap!important;min-width:0}
+html.gn-layout #chatIn{flex:1 1 auto!important;min-width:0!important;
+ width:auto!important;max-width:100%!important;box-sizing:border-box!important}
+html.gn-layout #chatSend{flex:0 0 auto!important}
+html.gn-layout .roomhead,html.gn-layout .codebar,
+html.gn-layout #scr-games h1,html.gn-layout #scr-games .tag,
+html.gn-layout #modeRow,html.gn-layout #scr-lobby div:has(>#shareBtn){
+ margin-right:0!important;max-width:100%!important}
+html.gn-layout #modeRow{gap:8px!important}
+html.gn-layout #modeRow button{flex:1 1 0!important;min-width:0!important;
+ white-space:normal!important;padding:6px 4px!important;font-size:14px!important}
+@media(max-width:899px){
+ html.gn-layout #gnChatPin{flex-direction:column!important}
+ html.gn-layout #gnChatIn{flex:none!important;width:100%!important}
+ html.gn-layout #gnChatSend{width:100%!important}
+}
+/* Code-link arrival: invite card is the inline name prompt. */
+html.gn-layout #scr-home #inviteCard.gnCodeJoin{display:block!important}

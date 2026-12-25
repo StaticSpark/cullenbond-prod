@@ -3,7 +3,7 @@
 <title>Chess — Game Night</title><style>
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;overflow-x:hidden}
 body{background:radial-gradient(120% 90% at 50% 0%,#2b1c5e,#17102e 72%);color:#FAF6EF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-main{max-width:520px;margin:0 auto;min-height:100dvh;padding:10px 12px calc(84px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;container-type:inline-size;min-height:100dvh;padding:10px 12px calc(84px + env(safe-area-inset-bottom))}
 h1{text-align:center;font-size:2.2rem;margin:6px}.sub,.note{text-align:center;color:#d8ccff}
 button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;min-height:52px}
 .big{background:#ffd75e;color:#17102e;width:100%;margin-top:10px;font-size:1.2rem}.big:disabled{opacity:.45}
@@ -13,8 +13,8 @@ input{width:100%;min-height:52px;font:inherit;font-size:1.15rem;font-weight:700;
 #partyCode{font-size:2.2rem;letter-spacing:8px;text-align:center;font-weight:900;color:#ffd75e}
 #roster div{display:flex;justify-content:space-between;background:rgba(255,255,255,.1);border-radius:12px;padding:12px;margin-top:8px;font-weight:800}
 #msg{text-align:center;font-size:1.2rem;font-weight:900;min-height:1.5em;margin:8px}
-#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(58vw,480px);margin:0 auto;border:4px solid #0d0820;border-radius:10px;overflow:hidden}
-.sq{aspect-ratio:1;border-radius:0;min-height:0;padding:0;font-size:clamp(24px,8.5vw,42px);line-height:1;display:flex;align-items:center;justify-content:center;position:relative}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,480px); /*gn-fix-sim-bugs-20261224 full 8 cols in 62% column*/margin:0 auto;border:4px solid #0d0820;border-radius:10px;overflow:hidden}
+.sq{aspect-ratio:1;border-radius:0;min-height:0!important;min-width:0;overflow:hidden;padding:0;font-size:clamp(18px,8.5vw,42px);font-size:min(42px,11cqw);line-height:1;display:flex;align-items:center;justify-content:center;position:relative}
 .light{background:#f0d9b5}.dark{background:#b58863}
 .sq.sel{outline:4px solid #ffd75e;outline-offset:-4px}.sq.cur{box-shadow:inset 0 0 0 4px #3ddc84}
 .sq .dot{position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,120,60,.55);pointer-events:none}
