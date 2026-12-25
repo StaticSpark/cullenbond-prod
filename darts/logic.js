@@ -689,8 +689,11 @@
     // Pasted join link / spaced or hyphenated code still joins; generated
     // codes never contain I/L/O, so those fail fast instead of a 36s
     // broker rotation chasing a room that cannot exist.
-    const m = s.match(/(?:JOIN=|JOIN\/)([A-Z]{2}-[A-Z]{2}|[A-Z]{4})(?![A-Z0-9-])/);
+    const m = s.match(/(?:JOIN=|JOIN\/)([A-Z0-9]{2}-[A-Z0-9]{2}|[A-Z0-9]{4})(?![A-Z0-9-])/);
     const code = m ? m[1].replace(/-/g, '') : s.replace(/[\s-]/g, '');
+    /*gn-fix2-20261224: digit party codes (FX24) join as-is; legacy letter codes
+      still fail fast on I/L/O. */
+    if (/[0-9]/.test(code)) return /^[A-Z0-9]{4}$/.test(code) ? code : null;
     return /^[A-Z]{4}$/.test(code) && !/[ILO]/.test(code) ? code : null;
   }
 

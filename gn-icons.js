@@ -32,6 +32,7 @@
   }
   function fix(root) {
     (root || document).querySelectorAll("button,[role='button']").forEach(function (el) {
+      if (el.classList && el.classList.contains("sq")) return; /*gn-fix2 board squares: labels double square size, taps land on neighbour*/
       var t = textOf(el);
       if (el.id === "gnMaxBtn" && /Max/.test(t)) el.textContent = "⤢ Party";
       if (el.id === "gnMinBtn" && /Min/.test(t)) el.textContent = "– Hide";

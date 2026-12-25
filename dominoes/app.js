@@ -1552,7 +1552,7 @@
 
   } catch (e) {}
   var serverJoin = window.DominoesColyseus && window.DominoesColyseus.parseJoinCode(window.location.search);
-  var joinParam = serverJoin ? null : /[?&]code=([A-Za-z-]{4,7})(?![A-Za-z0-9-])/i.exec(window.location.search);
+  var joinParam = serverJoin ? null : /[?&]code=([A-Za-z0-9-]{4,7})(?![A-Za-z0-9-])/i.exec(window.location.search);
   var joinCodeNorm = joinParam ? L.normalizeRoomCode(joinParam[1]) : null;
   if (joinCodeNorm && !isDemo && savedName()) {
     el('join-code').value = joinCodeNorm; joinParty();

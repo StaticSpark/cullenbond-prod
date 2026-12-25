@@ -195,7 +195,7 @@ function chipStackHTML(amount){return chipBreakdown(amount).map(([d,n])=>
 
 function normCode(raw){let s=String(raw||"").trim();
   try{const u=new URL(s);s=u.searchParams.get("party")||u.searchParams.get("code")||u.searchParams.get("join")||s;}catch(e){}
-  s=s.toUpperCase().replace(/[^A-Z]/g,"");return s.length>=4?s.slice(0,4):"";}
+  s=s.toUpperCase().replace(/[^A-Z0-9]/g,"");/*gn-fix2-20261224 digits in party codes*/return s.length>=4?s.slice(0,4):"";}
 function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c="";
   for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
@@ -296,7 +296,7 @@ function shuffled(seed){const rnd=mulberry32(seed>>>0),d=[];
   for(let i=d.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
 function startHand(seed,newSeats,newChips){
   seats=newSeats;chips=newChips.slice();
-  mySeat=solo?0:seats.findIndex(s=>s.id===myId&&!s.bot&&!s.empty);
+  mySeat=solo?0:seats.findIndex(s=>s.id===myId&&!s.bot&&!s.empty);if(mySeat<0&&!solo)mySeat=seats.findIndex(s=>s.name===myName&&!s.bot&&!s.empty);/*gn-fix2-20261224*/
   deckCards=shuffled(seed);deckPtr=0;
   hands=[[],[],[],[]];dealerHand=[];bets=[0,0,0,0];
   done=[false,false,false,false];dealerRevealed=false;
@@ -442,9 +442,9 @@ function handleControl(text,fromId){
     if(ids.length!==4||names.length!==4||newChips.length!==4)return;
     startHand(seed,ids.map((id,i)=>({id,name:id==="EMPTY"?"Empty seat":(cleanName(names[i])||BOT_NAMES[i]),bot:id==="BOT",empty:id==="EMPTY"})),newChips);
   }else if(parts[0]==="BJ_BET"){const p=+parts[1];
-    if(seats&&seats[p]&&seats[p].id===fromId)applyBet(p,+parts[2]);
+    if(seats&&seats[p]&&(seats[p].id===fromId||roster.some(r=>r.id===fromId&&r.connected&&r.name===seats[p].name)))applyBet(p,+parts[2]);/*gn-fix2-20261224*/
   }else if(parts[0]==="BJ_ACT"){const p=+parts[1];
-    if(seats&&seats[p]&&seats[p].id===fromId)applyAct(p,parts[2]);}
+    if(seats&&seats[p]&&(seats[p].id===fromId||roster.some(r=>r.id===fromId&&r.connected&&r.name===seats[p].name)))applyAct(p,parts[2]);}
 }
 function addChat(name,text){
   const log=$("chatLog");
@@ -460,7 +460,11 @@ async function joinParty(code){
   $("lobbyNote").textContent="Connecting to party "+code+"…";
   if(!window.Colyseus){$("lobbyErr").textContent="Couldn't load the game connection. Reload and try again.";return;}
   try{const client=new window.Colyseus.Client(SERVER);
-    room=await client.joinOrCreate("darts",{queue:"private",code:"BJ-"+code,name:myName});
+    /*gn-fix2-20261224 ghost seats: token reclaim + fast full-retry*/
+    let tok="";try{tok=localStorage.getItem("BJ_reconnect_"+code)||"";}catch(e){}
+    if(tok){try{room=await client.reconnect(tok);}catch(e){room=null;try{localStorage.removeItem("BJ_reconnect_"+code);}catch(_e){}}}
+    for(let tries=0;!room;tries++){try{room=await client.joinOrCreate("darts",{queue:"private",code:"BJ-"+code,name:myName});}catch(e){if(tries>=12||!/full|4213/i.test(String(e&&e.message||e)))throw e;await new Promise(r=>setTimeout(r,2500));}}
+    try{if(room.reconnectionToken)localStorage.setItem("BJ_reconnect_"+code,room.reconnectionToken);}catch(e){}
   }catch(e){$("lobbyErr").textContent="Couldn't reach the party. Check the code and connection, then try again.";
     $("lobbyNote").textContent="Not connected.";window.__gnJoining="";return;}
   myId=room.sessionId;
@@ -505,7 +509,7 @@ $("joinBtn").onclick=()=>{if(!readName())return;
   joinParty(code);};
 $("codeInput").addEventListener("input",()=>{
   const code=normCode($("codeInput").value);
-  if(code&&$("codeInput").value.replace(/[^A-Za-z]/g,"").length>=4&&readName())joinParty(code);});
+  if(code&&$("codeInput").value.replace(/[^A-Za-z0-9]/g,"").length>=4&&readName())joinParty(code);});
 $("soloBtn").onclick=()=>{if(!readName())return;
   solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];leaderStart(true);};
 $("startBtn").onclick=()=>{if(iAmLeader())leaderStart(!seats);};
@@ -524,6 +528,7 @@ function leave(){try{if(room)room.leave();}catch(e){}
   room=null;window.__gnJoining="";roster=[];seats=null;mySeat=-1;phase="home";solo=false;
   $("overlay").hidden=true;show("home");history.replaceState(null,"",location.pathname);}
 $("leaveBtn").onclick=leave;$("homeBtn").onclick=leave;
+window.addEventListener("pagehide",()=>{if(room){const r=room;room=null;/*gn-fix2-20261224*/try{localStorage.removeItem("BJ_reconnect_"+partyCode);}catch(e){}try{r.leave(true);}catch(e){}}});
 const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();
 if(GN_MEM.host)hostName=cleanName(GN_MEM.host);
 if(GN_MEM.me&&!$("nameInput").value)$("nameInput").value=cleanName(GN_MEM.me);

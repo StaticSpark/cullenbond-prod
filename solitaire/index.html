@@ -207,7 +207,7 @@ const SOL_SERVER=(()=>{const q=new URLSearchParams(location.search).get("server"
   return /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q)?q
     :"wss://colyseus-server-production-41edf067.up.railway.app";})();
 let solParty=null;try{solParty=JSON.parse(localStorage.getItem("gn_party")||"null");}catch(e){}
-const solCode=solParty&&solParty.code?String(solParty.code).toUpperCase().replace(/[^A-Z]/g,"").slice(0,4):"";
+const solCode=solParty&&solParty.code?String(solParty.code).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4)/*gn-fix2-20261224*/:"";
 const solMe=solParty&&solParty.me?String(solParty.me).slice(0,18):"";
 let solRoom=null,solMyId="",solRoster=[],solSeed=0,solLastTs=0,solPending=null,solEchoT=null,solWon=false;
 function solEncode(){const enc=p=>p.map(c=>(c.s*13+c.r+(c.up?64:0)).toString(36).toUpperCase().padStart(2,"0")).join("");

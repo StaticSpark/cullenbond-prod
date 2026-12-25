@@ -188,7 +188,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function normCode(raw){
   let s=String(raw||"").trim();
   try{const u=new URL(s);s=u.searchParams.get("party")||u.searchParams.get("code")||u.searchParams.get("join")||s;}catch(e){}
-  s=s.toUpperCase().replace(/[^A-Z]/g,"");
+  s=s.toUpperCase().replace(/[^A-Z0-9]/g,"");/*gn-fix2-20261224 digits in party codes*/
   return s.length>=4?s.slice(0,4):"";
 }
 function newCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ";let c="";
@@ -533,7 +533,7 @@ $("joinBtn").onclick=()=>{if(!readName())return;
   joinParty(code);};
 $("codeInput").addEventListener("input",()=>{
   const code=normCode($("codeInput").value);
-  if(code&&$("codeInput").value.replace(/[^A-Za-z]/g,"").length>=4&&readName())joinParty(code);
+  if(code&&$("codeInput").value.replace(/[^A-Za-z0-9]/g,"").length>=4&&readName())joinParty(code);
 });
 $("soloBtn").onclick=()=>{if(!readName())return;
   solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];dealer=3;leaderStart(true);};
@@ -566,6 +566,9 @@ function spMarkBig(){try{var sp=document.createElement("span");
 spMarkBig();window.addEventListener("resize",spMarkBig);
 if(window.visualViewport)visualViewport.addEventListener("resize",spMarkBig);
 /* Game Night handoff: party code in memory (gn_party) auto-joins; code-only ?code= links. */
+window.addEventListener("pagehide",()=>{if(room){const r=room;room=null;/*gn-fix2-20261224*/
+ try{localStorage.removeItem("spades_reconnect_"+partyCode);}catch(e){}
+ try{r.leave(true);}catch(e){}}});
 const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();
 if(GN_MEM.host)hostName=cleanName(GN_MEM.host);
 if(GN_MEM.me&&!$("nameInput").value)$("nameInput").value=cleanName(GN_MEM.me);

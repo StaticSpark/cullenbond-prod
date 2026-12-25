@@ -312,7 +312,7 @@ html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-ga
   <section class="screen" id="scr-games">
     <h1 style="font-size:36px;margin-top:4px" id="gamesTitle">🗳 Vote for a game</h1>
     <p class="tag" style="margin-bottom:12px" id="gamesSub">🗳 Tap a game to vote — votes show live. Host starts the game with the most votes.</p>
-    <div id="modeRow" hidden style="display:flex;gap:10px;justify-content:center;margin-bottom:12px"><button class="share" id="modeVote" style="margin-left:0;outline:3px solid #f5c451;font-size:15px;white-space:nowrap;padding:0 10px;min-height:44px">🗳 Everybody votes</button><button class="share" id="modeHost" style="margin-left:0;opacity:.75;font-size:15px;white-space:nowrap;padding:0 10px;min-height:44px">Host picks instead</button></div>
+    <div id="modeRow" hidden style="display:flex;gap:10px;justify-content:center;margin-bottom:12px;position:relative;z-index:7"><button type="button" class="share" id="modeVote" style="margin-left:0;outline:3px solid #f5c451;font-size:16px;padding:8px 10px;min-height:56px;position:relative;z-index:7;pointer-events:auto;touch-action:manipulation">🗳 Everybody votes</button><button type="button" class="share" id="modeHost" style="margin-left:0;opacity:.75;font-size:16px;padding:8px 10px;min-height:56px;position:relative;z-index:7;pointer-events:auto;touch-action:manipulation">Host picks instead</button></div><!--gn-fix2-20261224-->
     <div class="tiles" id="tiles"></div>
     <button class="big" id="startBtn">▶ Start Dominoes</button>
     <a class="link" id="expoBtn" href="#" hidden style="margin-top:14px">Open on this phone instead</a>
@@ -1168,9 +1168,15 @@ async function connectLive(){
       gnLive=true; /*gn-presence-20261222*/
       if(S.host&&names.includes(S.host)){hostSeen=true;hostGoneAt=0;}
       if(names.length&&(!S.host||(!hostSeen&&!names.includes(S.host)))){
-        if(names[0]!==S.me||names.length>1){S.host=names[0];hostSeen=true;save();renderLobby();}
-        else if(!window.__gnAloneAt){window.__gnAloneAt=Date.now();setTimeout(sync,8500);}
-        else if(Date.now()-window.__gnAloneAt>8000){S.host=S.me;hostSeen=true;save();renderLobby();}
+        /*gn-fix2-20261224: roster order is not host proof (ghost/reconnect can put
+          a guest first -> dual hosts, mode flip-war). Wait for the
+          host's GN_HOST/GN_MODE; only self-elect when truly alone,
+          or after 8s with nobody announcing. */
+        if(names.length===1&&names[0]===S.me){
+          if(!window.__gnAloneAt){window.__gnAloneAt=Date.now();setTimeout(sync,8500);}
+          else if(Date.now()-window.__gnAloneAt>8000){S.host=S.me;hostSeen=true;save();renderLobby();}
+        }else if(!window.__gnHostWaitAt){window.__gnHostWaitAt=Date.now();setTimeout(sync,8500);}
+        else if(Date.now()-window.__gnHostWaitAt>8000){S.host=names[0];hostSeen=true;save();renderLobby();}
       }
       if(names.length>1)window.__gnAloneAt=0;
       if(hostSeen&&S.host&&S.host!==S.me&&names.length&&!names.includes(S.host)&&
@@ -1226,6 +1232,11 @@ async function connectLive(){
         if(parts.length===2){votes[parts[0]]=parts[1];renderLobby();
           if($("scr-games").classList.contains("on"))renderTiles();}return;}
       if(t.startsWith("GN_MODE:")){const mp=t.slice(8).split(":");
+        /*gn-fix2-20261224: mode is host-only. A guest who briefly elected itself
+          host used to rebroadcast the old mode and flip the real host
+          back — pills looked dead. Unknown host: sender is host. */
+        if(S.host&&m&&m.name&&m.name!==S.host)return;
+        if(!S.host&&m&&m.name){S.host=m.name;hostSeen=true;}
         const nextMode=mp[0]==="host"?"host":"vote",mseq=+mp[1]||0;
         if(mseq&&mseq<lastModeSeq)return; /*stale retry/history*/
         if(mseq)lastModeSeq=mseq;
@@ -1285,7 +1296,7 @@ async function connectLive(){
       :"Couldn't connect — retrying… ("+why+")",false);
     if(full)toast("Party full — seats clear in about a minute ⏳");
     renderLobby();
-    const wait=gnBackoff;gnBackoff=Math.min(gnBackoff*2,30000);
+    const wait=full?2500:gnBackoff;gnBackoff=Math.min(gnBackoff*2,30000);/*gn-fix2-20261224*/
     setTimeout(()=>{if(S&&!room&&gen===gnGen)connectLive();},wait);
   }
 }
@@ -1316,6 +1327,15 @@ function disconnectLive(){gnGen++;gnLive=false;connecting=false;
   (window.__gnStat?__gnStat.sessionStop():(window.__gnStatQ=window.__gnStatQ||[]).push(['stop']));/*gn-stat-20261224*/
   if(room){const r=room;room=null;liveNames=[];liveIds={};
   try{r.leave();}catch(e){}}}
+
+/*gn-fix2-20261224 reload ghost seats: a plain socket drop holds the seat for
+   the server reconnection window (~2min Party full). Consented leave
+   on pagehide frees it immediately; reload rejoins fresh by name.
+   BFCache restore (pageshow) reconnects the same party. */
+window.addEventListener("pagehide",()=>{if(room){const r=room;room=null;gnLive=false;
+  try{if(S)localStorage.removeItem("gn_reconnect_"+S.code);}catch(e){}
+  try{r.leave(true);}catch(e){}}});
+window.addEventListener("pageshow",e=>{if(e.persisted&&S&&!room)connectLive();});
 
 /* ---- reset (Cullen: "Reset it") ---- */
 function resetAll(announce=true){
@@ -1454,8 +1474,9 @@ function renderTiles(){
   $("modeHost").style.outline=mode==="host"?"3px solid #f5c451":"";
   $("modeVote").style.opacity=mode==="vote"?"1":"0.75";
   $("modeHost").style.opacity=mode==="vote"?"0.75":"1";
-  [$("modeVote"),$("modeHost")].forEach(b=>{b.style.fontSize="15px";
-    b.style.whiteSpace="nowrap";b.style.padding="0 10px";b.style.minHeight="44px";});
+  [$("modeVote"),$("modeHost")].forEach(b=>{b.style.fontSize="16px";/*gn-fix2-20261224*/
+    b.style.whiteSpace="normal";b.style.padding="8px 10px";b.style.minHeight="56px";
+    b.style.position="relative";b.style.zIndex="7";b.style.pointerEvents="auto";});
   $("gamesSub").textContent=mode==="vote"
     ?"🗳 Tap a game to vote — votes show live. Host starts winner · "+S.code
     :"Party "+S.code+" — code carries into the game.";
@@ -1479,10 +1500,10 @@ function renderTiles(){
   $("startBtn").textContent=isHost?("▶ Start "+g.name+" for all")
     :(mode==="vote"?"⏳ Waiting for host to start…":"⏳ Waiting for "+((S&&S.host)||"host")+"…");
   $("startBtn").dataset.url=gameUrl(g);
-  const ex=$("expoBtn");
-  if(g.expo){ex.hidden=false;ex.style.display="";ex.textContent="Open "+g.name+" on this phone instead";
-    ex.href=g.expo;}
-  else{ex.hidden=true;ex.style.display="none";} // .link display would override hidden
+  const ex=$("expoBtn"),pg=GAMES.find(x=>x.id===picked);/*gn-fix2-20261224 picked tile, not vote winner*/
+  if(pg&&pg.expo){ex.hidden=false;ex.style.display="";ex.textContent="Open "+pg.name+" on this phone instead";
+    ex.href=pg.expo;}
+  else{ex.hidden=true;ex.style.display="none";ex.removeAttribute("href");ex.textContent="";}
 }
 
 /* home */

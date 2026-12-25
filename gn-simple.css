@@ -313,3 +313,20 @@ html.gn-layout #modeRow button{flex:1 1 0!important;min-width:0!important;
 }
 /* Code-link arrival: invite card is the inline name prompt. */
 html.gn-layout #scr-home #inviteCard.gnCodeJoin{display:block!important}
+
+/*gn-fix2-20261224: fixed result overlays must stay in the left column, never
+   slide under the right chat panel (Blackjack result clipped). */
+html.gn-layout #overlay{right:var(--gnChatW)!important;top:var(--gnTop)!important;
+ left:0!important;bottom:0!important;width:auto!important;height:auto!important}
+html.gn-layout #overlay .panel,html.gn-layout #overlay #panel{
+ max-width:min(410px,100%)!important;box-sizing:border-box}
+/*gn-fix2-20261224: mode pills always tappable above felt/panel edges */
+html.gn-layout #modeRow{position:relative!important;z-index:7!important}
+html.gn-layout #modeRow button{min-height:56px!important;position:relative!important;
+ z-index:7!important;pointer-events:auto!important;touch-action:manipulation}
+/*gn-fix2-20261224: .link{display:flex!important} resurrects hidden
+   expo button on Chess — hidden must win. */
+#expoBtn[hidden]{display:none!important}
+/*gn-fix2-20261224: board squares never get icon labels/min-size */
+#board .sq{min-width:0!important;min-height:0!important}
+#board .gn-icon-label{display:none!important}

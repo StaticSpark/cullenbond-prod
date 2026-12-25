@@ -1376,13 +1376,13 @@ qRender();
  if(q.has('name')||q.has('host')||q.has('me')){q.delete('name');q.delete('host');q.delete('me');
   try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():''))}catch(e){}}
  let gn=null;try{gn=JSON.parse(localStorage.getItem('gn_party')||'null')}catch(e){}
- const gnCode=gn&&(!gn.game||gn.game==='octagon')&&typeof gn.code==='string'?gn.code.toUpperCase().replace(/[^A-Z]/g,''):'';
+ const gnCode=gn&&(!gn.game||gn.game==='octagon')&&typeof gn.code==='string'?gn.code.toUpperCase().replace(/[^A-Z0-9]/g,'')/*gn-fix2-20261224*/:'';
  const gnMe=(gn&&typeof gn.me==='string'&&gn.me.trim())?cleanName(gn.me)
   :(()=>{try{const n=localStorage.getItem('gn_name');return n&&n.trim()?cleanName(n):''}catch(e){return ''}})();
  const framed=window.top!==window.self;
  // Party code is 4 letters; Octagon private rooms are XXXX-XXXX.
  // Deterministic derivation so every party phone lands in the same room.
- const gnRoom=/^[A-Z]{4}$/.test(gnCode)?('GN'+gnCode.slice(0,2)+'-'+gnCode):'';
+ const gnRoom=/^[A-Z0-9]{4}$/.test(gnCode)?('GN'+gnCode.slice(0,2)+'-'+gnCode):'';
  window.__gnParty=gnRoom?{code:gnCode,room:gnRoom,me:gnMe,framed,autoJoined:false}:null;
  if(gnMe&&!$('name').value){$('name').value=gnMe;
   $('name').dispatchEvent(new Event('input'))} // profile chip shows your name

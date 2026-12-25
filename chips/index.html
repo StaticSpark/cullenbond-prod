@@ -126,7 +126,7 @@ try{var saved=JSON.parse(localStorage.getItem("chips_stack")||"null");
  if(saved)DENOMS.forEach(function(d){counts[d]=Math.max(0,Math.min(999,saved[d]|0));});}catch(e){}
 
 /* Party code: memory only. Invite link ?code=XXXX is stored, then URL cleaned. */
-function normCode(s){s=String(s||"").toUpperCase().replace(/[^A-Z]/g,"");return s.length>=4?s.slice(0,4):"";}
+function normCode(s){s=String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");/*gn-fix2-20261224*/return s.length>=4?s.slice(0,4):"";}
 var party={}; try{party=JSON.parse(localStorage.getItem("gn_party")||"{}")||{};}catch(e){}
 var code=normCode(party.code);
 var qs=new URLSearchParams(location.search), invite=normCode(qs.get("code"));

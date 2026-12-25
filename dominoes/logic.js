@@ -72,8 +72,13 @@
     // punctuation ("KQX-MTP.") and Q gets typed as O/0 (codes never
     // contain O, so O/0 can only mean Q). Strip/map those; I/L still
     // reject (no unambiguous letter they could mean).
-    const code = input.trim().toUpperCase()
-      .replace(/[.,!;:]+$/, '').replace(/[-\s]/g, '').replace(/[O0]/g, 'Q');
+    const rawCode = input.trim().toUpperCase()
+      .replace(/[.,!;:]+$/, '').replace(/[-\s]/g, '');
+    /*gn-fix2-20261224: digit party codes (FX24) pass untouched; legacy letter
+      codes keep the O/0->Q typo mapping. */
+    if (/[0-9]/.test(rawCode))
+      return /^[A-Z0-9]{6}$/.test(rawCode) || /^[A-Z0-9]{4}$/.test(rawCode) ? rawCode : null;
+    const code = rawCode.replace(/[O0]/g, 'Q');
     // Generated codes never contain I/L/O: reject fast instead of
     // chasing a room that cannot exist (parity with Darts).
     return (/^[A-Z]{6}$/.test(code) || /^[A-Z]{4}$/.test(code)) && !/[ILO]/.test(code) ? code : null;
