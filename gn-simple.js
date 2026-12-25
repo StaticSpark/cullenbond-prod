@@ -80,6 +80,9 @@
          Frame top bar does host-brings-all / guest-returns; inside the
          iframe ask parent (existing gn-leave-game handler). */
       if (inGame()) {
+        /*oct-controller-20261224 direct back, not only synthetic click*/
+        if (isHost() && window.__gnPartyBack && window.__gnPartyBack()) return;
+        if (window.__gnCloseGame) { window.__gnCloseGame(true); return; }
         if (clickEl($("#gnFrameBack"))) return;
         if (window.parent !== window) { window.parent.postMessage({type:"gn-leave-game"}, location.origin); return; }
         location.href = "/gamenight/"; return;

@@ -342,7 +342,10 @@
     if (SLUGS[slug]) { openGame(SLUGS[slug], true); return true; } return false; };
   window.__gnCloseGame = function (unload) { closeGame(!!unload); };
   window.addEventListener("message", function (e) {
-    if (e.origin !== location.origin || !e.data || e.data.type !== "gn-leave-game") return;
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === "gn-add-me") { /*oct-controller-20261224 Y in Octagon = Add me, never party code*/
+      if (window.__gnFlow && window.__gnFlow.shareAddMe) window.__gnFlow.shareAddMe(null); return; }
+    if (e.data.type !== "gn-leave-game") return;
     var p = null; try { p = JSON.parse(store("gn_party") || "null"); } catch (x) {}
     if (p && p.me && p.me === p.host && window.__gnPartyBack && window.__gnPartyBack()) return;
     if (framePushed) history.back(); else closeGame(true);
