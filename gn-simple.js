@@ -26,9 +26,9 @@
     '<div class="grow">' +
     '<button id="gsMic">🎤 Mic</button>' +
     '<button id="gsCam">📷 Camera</button>' +
-    '<button id="gsInvite">📤 Add me</button>' +
+    '<button id="gsInvite">📤 Share</button>' +
     '<button id="gsFriends">👥 Friends</button>' +
-    '<button id="gsPartyInvite">🎉 Invite to game</button>' +
+    '<button id="gsPartyInvite">🎉 Invite to party</button>' +
     '</div><div class="grow">' +
     '<a href="/gamenight/">♞ Game Night lobby</a>' +
     '<button id="gsLeave">🚪 Leave party</button>' +
@@ -188,12 +188,12 @@
     var fr = $("#scr-friends");
     if (fr && !$("#guAddMe")) {
       var card2 = el("div", "guAddMe",
-        '<div class="guAddTitle">Add me on Game Night</div>' +
+        '<div class="guAddTitle">Game Night</div>' +
         '<div class="gfHandleName" id="gfHandleName">—</div>' +
         '<div class="guAddCode" id="guAddCode">—</div>' +
-        '<button class="guBtn guPlay" id="guInviteApp">📤 Invite to app — Add me</button>' +
-        '<p class="guNote">Share this and they add you as a friend.<br>' +
-        'No party code in it — they do <b>not</b> join your party.</p>');
+        '<button class="guBtn guPlay" id="guInviteApp">📤 Share Game Night</button>' +
+        '<p class="guNote">Share the game.<br>' +
+        'In a party? It invites them to join you.</p>');
       var list = $("#friendList");
       if (list && list.parentNode) list.parentNode.insertBefore(card2, list);
       else fr.appendChild(card2);
@@ -221,7 +221,7 @@
     if (gj) gj.textContent = (card && !card.hidden) ? "🔑 Join party" : "🔑 Join";
     /* Add-me code stays current. */
     var ac = $("#guAddCode");
-    if (ac) ac.textContent = myFriendCode() || "Type your name on Home first";
+    if (ac) ac.textContent = ""; ac.hidden = true;
     /* Honest presence: Offline really means not in this party. */
     var fl = $("#friendList");
     if (fl && /Offline/.test(fl.textContent)) {
@@ -503,22 +503,22 @@
   function toast(t) { var el = $("#toast"); if (el) { el.textContent = t; el.classList.add("on");
     setTimeout(function () { el.classList.remove("on"); }, 3200); } }
   /* ---- 2) Invite to app: the DEFAULT share. Friend code only. ---- */
-  function appLink() {
-    return "https://cullenbond.com/gamenight/?friend=" + encodeURIComponent(myCode()) +
-      "&name=" + encodeURIComponent(myName()) + "&char=" + encodeURIComponent(myChar());
+  function appLink() { /* gn-noaddme-20261224 simple link only */
+    var p = party();
+    return (p && p.code) ? "https://cullenbond.com/gamenight/?code=" + p.code
+      : "https://cullenbond.com/gamenight/";
   }
   function addMePayload() {
-    return "Add me on Game Night\n" + myChar() + " " + myName() +
-      "\nFriend code: " + myCode() + "\n" + appLink() +
-      "\nTap the link, type your name, send me a friend request. (This does not join a party.)";
+    var p = party();
+    return (p && p.code) ? "Join my party: " + appLink()
+      : "Game Night: " + appLink();
   }
   function shareAddMe(btn) {
-    if (!myCode()) { toast("Type your name on Home first, then share Add me"); openFriends(); return null; }
     var text = addMePayload();
     window.__gnLastShare = text; /* test/audit hook: exact payload */
-    function done() { if (btn) { var o = btn.textContent; btn.textContent = "✓ Add-me invite ready";
+    function done() { if (btn) { var o = btn.textContent; btn.textContent = "✓ Link ready";
       setTimeout(function () { btn.textContent = o; }, 1800); } }
-    if (navigator.share) { navigator.share({ title: "Add me on Game Night", text: text }).then(done, function () {}); }
+    if (navigator.share) { navigator.share({ title: "Game Night", text: text }).then(done, function () {}); }
     else if (navigator.clipboard && navigator.clipboard.writeText)
       navigator.clipboard.writeText(text).then(done, function () { prompt("Copy this:", text); });
     else prompt("Copy this:", text);
@@ -536,52 +536,30 @@
     if (section) { var c = $("#gfCard" + section); if (c) c.scrollIntoView({ block: "start" }); }
     return true;
   }
-  /* ---- 3 cards on Friends screen ---- */
+  /* gn-noaddme: Friends = recent people + invite to party, no codes */
   function buildCards() {
     var fr = $("#scr-friends"); if (!fr) return;
-    if (!$("#gfFlow")) {
-      var wrap = document.createElement("div"); wrap.id = "gfFlow";
-      wrap.innerHTML =
-        '<section class="gfCardBox" id="gfCard1"><h2>1 · 👥 Add friend</h2>' +
-        '<p class="gfNote">Type their friend code. They tap <b>Accept</b> — not instant, no party.</p><div id="gfAddSlot"></div></section>' +
-        '<section class="gfCardBox" id="gfCard2"><h2>2 · 📤 Invite to app</h2><div id="gfAppSlot"></div></section>' +
-        '<section class="gfCardBox" id="gfCard3"><h2>3 · 🎉 Invite to game</h2>' +
-        '<p class="gfNote" id="gfPartyNote"></p>' +
-        '<button class="gfMini gfGo" id="gfShareParty" hidden>🎉 Share party invite link (explicit)</button>' +
-        '<p class="gfNote">Only this card invites someone into your party. ' +
-        'Add-me / app invites never carry your party code.</p></section>' +
-        '<section class="gfCardBox" id="gfDmBox" hidden></section>';
-      var h1 = fr.querySelector("h1");
-      if (h1 && h1.nextSibling) fr.insertBefore(wrap, h1.nextSibling); else fr.appendChild(wrap);
-      var addRow = fr.querySelector(".addrow"), slot = $("#gfAddSlot");
-      if (addRow && slot) slot.appendChild(addRow);
-      var addBtn = $("#friendAdd"); if (addBtn) addBtn.textContent = "Send request";
-      var inp = $("#friendCodeIn"); if (inp) inp.placeholder = "Their friend code, like NAME-AB12";
-      $("#gfShareParty").onclick = function () {
-        var p = party(); if (!p || !p.code) { toast("Start a party first (▶ Play), then invite to game"); return; }
-        var link = "https://cullenbond.com/gamenight/?code=" + p.code;
-        var text = "Join my Game Night party 🎉 " + link +
-          "\nTap the link to join my party. (Party code " + p.code + ")";
-        window.__gnLastShare = text;
-        if (navigator.share) navigator.share({ title: "Game Night party invite", text: text, url: link }).catch(function () {});
-        else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("Party invite copied 🎉"); });
-      };
-    }
-    var app = $("#guAddMe"), appSlot = $("#gfAppSlot");
-    if (app && appSlot && app.parentNode !== appSlot) appSlot.appendChild(app);
-    var sys = $("#gfSys");
-    if (sys && sys.parentNode !== fr) fr.appendChild(sys);
-    if (sys && $("#gfFlow") && sys.previousSibling !== $("#gfFlow"))
-      fr.insertBefore(sys, $("#gfFlow").nextSibling);
-    /* handle card: name + character + friend code, clean */
-    var hn = $("#gfHandleName"), hc = $("#gfHandleCode");
-    if (hn) hn.textContent = myChar() + " " + (myName() || "Type your name on Home first");
-    if (hc) hc.textContent = myCode() || "—";
-    var p = party(), note = $("#gfPartyNote"), sp = $("#gfShareParty");
-    if (note) note.innerHTML = (p && p.code)
-      ? "You're in party <b>" + esc(p.code) + "</b>. Tap <b>🎉 Invite to game</b> on a friend below — they get a popup, tap Join party."
-      : "You're not in a party. Tap <b>▶ Play</b> to start one, then invite friends to the game here. (Invite to app above works any time and joins nothing.)";
-    if (sp) sp.hidden = !(p && p.code);
+    ["#gfFlow","#gfSys","#guAddMe","#gfFriendLanding","#myCode","#friendAdd","#friendCodeIn"].forEach(function(sel){
+      var n=$(sel); if(n){n.hidden=true;n.style.setProperty("display","none","important");} });
+    fr.querySelectorAll(".addrow,.hint").forEach(function(n){ n.hidden=true;n.style.setProperty("display","none","important"); });
+    var box=$("#gnSimpleFriends");
+    if(!box){ box=document.createElement("div"); box.id="gnSimpleFriends";
+      var h=fr.querySelector("h1"); if(h&&h.nextSibling)fr.insertBefore(box,h.nextSibling);else fr.appendChild(box); }
+    var p=party(), names=[];
+    try{ (JSON.parse(localStorage.getItem("gamenight.friends.v1")||"[]")||[]).forEach(function(f){
+      if(f&&f.nickname&&names.indexOf(f.nickname)<0)names.push(f.nickname); }); }catch(e){}
+    ((p&&p.local)||[]).forEach(function(n){ if(n&&names.indexOf(n)<0)names.push(n); });
+    box.innerHTML='<button class="guBtn guPlay" id="gnShareSimple">'+
+      ((p&&p.code)?"🎉 Invite to party":"📤 Share Game Night")+'</button>'+
+      '<p class="gfNote">'+((p&&p.code)?"Sends your party link. Tap it, they join you."
+        :"Sends the Game Night link.")+'</p>'+
+      '<h2>Recent people</h2>'+
+      (names.length?names.map(function(n){return '<div class="gfCardBox" style="display:flex;align-items:center;gap:10px"><b style="flex:1">'+esc(n)+'</b>'+
+        '<button class="gfMini gfGo gnRecentInvite">🎉 Invite to party</button></div>';}).join("")
+        :'<p class="gfNote">People you play with show up here.</p>');
+    var sh=$("#gnShareSimple"); if(sh)sh.onclick=function(){shareAddMe(this);};
+    box.querySelectorAll(".gnRecentInvite").forEach(function(b){b.onclick=function(){shareAddMe(this);};});
+    var fl=$("#friendList"); if(fl)fl.hidden=true;
   }
   /* ---- party join gate: code/link/QR = ask host first ---- */
   function approvedCode() { try { return sessionStorage.getItem("gfApprovedParty") || ""; } catch (e) { return ""; } }
@@ -735,7 +713,7 @@
   }
   function isMuted(code) { return dmStore().muted.indexOf(code) >= 0; }
   /* ---- friend-link landing: ?friend=CODE (app invite, no party) ---- */
-  function friendLanding() {
+  function friendLanding() { return; /* gn-noaddme */
     var q = new URLSearchParams(location.search);
     var code = (q.get("friend") || "").toUpperCase();
     if (!/^[A-Z0-9]{2,8}-[A-Z0-9]{4}$/.test(code)) return;
@@ -763,9 +741,7 @@
   }
   /* ---- relabel generic invites to default Add-me; explicit party stays labelled ---- */
   function relabel() {
-    [["#textBtn", "📤 Add me"], ["#shareBtn", "📤 Add me"],
-     ["#gnInviteBtn", "📤 Add me"], ["#gsInvite", "📤 Add me"]].forEach(function (pair) {
-      var el = $(pair[0]); if (el && el.textContent !== pair[1]) el.textContent = pair[1]; });
+    [["#textBtn"],["#shareBtn"],["#gnInviteBtn"],["#gsInvite"]].forEach(function(pair){var el=$(pair[0]);var pp=party();var lab=(pp&&pp.code)?"🎉 Invite to party":"📤 Share Game Night";if(el&&el.textContent!==lab)el.textContent=lab;});
     var copy = $("#copyBtn");
     if (copy) { copy.title = "Copy party code (explicit party invite)"; copy.setAttribute("aria-label", copy.title); }
     var qrT = $(".qrTitle");
@@ -779,7 +755,7 @@
     if (ij) ij.textContent = "🎉 Join party";
     document.querySelectorAll("#scr-friends .hint").forEach(function (n) {
       if (/Invite works now/.test(n.textContent))
-        n.textContent = "Friends are saved on this phone. Add-me invites never join a party; Invite to game does, only when you tap it."; });
+        n.textContent = "Recent people are saved on this phone."; });
     /* honest presence: never Offline */
     document.querySelectorAll("#gnPanel *, #scr-friends *").forEach(function (n) {
       if (n.children.length === 0 && /Offline|OFFLINE/.test(n.textContent))

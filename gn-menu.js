@@ -141,7 +141,7 @@
     (code ? onlineNames.map(function (n) { return friendRow(n, true); }).join("") : "") +
     offlineFriends.map(function (f) { return friendRow(f.nickname, false); }).join("") +
     (!onlineNames.length && !offlineFriends.length
-      ? '<div class="none">No friends yet — tap 📤 Add me above.</div>' : "") +
+      ? '<div class="none">No recent people yet.</div>' : "") +
     "</div>";
   var panel = document.createElement("aside");
   panel.id = "gnPanel"; panel.setAttribute("aria-label", "Game Night menu and party");
@@ -150,7 +150,7 @@
     "<h2>♢ Game Night</h2><div class=\"sub\">Hang out here. Party stays with you, every game.</div>" +
     '<div id="gnActions" style="display:flex;gap:8px;margin:0 0 12px">' +
     '<button id="gnChatBtn" style="flex:1;border:0;border-radius:12px;padding:12px 6px;font:900 16px system-ui;cursor:pointer;background:rgba(255,255,255,.14);color:#fff">💬 Chat</button>' +
-    '<button id="gnInviteBtn" style="flex:1;border:0;border-radius:12px;padding:12px 6px;font:900 16px system-ui;cursor:pointer;background:#ffd75e;color:#07281a">📤 Add me</button></div>' +
+    '<button id="gnInviteBtn" style="flex:1;border:0;border-radius:12px;padding:12px 6px;font:900 16px system-ui;cursor:pointer;background:#ffd75e;color:#07281a">📤 Share</button></div>' +
     partyHtml + voiceHtml + friendsHtml +'<div id="gnChatPin" style="display:flex;gap:7px;margin:0 0 12px"><input id="gnChatIn" maxlength="180" placeholder="Chat with your party…" style="flex:1;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:#fff;padding:10px;font-size:15px"><button id="gnChatSend" style="background:#ffd75e;color:#07281a;border:0;border-radius:10px;padding:0 14px;font:900 15px system-ui;cursor:pointer">Send</button></div>' +
     '<div class="gnAppsH" style="font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffd75e;margin:2px 0 7px">Apps under Game Night</div><nav aria-label="Apps under Game Night">' + GAMES.map(function (g) {
       var cur = here === g[1] ? ' class="cur"' : "";
@@ -185,8 +185,7 @@
   };
   var plus = panel.querySelector("#gnPlus");
   if (plus && code) plus.onclick = function () {
-    var link = "https://cullenbond.com/gamenight/"; /* gn-friendsflow: default share carries no party code */
-    var text = "Add me on Game Night — open Friends and type my friend code: " + link;
+    var link = "https://cullenbond.com/gamenight/?code=" + code; var text = "Join my party: " + link;
     function done() { plus.innerHTML = "✓ Invite ready"; setTimeout(function () { plus.innerHTML = '<span class="plus">＋</span> Invite friends'; }, 1400); }
     if (navigator.share) navigator.share({ title: "Game Night", text: text, url: link }).then(done, done);
     else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
@@ -208,8 +207,7 @@
         if (navigator.clipboard) navigator.clipboard.writeText(c2).catch(function(){}); };
       var pl = box.querySelector("#gnPlus");
       if (pl && c2) pl.onclick = function () {
-        var link = "https://cullenbond.com/gamenight/"; /* gn-friendsflow */
-        var text = "Add me on Game Night — open Friends and type my friend code: " + link;
+        var link = "https://cullenbond.com/gamenight/?code=" + c2; var text = "Join my party: " + link;
         if (navigator.share) navigator.share({title:"Game Night",text:text,url:link}).catch(function(){});
         else if (navigator.clipboard) navigator.clipboard.writeText(c2).then(function(){pl.innerHTML="✓ Code copied";});
         else done();
@@ -232,7 +230,7 @@
       fr.innerHTML = "<h3>👥 Friends</h3>" +
         (c2 ? on.map(function(n){return friendRow(n,true);}).join("") : "") +
         off.map(function(f){return friendRow(f.nickname,false);}).join("") +
-        (!on.length && !off.length ? '<div class="none">No friends yet — tap 📤 Add me above.</div>' : "");
+        (!on.length && !off.length ? '<div class="none">No recent people yet.</div>' : "");
     }
     /*gn-voicefix-20261222: faces follow the live name/party, not load-time.
       Skipped while in a call (voice roster owns faces then).*/
@@ -254,19 +252,15 @@
       }).join("") : '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">pick your name in Game Night</a> and your animal shows here.</div>';
     }
   }
-  function gnInvite(btn) { /* gn-friendsflow-20261224 default share = Add me, NO party code */
+  function gnInvite(btn) { /* gn-noaddme-20261224 simple share */
     if (window.__gnFlow && window.__gnFlow.shareAddMe) { window.__gnFlow.shareAddMe(btn); return; }
-    var prof = null; try { prof = JSON.parse(store("gamenight.profile.v1") || "null"); } catch (e) {}
-    if (!prof || !prof.friendCode) { location.href = "/gamenight/?friends=1&section=2"; return; }
-    var nm = prof.nickname || store("gn_name") || "";
-    var link = "https://cullenbond.com/gamenight/?friend=" + encodeURIComponent(prof.friendCode) +
-      "&name=" + encodeURIComponent(nm);
-    var text = "Add me on Game Night\n" + nm + "\nFriend code: " + prof.friendCode + "\n" + link +
-      "\nTap the link, type your name, send me a friend request. (This does not join a party.)";
-    window.__gnLastShare = text;
-    function done(l) { var o = btn.textContent; btn.textContent = l; setTimeout(function(){ btn.textContent = o; }, 1400); }
-    if (navigator.share) navigator.share({title:"Add me on Game Night", text:text}).then(function(){done("✓ Shared");}, function(){});
-    else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){done("✓ Add-me copied");}, function(){done("Copy failed");});
+    var p2=null; try{p2=JSON.parse(store("gn_party")||"null");}catch(e){}
+    var link=(p2&&p2.code)?"https://cullenbond.com/gamenight/?code="+p2.code:"https://cullenbond.com/gamenight/";
+    var text=(p2&&p2.code)?"Join my party: "+link:"Game Night: "+link;
+    window.__gnLastShare=text;
+    function done(l){var o=btn.textContent;btn.textContent=l;setTimeout(function(){btn.textContent=o;},1400);}
+    if(navigator.share)navigator.share({title:"Game Night",text:text}).then(function(){done("✓ Shared");},function(){});
+    else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){done("✓ Link copied");},function(){done("Copy failed");});
   }
   ["#gnInviteBtn"].forEach(function(sel){
     var b = panel.querySelector(sel);
@@ -343,7 +337,7 @@
   window.__gnCloseGame = function (unload) { closeGame(!!unload); };
   window.addEventListener("message", function (e) {
     if (e.origin !== location.origin || !e.data) return;
-    if (e.data.type === "gn-add-me") { /*oct-controller-20261224 Y in Octagon = Add me, never party code*/
+    if (e.data.type === "gn-invite-party" || e.data.type === "gn-add-me") { /*gn-noaddme Y = invite to party*/
       if (window.__gnFlow && window.__gnFlow.shareAddMe) window.__gnFlow.shareAddMe(null); return; }
     if (e.data.type !== "gn-leave-game") return;
     var p = null; try { p = JSON.parse(store("gn_party") || "null"); } catch (x) {}

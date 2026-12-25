@@ -302,7 +302,7 @@ html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-ga
     <h1 style="font-size:34px;margin-top:10px">👥 Friends</h1>
     <p class="tag" id="myCode" style="margin-bottom:8px"></p>
     <ul id="friendList" style="list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0"></ul>
-    <div class="addrow"><input id="friendCodeIn" maxlength="14" placeholder="Add by friend code" autocapitalize="characters" style="text-transform:uppercase">
+    <div class="addrow"><input id="friendCodeIn" maxlength="14" placeholder="" hidden autocapitalize="characters" style="text-transform:uppercase">
     <button class="addbtn" id="friendAdd" aria-label="Add friend">+</button></div>
     <p class="hint" style="margin-top:10px">Friends are saved on this phone.<br>In party = saved party members; green only for people really here. No account needed — ＋ Invite works now.</p>
     <a class="link" id="friendsBack" href="#" style="margin-top:10px">← Back</a>
@@ -1573,8 +1573,7 @@ $("inviteDecline").onclick=()=>{$("inviteCard").hidden=true;
   $("joinLink").style.display="";toast("Okay — create your own party below");};
 function renderFriends(){
   const p=profile();
-  $("myCode").innerHTML="Your friend code<br><b style='color:#f5c451;font-size:24px'>"+
-    esc(p.friendCode||"—")+"</b>";
+  $("myCode").hidden=true;
   const list=friends();
   const onlineNow=S?members().map(m=>m.toLowerCase()):[];
   const isOnline=f=>onlineNow.includes((f.nickname||"").toLowerCase());
@@ -1584,10 +1583,10 @@ function renderFriends(){
     `<span style="width:12px;height:12px;border-radius:50%;flex:none;background:${isOnline(f)?"#35e065":"#8a9a8f"}"></span>`+
     `<span class="ava">${esc((f.nickname||"?")[0].toUpperCase())}</span>`+
     `<span style="font-size:19px;font-weight:800">${esc(f.nickname)}</span>`+
-    `<span style="font-size:13px;color:#b7d8bb">${esc(f.friendCode)} · ${isOnline(f)?"In party":"Offline"}</span>`+
+    `<span style="font-size:13px;color:#b7d8bb">${isOnline(f)?"In party":""}</span>`+
     `<a class="share" data-invite="${esc(f.friendCode)}" href="#" style="margin-left:auto;text-decoration:none;line-height:50px">Invite</a>`+
     `<button class="remove" data-unfriend="${esc(f.friendCode)}" aria-label="Remove friend">✕</button></li>`).join("")
-    :`<li style="text-align:center;color:#b7d8bb;font-size:17px;padding:18px">No friends yet — add one by their code below, or tap ＋ Invite in your party.</li>`;
+    :`<li style="text-align:center;color:#b7d8bb;font-size:17px;padding:18px">People you play with show up here.</li>`;
   document.querySelectorAll("[data-invite]").forEach(a=>a.onclick=e=>{
     e.preventDefault();
     const me=myName($("name"));if(!me){show("scr-home");return;}

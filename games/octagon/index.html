@@ -1717,7 +1717,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   document.body.classList.add('pad-on');
   const y=!!gp.buttons[3]?.pressed; // Y: menu=Add/invite (Rivals +Y), in-game=swap
   if(started&&y&&!prevY)swapWeapon((lo.active+1)%4);
-  if(!started&&y&&!prevY){if(window.parent!==window){try{parent.postMessage({type:'gn-add-me',game:'octagon'},location.origin)}catch(e){}padFlash('🎮 Y — Add me invite (no party code)')}else{const ci=$('copyinvite');if(ci)ci.click();padFlash('🎮 Y — invite copied')}}
+  if(!started&&y&&!prevY){if(window.parent!==window){try{parent.postMessage({type:'gn-invite-party',game:'octagon'},location.origin)}catch(e){}padFlash('🎮 Y — Invite to party')}else{const ci=$('copyinvite');if(ci)ci.click();padFlash('🎮 Y — invite copied')}}
   prevY=y;
   if(!started){const mx2=!!gp.buttons[2]?.pressed,ma=!!gp.buttons[0]?.pressed,ms=!!gp.buttons[9]?.pressed;
    if((mx2&&!prevMenuX)||(ma&&!prevMenuA)||(ms&&!prevMenuStart)){const gb=$('gnpartybtn'),gb2=$('gnpartybtn2');
