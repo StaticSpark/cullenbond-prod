@@ -112,6 +112,38 @@ html.gn-big td:last-child{text-align:left}
 .stackline .pchip{flex:none}.stackline .pchip i{flex:none;width:max-content}
 #ticker{white-space:normal;overflow:visible}
 html.gn-big .topicons{padding-right:72px;justify-content:flex-start}
+/*gn-emu-20261225: sim friction — short taps missed / landed Invite/Leave after
+   scroll, Stand registered Hit. Start gets its own full-width row,
+   Invite/Leave a separated row below; Hit/Stand 64px+ with 16px gap
+   in a sticky action bar that reserves its height (no scroll shift
+   when actions appear/disappear); chips 72px; reserved heights for
+   msg/seats/hand so dealing never moves the buttons.
+   !important: gn-icons.css caps buttons at min-height:48px!important. */
+html{overscroll-behavior-y:contain;overflow-anchor:none}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.startRow{margin-top:14px;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));
+ z-index:6;background:rgba(3,26,14,.94);padding:8px;border-radius:16px;
+ border:2px solid rgba(245,196,81,.6);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.startRow button{width:100%;min-height:68px!important;font-size:1.3rem}
+.inviteRow{margin-top:20px;gap:16px}
+.inviteRow button{flex:1 1 0;min-height:56px!important}
+#leaveBtn.confirm,#homeBtn.confirm{background:#c1271b!important;color:#fff!important;outline:3px solid #fff8ea}
+#msg{min-height:32px}
+#seats{min-height:66px}
+#dealerCards,#hand{min-height:100px}
+#myInfo{min-height:76px}
+#actions{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;
+ min-height:88px;align-items:stretch;justify-content:center;gap:16px;
+ padding:8px;margin-top:10px;background:rgba(3,26,14,.94);
+ border:2px solid rgba(245,196,81,.6);border-radius:16px;
+ box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#actions button{flex:1 1 0;min-height:64px!important;font-size:1.25rem}
+#actions .standBtn{background:rgba(255,255,255,.24);outline:3px solid #fff8ea}
+#actions .doubleBtn{flex:1 1 100%;min-height:56px!important}
+#actions .chipbtn{width:auto;height:auto;min-width:72px;min-height:72px!important;flex:none!important}
+#actions .waitNote{display:flex;align-items:center;justify-content:center;
+ text-align:center;font-weight:800;color:#cfe8d8;padding:6px}
+#actions button:disabled{opacity:.45}
 </style></head><body><main>
 <nav class="topicons"><a href="/game-night/">♞ Game Night</a><a href="/poker/">🃏 Poker</a><a href="/blackjack/">21 Blackjack</a><a href="/spades/">♠ Spades</a><a href="/dominoes/"><img src='/domino-marble.svg?v=20261221e' alt='' width='18' height='18' style='display:inline-block;vertical-align:-4px'> Dominoes</a></nav>
 
@@ -143,11 +175,11 @@ html.gn-big .topicons{padding-right:72px;justify-content:flex-start}
 <div class="roster" id="roster"></div>
 <p class="note" id="lobbyNote">Connecting…</p>
 <div id="chatLog">💬 Say hi to your party</div>
-<div class="row"><input id="chatInput" maxlength="120" placeholder="Say something…" style="flex:1">
+<div class="row"><input id="chatInput" maxlength="120" placeholder="Chat…" aria-label="Chat with your party" style="flex:1">
 <button class="ghost" id="chatSend" style="flex:0 0 28%">Send</button></div>
-<div class="row"><button class="big" id="startBtn" disabled>▶ Start game</button>
-<button class="ghost" id="inviteBtn">＋ Invite</button>
-<button class="ghost" id="leaveBtn">Leave</button></div>
+<div class="row startRow"><button class="big" id="startBtn" disabled>▶ Start game</button></div>
+<div class="row inviteRow"><button class="ghost" id="inviteBtn">＋ Invite</button>
+<button class="ghost" id="leaveBtn">Leave</button></div><!--gn-emu-20261225-->
 <p class="err" id="lobbyErr"></p>
 </section>
 
@@ -207,6 +239,22 @@ let phase="home"; // home|lobby|betting|playing|dealer|over
 let deckCards=[],deckPtr=0,hands=[],dealerHand=[],chips=[1000,1000,1000,1000],bets=[0,0,0,0];
 let done=[false,false,false,false],turn=-1,busy=false,replaying=false,pendingEcho=null,echoTimer=null;
 let dealerRevealed=false;
+let actionLock=false,lastScrollAt=0;/*gn-emu-20261225*/
+/*gn-emu-20261225: ghost/reconnect seats put the same name in the roster twice
+   (duplicate Andy icon/seat). Dedupe by name, keep my own entry. */
+function dedupeRoster(list){const out=[],idx={};
+  for(const r of list){const k=String(r.name||"").trim().toLowerCase();if(!k)continue;
+    if(idx[k]===undefined){idx[k]=out.length;out.push(r);}
+    else if(r.id===myId&&out[idx[k]].id!==myId)out[idx[k]]=r;}
+  return out;}
+/*gn-emu-20261225: a tap that lands while the page is still scrolling (momentum)
+   is not a choice — ignore action taps for 250ms after scroll ends. */
+window.addEventListener("scroll",()=>{lastScrollAt=Date.now();},{passive:true});
+window.addEventListener("touchmove",()=>{lastScrollAt=Date.now();},{passive:true});
+const tapGuard=()=>Date.now()-lastScrollAt<250;
+function lockActions(ms){actionLock=true;
+  document.querySelectorAll("#actions button").forEach(b=>b.disabled=true);
+  setTimeout(()=>{actionLock=false;renderActions();},ms||700);}
 
 const isRed=c=>c.s===1||c.s===3;
 function cardEl(c){const d=document.createElement("div");d.className="card"+(isRed(c)?" red":"");
@@ -223,10 +271,10 @@ function seatIsBot(p){if(!seats)return true;const s=seats[p];if(s.empty)return f
   if(s.bot)return true;if(solo)return p!==0;
   const r=roster.find(x=>x.id===s.id);return !r||!r.connected;}
 function iAmLeader(){if(solo)return true;
-  const humans=roster.filter(r=>r.connected);
+  const humans=dedupeRoster(roster.filter(r=>r.connected));
   if(hostName&&humans.some(r=>r.name===hostName))return myName===hostName;
   return humans.length&&humans[0].id===myId;}
-function buildSeats(){const humans=roster.filter(r=>r.connected).slice(0,4);
+function buildSeats(){const humans=dedupeRoster(roster.filter(r=>r.connected)).slice(0,4);
   const out=humans.map(r=>({id:r.id,name:r.name,bot:false}));
   while(out.length<4)out.push({id:"EMPTY",name:"Empty seat",bot:false,empty:true});return out;}
 
@@ -258,27 +306,35 @@ function render(){
   }else{$("myInfo").textContent="Watching — seated next hand";$("hand").innerHTML="";}
   renderActions();
 }
-function renderActions(){
+function renderActions(){/*gn-emu-20261225*/
   const a=$("actions");a.innerHTML="";
-  if(mySeat<0||turn!==mySeat||busy||phase==="over"||phase==="dealer")return;
+  if(phase!=="betting"&&phase!=="playing"&&phase!=="dealer")return;
+  if(mySeat<0||turn!==mySeat||busy||phase==="dealer"){
+    /* bar keeps its height: no layout shift under a moving finger */
+    const w=document.createElement("div");w.className="waitNote";
+    w.textContent=phase==="dealer"?"🎩 Dealer plays…":
+      (turn>=0&&seats&&seats[turn]&&!seats[turn].empty?"Waiting for "+seats[turn].name+"…":"Waiting…");
+    a.appendChild(w);return;}
   const mk=(label,cls,fn)=>{const b=document.createElement("button");
-    b.className=cls;b.textContent=label;b.onclick=fn;a.appendChild(b);};
+    b.className=cls;b.textContent=label;b.disabled=actionLock;
+    b.setAttribute("aria-label",label);b.onclick=fn;a.appendChild(b);};
   if(phase==="betting"){
     for(const amt of BET_OPTIONS)if(chips[mySeat]>=amt){
       const b=document.createElement("button");
       b.className="pchip chipbtn c"+amt;b.innerHTML="<i>$"+amt+"</i>";
+      b.disabled=actionLock;
       b.setAttribute("aria-label","Bet $"+amt+" free chips");
       b.onclick=()=>humanBet(amt);a.appendChild(b);}
   }else if(phase==="playing"){
-    mk("Hit","big",()=>humanAct("hit"));
-    mk("Stand","ghost",()=>humanAct("stand"));
+    mk("Hit","big hitBtn",()=>humanAct("hit"));
+    mk("Stand","ghost standBtn",()=>humanAct("stand"));
     if(hands[mySeat].length===2&&chips[mySeat]>=bets[mySeat])
-      mk("Double","ghost",()=>humanAct("double"));
+      mk("Double","ghost doubleBtn",()=>humanAct("double"));
   }
 }
 function renderLobby(){
   $("partyCode").textContent=partyCode||"····";
-  const humans=roster.filter(r=>r.connected),rows=[];
+  const humans=dedupeRoster(roster.filter(r=>r.connected)),rows=[];
   for(let i=0;i<4;i++){const r=humans[i];
     rows.push(r?`<div class="${r.id===myId?"me":""}">${esc(r.name)}${r.id===myId?" (you)":""}<span>🪙 1,000 free</span></div>`
                :`<div>Empty seat<span>waiting for a real person</span></div>`);}
@@ -411,8 +467,10 @@ function sendControl(text){if(solo||!room)return;pendingEcho=text;
   try{room.send("chat",{text});}catch(e){}
   clearTimeout(echoTimer);
   echoTimer=setTimeout(()=>{if(pendingEcho===text)sendControl(text);},3000);}
-function humanBet(amt){if(applyBet(mySeat,amt))sendControl("BJ_BET:"+mySeat+":"+amt);}
-function humanAct(a){if(applyAct(mySeat,a))sendControl("BJ_ACT:"+mySeat+":"+a);}
+function humanBet(amt){if(actionLock||tapGuard())return;lockActions(700);
+  if(applyBet(mySeat,amt))sendControl("BJ_BET:"+mySeat+":"+amt);else{actionLock=false;renderActions();}}
+function humanAct(a){if(actionLock||tapGuard())return;lockActions(700);
+  if(applyAct(mySeat,a))sendControl("BJ_ACT:"+mySeat+":"+a);else{actionLock=false;renderActions();}}
 function leaderStart(reset){
   const seed=(Math.random()*4294967295)>>>0;
   const newSeats=solo?[{id:"ME",name:myName,bot:false},
@@ -471,6 +529,7 @@ async function joinParty(code){
   const sync=()=>{roster=[];
     if(room.state&&room.state.players)
       room.state.players.forEach((p,id)=>roster.push({id,name:cleanName(p.name)||"Player",connected:p.connected!==false}));
+    roster=dedupeRoster(roster);
     if(phase==="lobby"||phase==="home")renderLobby();else{render();schedule();}};
   room.onStateChange(sync);
   if(room.state&&room.state.players&&room.state.players.onAdd)room.state.players.onAdd(sync);
@@ -512,13 +571,14 @@ $("codeInput").addEventListener("input",()=>{
   if(code&&$("codeInput").value.replace(/[^A-Za-z0-9]/g,"").length>=4&&readName())joinParty(code);});
 $("soloBtn").onclick=()=>{if(!readName())return;
   solo=true;myId="ME";roster=[{id:"ME",name:myName,connected:true}];leaderStart(true);};
-$("startBtn").onclick=()=>{if(iAmLeader())leaderStart(!seats);};
+$("startBtn").onclick=()=>{if(actionLock||tapGuard())return;/*gn-emu-20261225*/
+  if(iAmLeader()){$("startBtn").disabled=true;lockActions(1000);leaderStart(!seats);}};
 $("chatSend").onclick=sendChat;
 $("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat();});
 function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
   if(!t||!room)return;$("chatInput").value="";
   try{room.send("chat",{text:t});}catch(e){}}
-$("inviteBtn").onclick=async()=>{
+$("inviteBtn").onclick=async()=>{if(tapGuard())return;
   const link=location.origin+location.pathname+"?code="+partyCode;
   const text="Join my Blackjack party 🎩 free chips, no real money "+link+" (party code "+partyCode+")";
   try{if(navigator.share){await navigator.share({title:"Blackjack 21",text,url:link});return;}}catch(e){if(e.name==="AbortError")return;}
@@ -527,7 +587,15 @@ $("inviteBtn").onclick=async()=>{
 function leave(){try{if(room)room.leave();}catch(e){}
   room=null;window.__gnJoining="";roster=[];seats=null;mySeat=-1;phase="home";solo=false;
   $("overlay").hidden=true;show("home");history.replaceState(null,"",location.pathname);}
-$("leaveBtn").onclick=leave;$("homeBtn").onclick=leave;
+/*gn-emu-20261225: Leave needs a deliberate second tap — a scroll-momentum tap
+   must never drop you out of the room. */
+function leaveTap(btn){if(tapGuard())return;
+  if(btn.dataset.arm&&Date.now()-+btn.dataset.arm<3000){btn.dataset.arm="";leave();return;}
+  btn.dataset.arm=String(Date.now());btn.textContent="Tap again to leave";
+  btn.classList.add("confirm");
+  setTimeout(()=>{btn.dataset.arm="";btn.textContent="Leave";btn.classList.remove("confirm");},3000);}
+$("leaveBtn").onclick=()=>leaveTap($("leaveBtn"));
+$("homeBtn").onclick=()=>leaveTap($("homeBtn"));
 window.addEventListener("pagehide",()=>{if(room){const r=room;room=null;/*gn-fix2-20261224*/try{localStorage.removeItem("BJ_reconnect_"+partyCode);}catch(e){}try{r.leave(true);}catch(e){}}});
 const GN_MEM=(()=>{try{return JSON.parse(localStorage.getItem("gn_party")||"null")||{};}catch(e){return{};}})();
 if(GN_MEM.host)hostName=cleanName(GN_MEM.host);
@@ -536,11 +604,11 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game==="blackjack"?normCod
 try{history.replaceState(null,"",location.pathname);}catch(e){} // strip ?code= from bar
 if(startCode&&readName())joinParty(startCode);
 else if(startCode)$("codeInput").value=startCode;
-</script><script src="/gn-menu.js?v=20261224" defer></script><!-- gn-menu-20261221 -->
+</script><script src="/gn-menu.js?v=20261225" defer></script><!-- gn-menu-20261221 -->
 
 <!-- gn-icons-20261224 staged -->
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
 <script src="/gn-icons.js?v=20261224" defer></script>
-<link rel="stylesheet" href="/gn-simple.css?v=20261224">
+<link rel="stylesheet" href="/gn-simple.css?v=20261225">
 <script src="/gn-simple.js?v=20261224" defer></script>
 </body></html>

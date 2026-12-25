@@ -291,7 +291,7 @@ html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-ga
     <div id="chatBlocked" hidden></div>
     <div id="chatQuick"></div>
     <div class="addrow" style="margin-top:8px">
-      <input id="chatIn" maxlength="180" placeholder="Say something to your party…" enterkeyhint="send" autocomplete="off">
+      <input id="chatIn" maxlength="180" placeholder="Chat…" aria-label="Chat with your party" enterkeyhint="send" autocomplete="off"><!--gn-emu-20261225-->
       <button class="addbtn" id="chatSend" aria-label="Send message" style="flex-basis:auto;padding:0 18px;font-size:19px">Send</button>
     </div>
     <button class="big" id="toGames">▶ Start — choose a game</button>
@@ -1159,11 +1159,15 @@ async function connectLive(){
     try{if(room.reconnectionToken)localStorage.setItem("gn_reconnect_"+myCode,room.reconnectionToken);}catch(e){}
     const sync=()=>{
       if(!room||!room.state||!room.state.players)return;
-      const names=[],ids={};
-      room.state.players.forEach((p,id)=>{if(p.connected!==false){names.push(p.name);ids[p.name.toLowerCase()]=id;}});
+      const names=[],ids={},seenName={};
+      room.state.players.forEach((p,id)=>{if(p.connected!==false){
+        const k=String(p.name||"").trim().toLowerCase();if(!k)return;
+        ids[k]=id;/*gn-emu-20261225: ghost+live same name = one person (Party list
+          already deduped; S.local/top icons did not — duplicate Andy) */
+        if(!seenName[k]){seenName[k]=1;names.push(p.name);}}});
       const before=liveNames.join("|");liveNames=names;liveIds=ids;
       names.forEach(n=>liveSeen[n]=Date.now()); /*gn-bugs-20261224*/
-      if(S){S.local=names.filter(n=>n!==S.me);save();} // joined party shows in panel/games
+      if(S){S.local=names.filter(n=>n.toLowerCase()!==String(S.me).toLowerCase());save();}
       pruneVotes(names);
       gnLive=true; /*gn-presence-20261222*/
       if(S.host&&names.includes(S.host)){hostSeen=true;hostGoneAt=0;}
@@ -1685,13 +1689,13 @@ try{if(invite.code){
       setTimeout(()=>{try{$("name").focus();}catch(e){}},350);}
   }}}catch(e){}
 </script>
-<script src="/gn-menu.js?v=20261224" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261225" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
 
 <!-- gn-icons-20261224 staged -->
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
 <script src="/gn-icons.js?v=20261224" defer></script>
-<link rel="stylesheet" href="/gn-simple.css?v=20261224">
+<link rel="stylesheet" href="/gn-simple.css?v=20261225">
 <script src="/gn-simple.js?v=20261224" defer></script>
 <!-- gn-stat-20261224 staged: local stats, this phone only -->
 <link rel="stylesheet" href="/gn-stat.css?v=20261224">

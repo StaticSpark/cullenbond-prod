@@ -28,14 +28,20 @@
   try { savedFriends = JSON.parse(store("gamenight.friends.v1") || "[]"); } catch (e) {}
   if (!Array.isArray(savedFriends)) savedFriends = [];
   var onlineNames = [];
-  [me, host].concat((party && party.local) || []).forEach(function (n) {
-    if (n && onlineNames.indexOf(n) < 0) onlineNames.push(n);
-  });
+  onlineNames = dedupeNames([me, host].concat((party && party.local) || []));
   var chat = [];
   if (code) { try { chat = JSON.parse(store("gn_chat_" + code) || "[]"); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function href(path) { return path; }
+  /*gn-emu-20261225: duplicate Andy icon — ghost/reconnect entries repeat a name
+     in S.local / voice peers while the Party list (members()) dedupes.
+     Every face/friend list here dedupes by name (+character) too. */
+  function nameKey(n) { return String(n || "").trim().toLowerCase(); }
+  function dedupeNames(list) { var out = [], seen = {};
+    (list || []).forEach(function (n) { var k = nameKey(n);
+      if (k && !seen[k]) { seen[k] = 1; out.push(String(n).trim()); } });
+    return out; }
   var here = location.pathname.replace(/\/?$/, "/");
 
   var css = document.createElement("style");
@@ -121,7 +127,7 @@
     var n=myNameNow();if(n)m[n]=e;localStorage.setItem("gn_chars",JSON.stringify(m));}catch(x){}}
   var users = [];
   if (me) users.push([me, "you"]);
-  if (host && host !== me) users.push([host, "host"]);
+  if (host && nameKey(host) !== nameKey(me)) users.push([host, "host"]);
   var noName = !users.length;
   var voiceHtml = '<div id="gnVoice"><div id="gnFaces">' + (noName ? '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">pick your name in Game Night</a> and your animal shows here.</div>' : users.map(function(u,i){
       return '<div class="gnFace" id="gnFace'+i+'" data-vname="'+esc(u[0])+'"><span class="animal">'+animalFor(u[0])+'<span class="mouth"></span></span><div class="nm">'+esc(u[0])+(u[1]==="host"?" 👑":"")+'</div></div>';
@@ -153,7 +159,7 @@
     '<div id="gnActions" style="display:flex;gap:8px;margin:0 0 12px">' +
     '<button id="gnChatBtn" style="flex:1;border:0;border-radius:12px;padding:12px 6px;font:900 16px system-ui;cursor:pointer;background:rgba(255,255,255,.14);color:#fff">💬 Chat</button>' +
     '<button id="gnInviteBtn" style="flex:1;border:0;border-radius:12px;padding:12px 6px;font:900 16px system-ui;cursor:pointer;background:#ffd75e;color:#07281a">📤 Share</button></div>' +
-    partyHtml + voiceHtml + friendsHtml +'<div id="gnChatPin" style="display:flex;gap:7px;margin:0 0 12px"><input id="gnChatIn" maxlength="180" placeholder="Chat with your party…" style="flex:1;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:#fff;padding:10px;font-size:15px"><button id="gnChatSend" style="background:#ffd75e;color:#07281a;border:0;border-radius:10px;padding:0 14px;font:900 15px system-ui;cursor:pointer">Send</button></div>' +
+    partyHtml + voiceHtml + friendsHtml +'<div id="gnChatPin" style="display:flex;gap:7px;margin:0 0 12px"><input id="gnChatIn" maxlength="180" placeholder="Chat…" aria-label="Chat with your party" style="flex:1;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:#fff;padding:10px;font-size:15px"><button id="gnChatSend" style="background:#ffd75e;color:#07281a;border:0;border-radius:10px;padding:0 14px;font:900 15px system-ui;cursor:pointer">Send</button></div>' +
     '<div class="gnAppsH" style="font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffd75e;margin:2px 0 7px">Apps under Game Night</div><nav aria-label="Apps under Game Night">' + GAMES.map(function (g) {
       var cur = here === g[1] ? ' class="cur"' : "";
       return '<a' + cur + ' href="' + href(g[1]) + '"><span class="ic">' + g[2] + "</span>" + g[0] + "</a>";
@@ -226,7 +232,7 @@
     }
     var fr = panel.querySelector("#gnFriends");
     if (fr) {
-      var on = []; [me2, host2].concat((p2 && p2.local) || []).forEach(function(n){ if(n && on.indexOf(n)<0) on.push(n); });
+      var on = dedupeNames([me2, host2].concat((p2 && p2.local) || []));
       var sf = []; try { sf = JSON.parse(store("gamenight.friends.v1") || "[]"); } catch(e) {}
       var off = (Array.isArray(sf)?sf:[]).filter(function(f){ return f && f.nickname && on.indexOf(f.nickname)<0; });
       fr.innerHTML = "<h3>👥 Friends</h3>" +
@@ -242,11 +248,12 @@
       var ni = document.querySelector("#joinName") || document.querySelector("#name");
       if (ni && ni.value) typed = ni.value.trim();
       var shownMe = me2 || typed;
-      var list = [];
-      if (shownMe) list.push([shownMe, "you"]);
-      if (host2 && host2 !== shownMe) list.push([host2, "host"]);
-      ((p2 && p2.local) || []).forEach(function(n){
-        if (n && n !== shownMe && n !== host2) list.push([n, ""]); });
+      var list = [], seenFace = {};
+      function pushFace(n, role) { var k = nameKey(n); /* local list has no ids; derived char varies with case/spacing */
+        if (n && !seenFace[k]) { seenFace[k] = 1; list.push([String(n).trim(), role]); } }
+      pushFace(shownMe, "you");
+      if (nameKey(host2) !== nameKey(shownMe)) pushFace(host2, "host");
+      ((p2 && p2.local) || []).forEach(function(n){ pushFace(n, ""); });
       fc.innerHTML = list.length ? list.map(function(u){
         return '<div class="gnFace" data-vname="' + esc(u[0]) + '"><span class="animal">' +
           animalFor(u[0]) + '<span class="mouth"></span></span><div class="nm">' + esc(u[0]) +
@@ -406,6 +413,12 @@
   }
   function renderFaces(list) {
     if (!facesEl) return;
+    var seenF = {};
+    list = list.filter(function (u) {
+      var k = (u.id ? "id:" + u.id + "|" : "") + nameKey(u.name) + "|" +
+        (u.animal || animalFor(u.name));
+      var nk = nameKey(u.name) + "|" + (u.animal || animalFor(u.name));
+      if (seenF[nk]) return false; seenF[nk] = 1; return true; });
     facesEl.innerHTML = list.map(function (u) {
       return '<div class="gnFace" data-vname="' + esc(u.name) + '"><span class="animal">' + (u.animal || animalFor(u.name)) +
         '<span class="mouth"></span></span><div class="nm">' + esc(u.name) +
@@ -500,9 +513,10 @@
   }
   function refreshVoiceFaces() {
     var mine = vMe().me;
-    var list = [{ name: mine, me: true, muted: vMuted, animal: myAnimal() }];
+    var list = [{ id: "me", name: mine, me: true, muted: vMuted, animal: myAnimal() }];
     Object.keys(vPeers).forEach(function (k) {
-      list.push({ name: vPeers[k].name, muted: vPeers[k].muted !== false, animal: vPeers[k].animal });
+      if (nameKey(vPeers[k].name) === nameKey(mine)) return; // ghost of self
+      list.push({ id: k, name: vPeers[k].name, muted: vPeers[k].muted !== false, animal: vPeers[k].animal });
     });
     renderFaces(list); vStatus();
   }
@@ -671,6 +685,8 @@
           room.state.players.forEach(function (p, sid) {
             if (sid === room.sessionId || p.connected === false) return;
             seen[sid] = p.name;
+            Object.keys(vPeers).forEach(function (old) {
+              if (old !== sid && nameKey(vPeers[old].name) === nameKey(p.name)) dropPeer(old); });
             if (!vPeers[sid]) {
               vPeers[sid] = { pc: null, name: p.name, muted: true, el: null };
               // lower sessionId offers, so exactly one side starts

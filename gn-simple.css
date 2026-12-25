@@ -330,3 +330,9 @@ html.gn-layout #modeRow button{min-height:56px!important;position:relative!impor
 /*gn-fix2-20261224: board squares never get icon labels/min-size */
 #board .sq{min-width:0!important;min-height:0!important}
 #board .gn-icon-label{display:none!important}
+
+/*gn-emu-20261225: chat placeholder is "Chat…" (was truncating "Chat with your p"
+   in the narrow right column); keep the input/send full-height taps. */
+html.gn-layout #gnChatIn{min-height:48px!important;touch-action:manipulation}
+html.gn-layout #gnChatSend{min-height:48px!important;touch-action:manipulation}
+html.gn-layout #gnPanel button{touch-action:manipulation}
