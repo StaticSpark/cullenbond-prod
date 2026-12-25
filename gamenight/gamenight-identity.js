@@ -99,8 +99,7 @@
   }
   function smsInviteText(opts) {
     // For sms: link body / share sheet — user sends it, we never send.
-    return 'Join my Game Night game: ' + buildInviteUrl(opts.base, opts) +
-      (opts.friendCode ? ' (my friend code: ' + opts.friendCode + ')' : '');
+    return 'Join my party: ' + buildInviteUrl(opts.base, opts);
   }
   return { PROFILE_KEY:PROFILE_KEY, FRIENDS_KEY:FRIENDS_KEY, sanitizeName:sanitizeName,
     makeFriendCode:makeFriendCode, parseFriendCode:parseFriendCode, isValidFriendCode:isValidFriendCode,

@@ -682,7 +682,7 @@
     var sh = document.getElementById('cx-share');
     if (sh) sh.onclick = function () {
       var link = (T.buildInviteLink(location.origin + location.pathname, client.code, serverUrl) );
-      if (navigator.share) navigator.share({title:'Dominoes',text:'Play dominoes with me:',url:link}).catch(function(){});
+      if (navigator.share) navigator.share({text:'Join my party: '+link}).catch(function(){});
       else if (cp) cp.onclick();
     };
     mount.querySelectorAll('[data-cx-makehost]').forEach(function (b) {

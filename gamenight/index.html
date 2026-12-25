@@ -237,8 +237,9 @@ html.gn-big .roomhead,html.gn-big .codebar{margin-right:84px}html.gn-big #scr-ga
     <button class="big" id="joinLink" type="button" style="background:linear-gradient(180deg,#fff8ea,#e8dcc0);min-height:64px">Join with code</button>
     <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Rejoin party</button>
     <div class="chips"><span><img src='/domino-marble.svg?v=20261221e' alt='' width='20' height='20' style='display:inline-block;vertical-align:-5px'> Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>🃏 Poker</span><span>21 Blackjack</span><span>🔴 Pong</span><span>🟡 Chips</span><span><span style="display:inline-block;background:#fff;color:#C7431F;border-radius:4px;padding:0 4px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span> Solitaire</span><span>⬢ Octagon</span></div>
-    <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends · online / offline</a>
-    <p class="hint">Tap ＋ Invite — friends tap the link, type a name, they're in<br><span style="font-size:13px">Free · no sign-up</span></p>
+    <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends</a>
+    <button class="big" id="gnHomeInvite" type="button" style="min-height:64px">🎉 Invite to party</button>
+    <p class="hint">Tap Invite — friends tap the link, type a name, they're in<br><span style="font-size:13px">Free · no sign-up</span></p><script>document.getElementById("gnHomeInvite").onclick=function(){if(window.__gnFlow)window.__gnFlow.shareAddMe(this);else{var t="Game Night: https://cullenbond.com/gamenight/";if(navigator.share)navigator.share({text:t});else if(navigator.clipboard)navigator.clipboard.writeText(t);}};</script>
   </section>
 
   <!-- JOIN BY CODE -->
@@ -1110,8 +1111,7 @@ function loadSaved(){try{const p=JSON.parse(localStorage.getItem("gn_party")||"n
    code — a link cannot prove who sent it. */
 function inviteLink(){const u=new URL(location.origin+"/gamenight/");
   u.searchParams.set("code",S.code);return u.toString();} // code only, ever
-function inviteText(){return "Join my Game Night party 🎉 "+inviteLink()+
-  "  (party code "+S.code+")";}
+function inviteText(){return "Join my party: "+inviteLink();} /* gn-invite-20261225 */
 function gameUrl(g){save();return "/gamenight/?game="+g.id;} // inside Game Night shell, clean URL, party in memory
 function openGameInPlace(g){save();if(window.__gnOpenGameBySlug){window.__gnOpenGameBySlug(g.id);return true;}
   location.href=gameUrl(g);return false;} // gn-partyflow: no reload, voice/text carry
@@ -1386,15 +1386,14 @@ function renderLobby(){
   $("members").innerHTML=mem.map(m=>{
     const host=m===S.host, other=m!==S.me;
     return `<li><span class="ava" title="${esc(m)} character">${animalFor(m)}</span>`+
-      (other?`<button data-addfriend="${esc(m)}" title="Add ${esc(m)} as a friend" style="background:none;border:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:6px 2px">${esc(m)}</button>`
-            :`<span>${esc(m)}</span>`)+
+      `<span style="font-weight:800;padding:6px 2px">${esc(m)}</span>`+
       (host?`<span class="crown">👑</span><span class="hosttag">HOST</span>`:"")+
       (m===S.me&&!host?`<span class="you">you</span>`:"")+
-      (other?`<button class="share" data-addfriend="${esc(m)}" style="margin-left:auto;min-height:42px;font-size:14px;padding:0 10px">${isFriend(m)?"✓ Friend":"＋ Friend"}</button>`:"")+
+
       (isHost&&!host?`<button class="share" data-makehost="${esc(m)}" style="margin-left:6px;min-height:42px;font-size:15px;padding:0 10px">Make host</button>`+
         `<button class="remove" data-remove="${esc(m)}" aria-label="Remove ${esc(m)}">✕</button>`:"")+
       `</li>`;}).join("");
-  document.querySelectorAll("[data-addfriend]").forEach(b=>b.onclick=()=>addFriendFromLobby(b.dataset.addfriend));
+  /* gn-invite-20261225 no add-friend in lobby */
   document.querySelectorAll("[data-makehost]").forEach(b=>b.onclick=()=>{
     const next=b.dataset.makehost;
     S.host=next;save();
@@ -1631,7 +1630,7 @@ function renderFriends(){
     if(!S||S.me!==me){disconnectLive();removed={};
       S={code:newCode(),host:me,me,local:[],game:"",mode:"host"};save();}
     const link=inviteLink();
-    if(navigator.share){navigator.share({title:"Game Night",text:"Join my Game Night party 🎉 "+link,url:link}).catch(()=>{});}
+    if(navigator.share){navigator.share({text:"Join my party: "+link}).catch(()=>{});}
     else if(navigator.clipboard)navigator.clipboard.writeText(S.code).then(()=>toast("Code copied: "+S.code));});
   document.querySelectorAll("[data-unfriend]").forEach(b=>b.onclick=()=>{
     if(ID)ID.removeFriend(localStorage,b.dataset.unfriend);renderFriends();});
@@ -1696,7 +1695,7 @@ try{if(invite.code){
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
 <script src="/gn-icons.js?v=20261224" defer></script>
 <link rel="stylesheet" href="/gn-simple.css?v=20261225">
-<script src="/gn-simple.js?v=20261224" defer></script>
+<script src="/gn-simple.js?v=20261225b" defer></script>
 <!-- gn-stat-20261224 staged: local stats, this phone only -->
 <link rel="stylesheet" href="/gn-stat.css?v=20261224">
 <script src="/gn-stat.js?v=20261224" defer></script>

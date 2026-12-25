@@ -1023,14 +1023,14 @@
     share.hidden = false;
     el('copy-room').hidden = false;
     el('lobby-share').hidden = false;
-    var msg = 'Play dominoes with me: ' + link;
+    var msg = 'Join my party: ' + link;
     var feedback = function (text) {
       el('share-feedback').textContent = text;
       el('net-status').textContent = text;
     };
     var doShare = function () {
       if (navigator.share) {
-        navigator.share({ title: 'Dominoes', text: 'Play dominoes with me:', url: link })
+        navigator.share({ text: msg })
           .catch(function () { /* user cancelled the share sheet */ });
       } else {
         // No share sheet: copy the invite (code-only link), no sms: jump.

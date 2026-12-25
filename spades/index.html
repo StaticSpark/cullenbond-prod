@@ -540,8 +540,8 @@ $("soloBtn").onclick=()=>{if(!readName())return;
 $("startBtn").onclick=()=>{if(iAmLeader())leaderStart(true);};
 $("inviteBtn").onclick=async()=>{
   const link=location.origin+location.pathname+"?code="+partyCode;
-  const text="Join my Spades party ♠ "+link+" (party code "+partyCode+")";
-  try{if(navigator.share){await navigator.share({title:"Spades",text,url:link});return;}}catch(e){if(e.name==="AbortError")return;}
+  const text="Join my party: "+link; /* gn-invite-20261225 */
+  try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
   catch(e){prompt("Copy your invite link:",text);}
 };
@@ -582,5 +582,5 @@ else if(startCode)$("codeInput").value=startCode;
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
 <script src="/gn-icons.js?v=20261224" defer></script>
 <link rel="stylesheet" href="/gn-simple.css?v=20261225">
-<script src="/gn-simple.js?v=20261224" defer></script>
+<script src="/gn-simple.js?v=20261225b" defer></script>
 </body></html>

@@ -301,7 +301,7 @@
     };
     var shareInvite = document.getElementById('fr-share-invite');
     if (shareInvite) shareInvite.onclick = function () {
-      shareText('Play dominoes with me:', pendingInvite.link,
+      shareText('Join my party: ' + pendingInvite.link, pendingInvite.link,
         function () { notice = 'Invite shared/copied for ' + pendingInvite.name + '.'; draw(); });
     };
     var copyInvite = document.getElementById('fr-copy-invite');

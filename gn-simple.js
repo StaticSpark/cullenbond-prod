@@ -112,8 +112,7 @@
       else location.href = "/gamenight/?friends=1"; };
     var gpi = $("#gsPartyInvite");
     if (gpi) gpi.onclick = function () { toggleGear(false);
-      if (window.__gnFlow) window.__gnFlow.openFriends(3);
-      else location.href = "/gamenight/?friends=1&section=3"; };
+      if (window.__gnFlow) window.__gnFlow.shareAddMe(this); }; /* gn-invite-20261225 one-tap invite */
     $("#gsLeave").onclick = function () {
       toggleGear(false);
       if (!clickEl($("#footerLeave"))) location.href = "/gamenight/";

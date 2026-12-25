@@ -2019,9 +2019,9 @@
       state.roomCode, useColy ? colyCfg.url : '');
     if (!window.QR) { qr.hidden = true; } else { qr.src = window.QR.qrBmpDataUri(link); qr.hidden = false; } // local QR, link never leaves device
     share.hidden = false;
-    var msg = 'Play darts with me: ' + link;
+    var msg = 'Join my party: ' + link;
     share.onclick = function () {
-      if (navigator.share) navigator.share({ title: 'Darts room ' + state.roomCode, text: msg, url: link });
+      if (navigator.share) navigator.share({ text: msg });
       else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { setRoomStatus('Invite copied — send it to your friend.'); });
     };
     if (copy) {

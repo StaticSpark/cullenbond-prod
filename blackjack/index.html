@@ -580,8 +580,8 @@ function sendChat(){const t=$("chatInput").value.trim().slice(0,120);
   try{room.send("chat",{text:t});}catch(e){}}
 $("inviteBtn").onclick=async()=>{if(tapGuard())return;
   const link=location.origin+location.pathname+"?code="+partyCode;
-  const text="Join my Blackjack party 🎩 free chips, no real money "+link+" (party code "+partyCode+")";
-  try{if(navigator.share){await navigator.share({title:"Blackjack 21",text,url:link});return;}}catch(e){if(e.name==="AbortError")return;}
+  const text="Join my party: "+link; /* gn-invite-20261225 */
+  try{if(navigator.share){await navigator.share({text});return;}}catch(e){if(e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied — text it to your friends 📋";}
   catch(e){prompt("Copy your invite link:",text);}};
 function leave(){try{if(room)room.leave();}catch(e){}
@@ -610,5 +610,5 @@ else if(startCode)$("codeInput").value=startCode;
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
 <script src="/gn-icons.js?v=20261224" defer></script>
 <link rel="stylesheet" href="/gn-simple.css?v=20261225">
-<script src="/gn-simple.js?v=20261224" defer></script>
+<script src="/gn-simple.js?v=20261225b" defer></script>
 </body></html>

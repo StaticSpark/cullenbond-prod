@@ -249,7 +249,7 @@ $("lobbyBtn").onclick=()=>{if(solo)location.reload();else goLobby()};
 $("leaveBtn").onclick=()=>location.reload();
 $("inviteBtn").onclick=async()=>{const link=location.origin+"/gamenight/?code="+partyCode;
  const text="Join my party: "+link;
- try{if(navigator.share){await navigator.share({text,url:link});return}}catch(e){if(e.name==="AbortError")return}
+ try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==="AbortError")return}
  try{await navigator.clipboard.writeText(text);$("lobbyNote").textContent="Invite copied 📋"}catch(e){prompt("Copy:",text)}};
 /* controller cursor */
 let cursor=52,padPrev=[];
@@ -272,5 +272,5 @@ const startCode=normCode(qs.get("code")||"")||(GN_MEM.game===MODE?normCode(GN_ME
 if(startCode&&readName())joinParty(startCode);else if(startCode)$("codeInput").value=startCode;
 </script><script src="/gn-menu.js?v=20261225" defer></script>
 <link rel="stylesheet" href="/gn-icons.css?v=20261224"><script src="/gn-icons.js?v=20261224" defer></script>
-<link rel="stylesheet" href="/gn-simple.css?v=20261225"><script src="/gn-simple.js?v=20261224" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261225"><script src="/gn-simple.js?v=20261225b" defer></script>
 </body></html>
