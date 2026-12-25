@@ -48,8 +48,8 @@
     return Math.floor(mins / 60) + "h " + (mins % 60) + "m";
   }
   function render() {
-    var line = "Games joined on this phone: " + state.joined +
-      " · Time played on this phone: " + fmt(state.playedMs);
+    var line = "Games joined: " + state.joined +
+      " · Time played: " + fmt(state.playedMs); /*gn-webfix-20261225 web is not a phone*/
     var els = document.querySelectorAll(".gnStatLine");
     for (var i = 0; i < els.length; i++) els[i].textContent = line;
   }
@@ -63,7 +63,7 @@
       home.appendChild(p);
       var note = document.createElement("p");
       note.className = "gnStatNote";
-      note.textContent = "Counts party time in Game Night on this phone only.";
+      note.textContent = "Counted on this device only.";
       home.appendChild(note);
     }
     /* Gear sheet: same text, if the sheet exists yet. */

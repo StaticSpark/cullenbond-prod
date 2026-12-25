@@ -1,4 +1,6 @@
-/* gn-icons-20261224 STAGED, not published.
+/* gn-icons-20261224+gn-nogear-20261225: settings button is icon-only,
+   never auto-labelled (Cullen Dec 25: no Gear word). STAGED.
+   gn-icons-20261224 STAGED, not published.
    Adds plain visible labels to icon-only buttons (Call / Mic / Party /
    Close / Copy ...), renames Max/Min to Party/Hide, shortens the
    no-name party text so the mini-panel stops covering Create/Join,
@@ -32,6 +34,13 @@
   }
   function fix(root) {
     (root || document).querySelectorAll("button,[role='button']").forEach(function (el) {
+      if (el.id === "gsGear" || el.hasAttribute("data-gn-no-label")) {
+        /* gn-nogear-20261225: ⚙ icon only, no visible word. Strip any
+           label an older cached gn-icons already added. */
+        el.querySelectorAll(".gn-icon-label").forEach(function (s) { s.remove(); });
+        el.classList.remove("gn-labelled");
+        return;
+      }
       if (el.classList && el.classList.contains("sq")) return; /*gn-fix2 board squares: labels double square size, taps land on neighbour*/
       var t = textOf(el);
       if (el.id === "gnMaxBtn" && /Max/.test(t)) el.textContent = "⤢ Party";
@@ -58,7 +67,7 @@
     document.querySelectorAll("#gnFaces > div").forEach(function (d) {
       if (/No name yet/.test(d.textContent) && !d.dataset.gnShort) {
         d.dataset.gnShort = "1";
-        d.innerHTML = 'No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">pick name</a>';
+        d.innerHTML = 'No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">type your name</a>';
       }
     });
   }

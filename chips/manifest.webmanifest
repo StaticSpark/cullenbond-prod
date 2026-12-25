@@ -1,0 +1,20 @@
+{
+ "name": "Chips \u2014 Poker + Blackjack",
+ "short_name": "Chips",
+ "start_url": "/chips/",
+ "display": "standalone",
+ "theme_color": "#07281a",
+ "background_color": "#07281a",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

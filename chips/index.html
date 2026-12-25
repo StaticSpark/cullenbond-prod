@@ -2,9 +2,13 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chips — Poker Inside · Game Night</title>
-<meta name="description" content="Chips is the app, Poker is the game inside: tap the chips, build your stack, play poker with your Game Night party. Free chips only, no real money, no sign-up.">
+<title>Chips — Poker + Blackjack, free · Game Night</title>
+<meta name="description" content="Chips: Poker + Blackjack with your Game Night party. Free chips only, no real money, no sign-up.">
 <meta name="theme-color" content="#07281a">
+<!-- chips-icon-20261225 cards+chips -->
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261225chips">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261225chips">
+<link rel="manifest" href="manifest.webmanifest?v=20261225chips">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%}
@@ -86,7 +90,7 @@ h1,.sub,.free,#partyLine,.tapHint,.ver,#total,#emptyHint{overflow-wrap:anywhere}
 </style></head>
 <body>
 <main>
- <h1>CHIPS</h1>
+ <h1><img src="icon-192.png?v=20261225chips" alt="" width="46" height="46" style="vertical-align:-9px;border-radius:11px"> CHIPS</h1>
  <p class="sub">The chips app · ♠ Texas Hold'em &amp; Poker inside</p>
  <div class="free">Free chips · no real money</div>
  <div id="partyLine"></div>
@@ -114,7 +118,7 @@ h1,.sub,.free,#partyLine,.tapHint,.ver,#total,#emptyHint{overflow-wrap:anywhere}
  <a id="play" href="/poker/?mode=holdem">▶ Play Texas Hold'em</a>
  <div class="subRow"><a id="bj" href="/poker/?mode=draw">🃏 Five-card Poker</a>
  <a id="bj2" href="/blackjack/" style="display:block;margin-top:9px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:18px;font-weight:900;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 0">Blackjack</a></div>
- <div class="ver">Chips v20261222a · chips-party-20261224 · chips-bigtext-20261222 · Hold'em · no bots, practice only · ♢ Game Night · Cullen Bond</div>
+ <div class="ver">Chips v20261222a · chips-party-20261224 · chips-bigtext-20261222 · chips-icon-20261225 · Hold'em · no bots, practice only · ♢ Game Night · Cullen Bond</div>
 </main>
 <script src="colyseus.js"></script>
 <script>
@@ -261,11 +265,11 @@ window.__chipsParty={get code(){return code},get roster(){return chRoster},
 chRenderParty();chJoin();
 })();
 </script>
-<script src="/gn-menu.js?v=20261225" defer></script><!-- gn-menu-20261221 -->
+<script src="/gn-menu.js?v=20261225webfix" defer></script><!-- gn-menu-20261221 -->
 
 <!-- gn-icons-20261224 staged -->
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
-<script src="/gn-icons.js?v=20261224" defer></script>
-<link rel="stylesheet" href="/gn-simple.css?v=20261225">
-<script src="/gn-simple.js?v=20261225b" defer></script>
+<script src="/gn-icons.js?v=20261225webfix" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261225webfix">
+<script src="/gn-simple.js?v=20261225webfix" defer></script>
 <button id="gnInviteBtn2" type="button" style="display:block;margin:16px auto;min-height:56px;padding:0 22px;font-size:18px;font-weight:800;border-radius:14px">🎉 Invite to party</button><script>document.getElementById("gnInviteBtn2").onclick=function(){if(window.__gnFlow)window.__gnFlow.shareAddMe(this);else{var c="";try{c=(JSON.parse(localStorage.getItem("gn_party")||"null")||{}).code||""}catch(e){}var t=c?"Join my party: https://cullenbond.com/gamenight/?code="+c:"Game Night: https://cullenbond.com/gamenight/";if(navigator.share)navigator.share({text:t});else if(navigator.clipboard)navigator.clipboard.writeText(t);}};</script></body></html>

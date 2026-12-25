@@ -6,6 +6,10 @@
 <title>Game Night</title>
 <meta name="description" content="Game Night — make a party, pick a game, everybody plays.">
 <meta name="theme-color" content="#0a4527">
+<!-- chips-icon-20261225 cards+chips -->
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261225chips">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261225chips">
+<link rel="manifest" href="manifest.webmanifest?v=20261225chips">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -245,12 +249,12 @@ footer a{color:#ffd873}
     <p class="tag" id="tagline">Join the lobby. Hang out with friends.<br>Host picks a game — everybody plays.</p>
     <div id="inviteCard" hidden style="background:rgba(245,196,81,.2);border:2px solid #f5c451;border-radius:18px;padding:14px;margin-bottom:14px;text-align:center"><div id="inviteText" style="font-size:20px;font-weight:900"></div><div style="display:flex;gap:10px;margin-top:12px"><button class="big" id="inviteJoin" style="margin-top:0;min-height:56px;font-size:22px">▶ Join</button><button class="big" id="inviteDecline" style="margin-top:0;min-height:56px;font-size:22px;background:#fff8ea">Decline</button></div></div>
     <label for="name">Your name</label>
-    <input id="name" maxlength="18" autocomplete="name" placeholder="John Smith" enterkeyhint="go">
+    <input id="name" maxlength="18" autocomplete="name" placeholder="Type your name" enterkeyhint="go">
     <div class="charPickWrap"><div class="charPickLbl">🎭 Pick your character</div><div class="charPick" role="menu" aria-label="Pick your character"><button type="button" role="menuitemradio" aria-checked="false" data-char="🦊" aria-label="Fox"><span class="ce">🦊</span>Fox</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐼" aria-label="Panda"><span class="ce">🐼</span>Panda</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🦉" aria-label="Owl"><span class="ce">🦉</span>Owl</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐸" aria-label="Frog"><span class="ce">🐸</span>Frog</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐵" aria-label="Monkey"><span class="ce">🐵</span>Monkey</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🦁" aria-label="Lion"><span class="ce">🦁</span>Lion</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐯" aria-label="Tiger"><span class="ce">🐯</span>Tiger</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐰" aria-label="Bunny"><span class="ce">🐰</span>Bunny</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐻" aria-label="Bear"><span class="ce">🐻</span>Bear</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐱" aria-label="Cat"><span class="ce">🐱</span>Cat</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐶" aria-label="Dog"><span class="ce">🐶</span>Dog</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐧" aria-label="Penguin"><span class="ce">🐧</span>Penguin</button></div></div>
     <button class="big" id="primary">+ Create a party</button>
     <button class="big" id="joinLink" type="button" style="background:linear-gradient(180deg,#fff8ea,#e8dcc0);min-height:64px">Join with code</button>
     <button class="big" id="resumeBtn" hidden style="background:linear-gradient(180deg,#fff8ea,#e8dcc0)">▶ Rejoin party</button>
-    <div class="chips"><span><img src='/domino-marble.svg?v=20261221e' alt='' width='20' height='20' style='display:inline-block;vertical-align:-5px'> Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>🃏 Poker</span><span>21 Blackjack</span><span>🔴 Pong</span><span>🟡 Chips</span><span><span style="display:inline-block;background:#fff;color:#C7431F;border-radius:4px;padding:0 4px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span> Solitaire</span><span>⬢ Octagon</span></div>
+    <div class="chips"><span><img src='/domino-marble.svg?v=20261221e' alt='' width='20' height='20' style='display:inline-block;vertical-align:-5px'> Dominoes</span><span>🎯 Darts</span><span>♠ Spades</span><span>🃏 Poker</span><span>21 Blackjack</span><span>🔴 Pong</span><span><span style="display:inline-block;background:#fff;color:#111;border-radius:6px;padding:2px 6px;font-weight:900;font-size:24px;transform:rotate(-7deg)">A&#9824;</span><span style="display:inline-block;background:#fff;color:#c1271b;border-radius:6px;padding:2px 6px;font-weight:900;font-size:24px;transform:rotate(7deg)">K&#9829;</span><span style="display:inline-block;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#fff8ea 0 40%,#f2b33d 41% 100%);border:3px dashed #fff;vertical-align:-7px;margin-left:-4px"></span> Chips — Poker + Blackjack · free</span><span><span style="display:inline-block;background:#fff;color:#C7431F;border-radius:4px;padding:0 4px;font-weight:900;box-shadow:2px 2px 0 rgba(0,0,0,.35)">A♥</span> Solitaire</span><span>⬢ Octagon</span></div>
     <a class="link" id="friendsLink" href="#" style="margin-top:16px">👥 Friends</a>
     <button class="big" id="gnHomeInvite" type="button" style="min-height:64px">🎉 Invite to party</button>
     <p class="hint">Tap Invite — friends tap the link, type a name, they're in<br><span style="font-size:13px">Free · no sign-up · 18+</span></p>
@@ -262,11 +266,11 @@ footer a{color:#ffd873}
     <h1 style="font-size:38px;margin-top:26px">Join a party</h1>
     <p class="tag">Type the 4-letter code your host<br>is showing you, or paste the invite link.</p>
     <label for="joinName">Your name</label>
-    <input id="joinName" maxlength="18" placeholder="John Smith" enterkeyhint="next">
+    <input id="joinName" maxlength="18" placeholder="Type your name" enterkeyhint="next">
     <div class="charPickWrap"><div class="charPickLbl">🎭 Pick your character</div><div class="charPick" role="menu" aria-label="Pick your character"><button type="button" role="menuitemradio" aria-checked="false" data-char="🦊" aria-label="Fox"><span class="ce">🦊</span>Fox</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐼" aria-label="Panda"><span class="ce">🐼</span>Panda</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🦉" aria-label="Owl"><span class="ce">🦉</span>Owl</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐸" aria-label="Frog"><span class="ce">🐸</span>Frog</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐵" aria-label="Monkey"><span class="ce">🐵</span>Monkey</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🦁" aria-label="Lion"><span class="ce">🦁</span>Lion</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐯" aria-label="Tiger"><span class="ce">🐯</span>Tiger</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐰" aria-label="Bunny"><span class="ce">🐰</span>Bunny</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐻" aria-label="Bear"><span class="ce">🐻</span>Bear</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐱" aria-label="Cat"><span class="ce">🐱</span>Cat</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐶" aria-label="Dog"><span class="ce">🐶</span>Dog</button><button type="button" role="menuitemradio" aria-checked="false" data-char="🐧" aria-label="Penguin"><span class="ce">🐧</span>Penguin</button></div></div>
     <div style="height:16px"></div>
     <label for="joinCode">Party code</label>
-    <input id="joinCode" maxlength="300" placeholder="ABCD or paste invite link" autocapitalize="characters"
+    <input id="joinCode" maxlength="300" placeholder="Party code or invite link" autocapitalize="characters"
       style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-size:30px" enterkeyhint="go">
     <div id="joinErr" hidden style="color:#ffb3b3;font-size:17px;font-weight:800;text-align:center;margin-top:12px"></div>
     <button class="big" id="joinBtn">▶ Join party</button>
@@ -965,7 +969,7 @@ const GAMES=[
  {id:"chess",wide:true,name:"Chess",ico:'<span style="display:inline-block;background:linear-gradient(135deg,#f0d9b5 50%,#b58863 50%);border-radius:10px;padding:2px 12px;font-size:38px;color:#111;text-shadow:0 1px 0 #fff">♞</span>',ds:"2 play · party watches",pl:"2 players",url:"https://cullenbond.com/chess/"},
  {id:"checkers",wide:true,name:"Checkers",ico:'<span style="display:inline-block;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7a,#c1271b);box-shadow:inset 0 -5px 0 rgba(0,0,0,.35);vertical-align:-6px"></span><span style="display:inline-block;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#666,#111);box-shadow:inset 0 -5px 0 rgba(0,0,0,.35);vertical-align:-6px;margin-left:-10px"></span>',ds:"jump + king · party watches",pl:"2 players",url:"https://cullenbond.com/checkers/"},
 ];
-GAMES.push({id:"chips",name:"Chips",ico:"🟡",ds:"stack chips · free, no real money",pl:"party",url:"https://cullenbond.com/chips/"},
+GAMES.push({id:"chips",name:"Chips — Poker + Blackjack",ico:'<span style="display:inline-block;background:#fff;color:#111;border-radius:6px;padding:2px 6px;font-weight:900;font-size:24px;transform:rotate(-7deg)">A&#9824;</span><span style="display:inline-block;background:#fff;color:#c1271b;border-radius:6px;padding:2px 6px;font-weight:900;font-size:24px;transform:rotate(7deg)">K&#9829;</span><span style="display:inline-block;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#fff8ea 0 40%,#f2b33d 41% 100%);border:3px dashed #fff;vertical-align:-7px;margin-left:-4px"></span>',ds:"Poker + Blackjack · free chips, no real money",pl:"party",url:"https://cullenbond.com/chips/"},
  {id:"pong",name:"Pong",ico:"🔴",ds:"real people · party room",pl:"2 players",url:"https://cullenbond.com/pong/"});
 GAMES.sort((a,b)=>["dominoes","darts","spades","poker","blackjack","reverse","chess","checkers","pong","solitaire","chips","octagon"].indexOf(a.id)-["dominoes","darts","spades","poker","blackjack","reverse","chess","checkers","pong","solitaire","chips","octagon"].indexOf(b.id));
 const q=new URLSearchParams(location.search);
@@ -1755,16 +1759,16 @@ try{if(invite.code){
   });
 })();
 </script>
-<script src="/gn-menu.js?v=20261225" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
+<script src="/gn-menu.js?v=20261225webfix" defer></script><!-- gn-startdup-20261223 --><!-- gn-character-20261222 --><!-- gn-fixlane1-20261222 --><!-- gn-menu-20261221d -->
 <!-- gn-discord-20261221 gn-partyflow-20261222 -->
 
 <!-- gn-icons-20261224 staged -->
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
-<script src="/gn-icons.js?v=20261224" defer></script>
-<link rel="stylesheet" href="/gn-simple.css?v=20261225">
-<script src="/gn-simple.js?v=20261225c" defer></script>
+<script src="/gn-icons.js?v=20261225webfix" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261225webfix">
+<script src="/gn-simple.js?v=20261225webfix" defer></script>
 <!-- gn-stat-20261224 staged: local stats, this phone only -->
 <link rel="stylesheet" href="/gn-stat.css?v=20261224">
-<script src="/gn-stat.js?v=20261224" defer></script>
+<script src="/gn-stat.js?v=20261225webfix" defer></script>
 </body>
 </html>

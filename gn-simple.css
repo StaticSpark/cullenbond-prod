@@ -336,3 +336,118 @@ html.gn-layout #modeRow button{min-height:56px!important;position:relative!impor
 html.gn-layout #gnChatIn{min-height:48px!important;touch-action:manipulation}
 html.gn-layout #gnChatSend{min-height:48px!important;touch-action:manipulation}
 html.gn-layout #gnPanel button{touch-action:manipulation}
+
+/*gn-video2-20261225 overlay fix: chat column can be hidden (Chat tap
+  toggles), game takes full width; toast never blocks taps; video
+  tiles stay inside the chat column, compact on phone.*/
+html.gn-layout.gn-chat-hidden{--gnChatW:0px}
+html.gn-layout.gn-chat-hidden #gnPanel{display:none!important}
+html.gn-layout.gn-chat-hidden body{padding-right:0!important}
+#gnVoiceToast{pointer-events:none!important;max-width:min(92vw,420px)}
+html.gn-layout #gnVideoTiles{grid-template-columns:1fr 1fr!important}
+html.gn-layout .gnTile{min-height:64px!important}
+html.gn-layout #gsChat{font-size:13px!important;min-width:64px}
+html.gn-layout #gsPlay{min-width:132px}
+
+/*gn-panel-20261225 Cullen: UI bad, no longer full screen, no way to
+  minimize side panel. Now: game FULL WIDTH always (panel is an
+  overlay drawer, never shrinks the game), panel starts minimized,
+  obvious controls: top-bar "Chat ◀ / Hide ▶", gold edge tab
+  "◀ Expand chat" while minimized, big "Minimize panel ▶" atop the
+  expanded panel. Supersedes gn-layout always-open/no-toggle and
+  gn-video2 hide-chat (same gn-chat-hidden state, now default).*/
+html.gn-layout body{padding-right:0!important}
+html.gn-layout #gnFrameWrap{right:0!important}
+html.gn-layout #gnGearSheet{right:0!important}
+html.gn-layout #overlay{right:0!important}
+html.gn-layout #gnVoiceToast{right:8px!important}
+html.gn-layout #gnPanel,html.gn-layout #gnPanel.min,
+html.gn-layout #gnPanel.open{width:min(340px,88vw)!important;
+ max-width:min(340px,88vw)!important;z-index:100000!important;
+ border-left:3px solid rgba(245,196,81,.7)!important;
+ box-shadow:-14px 0 38px rgba(0,0,0,.55)!important}
+html.gn-layout.gn-panel-collapsed #gnPanel,
+html.gn-layout.gn-chat-hidden #gnPanel{display:none!important}
+html.gn-layout #gsChat{font-size:14px!important;min-width:82px;
+ min-height:48px;white-space:nowrap}
+#gsPanelTab{display:none}
+html.gn-layout.gn-panel-collapsed #gsPanelTab{display:flex!important;
+ position:fixed;right:0;top:38%;z-index:100000;align-items:center;
+ justify-content:center;writing-mode:vertical-rl;min-width:46px;
+ min-height:148px;padding:14px 8px;border:3px solid #f5c451;
+ border-right:0;border-radius:16px 0 0 16px;cursor:pointer;
+ background:rgba(3,26,14,.97);color:#ffd75e;
+ font:900 17px system-ui;box-shadow:-6px 6px 22px rgba(0,0,0,.5);
+ touch-action:manipulation}
+html.gn-layout.gn-panel-collapsed #gsPanelTab:active{background:#f5c451;color:#231a02}
+#gsPanelMin{order:0!important;flex:0 0 auto;width:100%;min-height:56px!important;
+ margin:0 0 12px;border:0;border-radius:14px;cursor:pointer;
+ background:linear-gradient(180deg,#ffd75e,#f5c451);color:#231a02;
+ font:900 19px system-ui;touch-action:manipulation;
+ overflow-wrap:anywhere;white-space:normal}
+#gsPanelMin:active{filter:brightness(.92)}
+
+/*gn-floatpanel-20261225 Cullen: "I like the floating panel. Not a
+  right panel. On the phone. On the web it looked okay."
+  Phone (<900px): expanded panel FLOATS — inset on all sides,
+  rounded card over the game, game visible around it; minimized =
+  floating pill bottom-right, no right-edge tab.
+  Web (>=900px): unchanged right side drawer + edge tab. */
+@media(max-width:899px){
+ html.gn-layout #gnPanel,html.gn-layout #gnPanel.min,
+ html.gn-layout #gnPanel.open{
+  left:12px!important;right:12px!important;
+  top:calc(var(--gnTop) + 10px)!important;
+  bottom:calc(12px + env(safe-area-inset-bottom))!important;
+  width:auto!important;max-width:none!important;height:auto!important;
+  max-height:calc(100dvh - var(--gnTop) - 22px)!important;
+  border:3px solid rgba(245,196,81,.75)!important;
+  border-radius:22px!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.65)!important}
+ html.gn-layout.gn-panel-collapsed #gsPanelTab{
+  right:14px;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));
+  writing-mode:horizontal-tb;min-width:148px;min-height:58px;height:58px!important;box-sizing:border-box;
+  padding:10px 16px;border:3px solid #f5c451;border-radius:999px;
+  font-size:18px;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+}
+@media(min-width:900px){
+ /* web: side drawer exactly as gn-panel (flush right, edge tab) */
+ html.gn-layout #gnPanel{border-radius:0!important}
+}
+
+/*gn-webfix-20261225 Cullen: web looks weird, mobile friendly.
+  Web: home/lobby column was stretched full 1280px (giant buttons,
+  full-width name field). Cap + center it; game frame stays full.
+  Top bar: Party/Call were icon-only mystery buttons -> words always.
+  Gear stays icon-only (no Gear word). Phone: Chat pill narrower +
+  bottom padding so it stops covering Invite to party; chat input
+  and Send stay side by side instead of Send full-width. */
+html.gn-layout #gnSimpleBar button{font-size:13px!important}
+html.gn-layout #gnSimpleBar #gsGear{font-size:0!important}
+html.gn-layout #gnSimpleBar #gsGear .gi{font-size:20px}
+@media(min-width:900px){
+ html.gn-layout main{max-width:640px!important;margin:0 auto!important}
+ html.gn-layout #gnGearSheet{left:50%!important;right:auto!important;
+  transform:translateX(-50%);width:min(720px,94vw);border-radius:22px 22px 0 0}
+}
+@media(max-width:899px){
+ html.gn-layout main{padding-bottom:112px!important}
+ html.gn-layout.gn-panel-collapsed #gsPanelTab{min-width:0!important;
+  padding:10px 18px!important}
+ html.gn-layout #gnChatPin{flex-direction:row!important}
+ html.gn-layout #gnChatIn{flex:1 1 0!important;width:auto!important}
+ html.gn-layout #gnChatSend{width:auto!important;flex:0 0 auto!important}
+ html.gn-layout #gnSimpleBar{gap:2px}
+ html.gn-layout #gnSimpleBar button{padding:4px 5px!important}
+ html.gn-layout #gnSimpleBar #gsPlay{min-width:84px!important;padding:4px 10px!important}
+}
+/*gn-webfix-20261225b phone top bar fit + web drawer no cover*/
+@media(max-width:899px){
+ html.gn-layout #gnSimpleBar button{font-size:12px!important;padding:4px 3px!important;min-width:38px}
+ html.gn-layout #gnSimpleBar button .gi{font-size:16px}
+ html.gn-layout #gnSimpleBar #gsPlay{min-width:76px!important}
+ html.gn-layout #gnSimpleBar #gsGear{min-width:38px}
+}
+@media(min-width:900px){
+ html.gn-layout:not(.gn-panel-collapsed) main{margin-right:360px!important}
+}

@@ -7,7 +7,7 @@
   if (window.__gnSimple) return; window.__gnSimple = "gn-simple-20261224+gn-backfix-20261224+gn-layout-20261224";
   /* gn-layout: game left / chat right always open, top window only.
      Inside the game iframe no class, so the game fills the frame. */
-  if (window.top === window.self) document.documentElement.classList.add("gn-layout");
+  if (window.top === window.self) document.documentElement.classList.add("gn-layout", "gn-chat-hidden", "gn-panel-collapsed"); /*gn-panel-20261225+gn-floatpanel-20261225 game full screen by default, panel starts minimized; phone=floating, web=side drawer*/
   function $(s, r) { return (r || document).querySelector(s); }
   function clickEl(el) { if (el) { el.click(); return true; } return false; }
 
@@ -16,15 +16,15 @@
   bar.innerHTML =
     '<button id="gsPlay" class="on" aria-label="Play, pick a game"><span class="gi">▶</span>Play</button>' +
     '<button id="gsParty"><span class="gi">👥</span>Party</button>' +
-    '<button id="gsChat"><span class="gi">💬</span>Chat</button>' +
+    '<button id="gsChat" aria-expanded="false" aria-controls="gnPanel" aria-label="Show chat panel"><span class="gi">💬</span>Chat</button>' +
     '<button id="gsCall"><span class="gi">📞</span>Call</button>' +
-    '<button id="gsGear" aria-label="Settings" title="Settings" aria-haspopup="true" aria-expanded="false"><span class="gi" aria-hidden="true">⚙</span></button>';
+    '<button id="gsGear" data-gn-no-label aria-label="Settings" title="Settings" aria-haspopup="true" aria-expanded="false"><span class="gi" aria-hidden="true">⚙</span></button>'; /*gn-nogear-20261225 icon only, no Gear word*/
 
   var sheet = document.createElement("div");
   sheet.id = "gnGearSheet"; sheet.hidden = true;
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Settings");
   sheet.innerHTML =
-    '<h2>Settings</h2><p class="gsub">The extra stuff lives here.</p>' +
+    '<h2>Settings</h2><p class="gsub">Character, mic, camera, and more.</p>' +
     '<div id="gsCharSlot"></div>' +
     '<div class="grow">' +
     '<button id="gsMic">🎤 Mic</button>' +
@@ -33,7 +33,7 @@
     '<button id="gsFriends">👥 Friends</button>' +
     '<button id="gsPartyInvite">🎉 Invite to party</button>' +
     '</div><div class="grow">' +
-    '<a href="/gamenight/">♞ Game Night lobby</a>' +
+    '<a href="/gamenight/">♞ Back to Game Night</a>' +
     '<button id="gsLeave">🚪 Leave party</button>' +
     '</div><div class="grow">' + /*gn-safety-20261225*/
     '<a href="/gamenight/privacy/">Privacy</a>' +
@@ -56,20 +56,59 @@
   function refreshBack() {
     var play = $("#gsPlay"), game = inGame();
     if (play) {
-      play.innerHTML = game ? '<span class="gi">🎮</span>Games' : '<span class="gi">▶</span>Play';
+      play.innerHTML = game ? '<span class="gi">🎮</span>Switch game' : '<span class="gi">▶</span>Play'; /*gn-video2 obvious switch*/
       play.classList.toggle("on", true); /* Play stays prominent first at top */
       play.setAttribute("aria-label", game ? "Back to lobby, pick another game" : "Play, pick a game");
     }
     var back = $("#gnFrameBack");
-    if (back) back.textContent = isHost() ? "🎮 Other game" : "← Lobby";
+    if (back) back.textContent = isHost() ? "🎮 Switch game" : "← Lobby";
     var bl = $("#backLobby");
-    if (bl) bl.textContent = "← Lobby — party & chat";
+    if (bl) bl.textContent = "← Back to party";
   }
-  function openPanel() {
+  /*gn-panel-20261225 obvious minimize/expand: top-bar Chat toggle,
+    gold edge tab while collapsed, big Minimize button atop panel.
+    One state (gn-panel-collapsed + gn-chat-hidden), all synced. */
+  function panelCollapsed() { return document.documentElement.classList.contains("gn-panel-collapsed"); }
+  function setPanel(collapsed) {
+    var rootEl = document.documentElement;
+    rootEl.classList.toggle("gn-panel-collapsed", collapsed);
+    rootEl.classList.toggle("gn-chat-hidden", collapsed);
+    var chat = $("#gsChat");
+    if (chat) {
+      chat.setAttribute("aria-expanded", String(!collapsed));
+      chat.setAttribute("aria-label", collapsed ? "Show chat panel" : "Hide chat panel, game full screen");
+      chat.innerHTML = collapsed ? '<span class="gi">💬</span>Chat' : '<span class="gi">💬</span>Hide chat';
+    }
+    var tab = $("#gsPanelTab");
+    if (tab) tab.setAttribute("aria-expanded", String(!collapsed));
     var p = $("#gnPanel");
-    if (p) { p.classList.remove("min"); p.classList.add("open"); }
+    if (p && !collapsed) { p.classList.remove("min"); p.classList.add("open"); }
     return p;
   }
+  function openPanel() { return setPanel(false); }
+  function ensurePanelControls() {
+    if (window.parent !== window || !document.body) return;
+    if (!$("#gsPanelTab")) {
+      var tab = document.createElement("button");
+      tab.id = "gsPanelTab"; tab.type = "button";
+      tab.setAttribute("aria-expanded", String(!panelCollapsed()));
+      tab.setAttribute("aria-controls", "gnPanel");
+      tab.setAttribute("aria-label", "Show chat, party, and video"); /*gn-floatpanel-20261225*/
+      tab.textContent = "💬 Chat"; /*gn-webfix-20261225*/
+      tab.onclick = function () { setPanel(false); var i = $("#gnChatIn"); if (i) i.focus(); };
+      document.body.appendChild(tab);
+    }
+    var p = $("#gnPanel");
+    if (p && !$("#gsPanelMin", p)) {
+      var min = document.createElement("button");
+      min.id = "gsPanelMin"; min.type = "button";
+      min.setAttribute("aria-label", "Hide chat, game full screen");
+      min.textContent = "Hide chat"; /*gn-webfix-20261225*/
+      min.onclick = function () { setPanel(true); var t = $("#gsPanelTab"); if (t) t.focus(); };
+      p.insertBefore(min, p.firstChild);
+    }
+  }
+  window.__gnPanel = { set: setPanel, isCollapsed: panelCollapsed };
   function selectBar(el){document.querySelectorAll("#gnSimpleBar button").forEach(function(b){if(b.id!=="gsPlay")b.classList.toggle("on",b===el)});}
   function toggleGear(force) {
     var show = typeof force === "boolean" ? force : sheet.hidden;
@@ -80,6 +119,7 @@
     if (window.parent !== window) return; /* gn-backfix: no duplicate bar inside game iframe; outer bar is the way back */
     if (!document.body || $("#gnSimpleBar")) return;
     document.body.appendChild(bar); document.body.appendChild(sheet);
+    ensurePanelControls(); setPanel(panelCollapsed());
     /* Move (not copy) the home character picker into Settings: listeners stay. */
     var wrap = $("#scr-home .charPickWrap"), slot = $("#gsCharSlot");
     if (wrap && slot) slot.appendChild(wrap);
@@ -100,10 +140,14 @@
     };
     $("#gsParty").onclick = function () { selectBar(this); toggleGear(false); openPanel(); };
     $("#gsChat").onclick = function () { selectBar(this);
-      toggleGear(false); openPanel();
-      var i = $("#gnChatIn") || $("#chatIn"); if (i) i.focus();
+      toggleGear(false);
+      /*gn-panel-20261225: Chat tap expands/minimizes the side panel;
+        minimized = game full screen (default).*/
+      var show = panelCollapsed();
+      setPanel(!show);
+      if (show) { var i = $("#gnChatIn") || $("#chatIn"); if (i) i.focus(); }
     };
-    $("#gsCall").onclick = function () { selectBar(this); toggleGear(false); clickEl($("#gnCallBtn")); };
+    $("#gsCall").onclick = function () { selectBar(this); toggleGear(false); openPanel(); clickEl($("#gnCallBtn")); }; /*gn-panel expand so call/video tiles show*/
     $("#gsGear").onclick = function () { toggleGear(); };
     $("#gnGearClose").onclick = function () { toggleGear(false); };
     $("#gsMic").onclick = function () { if (!clickEl($("#gnPillMic"))) clickEl($("#gnMic")); };
@@ -130,9 +174,15 @@
      when a game starts. */
   setInterval(function () {
     if (!$("#gnSimpleBar")) wire();
+    /* gn-nogear-20261225: cached older gn-icons may add a word under ⚙;
+       strip it so the button stays icon-only. */
+    var gb = $("#gsGear");
+    if (gb) { gb.querySelectorAll(".gn-icon-label").forEach(function (s) { s.remove(); });
+      gb.classList.remove("gn-labelled"); }
+    ensurePanelControls(); /*gn-panel: Minimize btn + edge tab survive late gn-menu*/
     var p = $("#gnPanel");
-    if (p) { p.classList.remove("min"); p.classList.add("open");
-      document.documentElement.classList.remove("gn-min"); }
+    if (p && !panelCollapsed()) { p.classList.remove("min"); p.classList.add("open"); }
+    document.documentElement.classList.remove("gn-min");
     refreshBack();
   }, 800);
 })();
@@ -168,8 +218,8 @@
       '<button class="guBtn guPlay" id="guPlay">▶ Play</button>' +
       '<button class="guBtn" id="guFriends">👥 Friends</button>' +
       '<button class="guBtn" id="guJoin">🔑 Join</button>' +
-      '<p class="guNote">Same party code = same party.<br>' +
-      'Send it to everyone and you all join <b>together</b>.</p>');
+      '<p class="guNote">Share one party code.<br>' +
+      'Everyone who uses it joins the <b>same party</b>.</p>');
     var anchor = $("#primary");
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor);
     else home.appendChild(box);
@@ -188,8 +238,8 @@
     var join = $("#scr-join");
     if (join && !$("#guJoinNote")) {
       var jn = el("p", "guJoinNote",
-        'Type the party code.<br><b>Same code = same party</b> — ' +
-        'everyone with that code joins together, not just one person.');
+        'Type the party code.<br>' +
+        'Everyone who uses the same code joins the same party.');
       jn.className = "guNote";
       var jc = $("#joinCode");
       if (jc && jc.parentNode) jc.parentNode.insertBefore(jn, jc);
@@ -215,7 +265,7 @@
     var lobby = $("#scr-lobby");
     if (lobby && !$("#guLobbyNote")) {
       var ln = el("p", "guLobbyNote",
-        '👥 <b>Same code = same party.</b> Everyone you send it to joins together here.');
+        '👥 <b>Share this code.</b> Everyone who uses it joins this party.');
       ln.className = "guNote";
       var ls = $("#partyHead");
       if (ls && ls.parentNode) ls.parentNode.insertBefore(ln, ls);

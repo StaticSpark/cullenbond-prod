@@ -1,4 +1,4 @@
-/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222 gn-fixlane1-20261222 gn-voicefix-20261222 gn-overlap-20261222 gn-party-autojoin-20261222 gn-startdup-20261223
+/* Game Night menu + party right panel — gn-menu-20261221 gn-plus-20261221 gn-discord-20261221 gn-voice-20261221 domino-icon-20261221b gn-callbtn-20261222 gn-partyflow-20261222 gn-character-20261222 gn-fixlane1-20261222 gn-voicefix-20261222 gn-overlap-20261222 gn-party-autojoin-20261222 gn-startdup-20261223 gn-video-20261224 gn-video2-20261225
    Stays across every game, outside the lobby the whole time.
    Party/host/chat read from memory (localStorage), code only in links. */
 (function () {
@@ -13,10 +13,10 @@
     ["Blackjack", "/blackjack/", "21"],
     ["Pong", "/pong/", "🔴"],
     ["Solitaire", "/solitaire/", "A♥"],
-    ["Chips", "/chips/", "🟡"],
+    ["Chips — Poker + Blackjack · free", "/chips/", "A♠"] /*gn-webfix-20261225 cards, not yellow circle*/, /*gn-video2 chips label*/
     ["Reverse", "/reverse/", "⇄"],
     ["Chess", "/chess/", "♞"],
-    ["Checkers", "/checkers/", "🔴"],
+    ["Checkers", "/checkers/", "🔴⚫"],
     ["Octagon", "/games/octagon/", "⬢"]
   ];
   function store(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -68,6 +68,7 @@
     "#gnVoiceBtns{display:flex;gap:8px;margin-top:9px}#gnVoiceBtns button{flex:1;border:0;border-radius:12px;padding:11px 6px;font:900 15px system-ui;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}"+
     "#gnVoiceBtns button.on{background:#ffd75e;color:#07281a}#gnCallPill{position:fixed;top:12px;right:12px;z-index:99999;display:flex;flex-direction:column;gap:4px;background:rgba(20,24,22,.88);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px;box-shadow:0 6px 22px rgba(0,0,0,.45);backdrop-filter:blur(8px)}#gnCallPill button{width:48px;height:48px;border:0;border-radius:50%;cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;background:transparent;color:#fff;padding:0}#gnCallBtn{background:#22c55e!important;box-shadow:0 3px 12px rgba(34,197,94,.55)}#gnCallBtn.incall{background:#e5484d!important;box-shadow:0 3px 12px rgba(229,72,77,.55)}#gnCallBtn .ph{display:inline-block;transition:transform .25s}#gnCallBtn.incall .ph{transform:rotate(135deg)}#gnPillMic.off{opacity:.38}#gnPillMic.live{background:#ffd75e;color:#07281a}#gnPillExpand{font-size:19px;font-weight:900}#gnMic:disabled{opacity:.45;cursor:default}#gnCam{width:100%;border-radius:12px;margin-top:8px;display:none;background:#000}"+
     "#gnVoiceMsg{font-size:12px;opacity:.85;margin-top:6px}"+
+    "/*gn-video-20261224 remote+local tiles*/#gnVideoTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:8px;margin-top:8px}.gnTile{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3;min-height:88px}.gnTile video{width:100%;height:100%;object-fit:cover;display:block}.gnTile.local video{transform:scaleX(-1)}.gnTile .tn{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font:800 14px system-ui;padding:3px 8px;border-radius:999px;max-width:92%;overflow-wrap:anywhere}.gnTile .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;background:rgba(255,255,255,.08)}#gnVideoTiles{max-height:46dvh;overflow-y:auto}.gnTile.talking{outline:3px solid #ffd75e}"+
     "/*gn-character-20261222*/#gnCharBtn{width:100%;border:0;border-radius:12px;padding:11px 6px;margin-top:9px;font:900 15px system-ui;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;white-space:normal;overflow-wrap:break-word;height:auto}"+
     "#gnCharGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(62px,100%),1fr));gap:7px;margin-top:8px}"+
     "#gnCharGrid[hidden]{display:none}"+
@@ -99,7 +100,7 @@
   if(window.visualViewport)visualViewport.addEventListener("resize",gnMarkBig);
 
 
-  var chatHtml = '<div id="gnChat"><h3>💬 Party chat</h3><div class="m">No messages yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">open Game Night to chat</a>.</div></div>';
+  var chatHtml = '<div id="gnChat"><h3>💬 Party chat</h3><div class="m">No messages yet.</div></div>';
   if (chat && chat.length) {
     chatHtml = '<div id="gnChat"><h3>💬 Party chat</h3>' + chat.slice(-5).map(function (m) {
       var who = m.name || m.from || m.who || "", text = m.text || m.msg || m.message || "";
@@ -111,7 +112,7 @@
       '<button id="gnCopy" title="Copy party code (explicit party invite)" aria-label="Copy party code">⧉</button></div>' +
       '<div class="who">' + (me ? "You: <b>" + esc(me) + "</b><br>" : "") +
       (host ? "Host: <b>" + esc(host) + "</b>" : "Host picks the game") + "</div></div>"
-    : '<div class="party" id="gnPartyBox"><div class="who">No party yet.</div><div class="who" style="margin-top:8px"><a href="/gamenight/" style="color:#ffd75e;font-weight:900">Request to join a room →</a></div></div>';
+    : '<div class="party" id="gnPartyBox"><div class="who">No party yet.</div><div class="who" style="margin-top:8px"><a href="/gamenight/" style="color:#ffd75e;font-weight:900">Join a party</a></div></div>';
 
   var CHARACTERS = [["🦊", "Fox"], ["🐼", "Panda"], ["🦉", "Owl"], ["🐸", "Frog"], ["🐵", "Monkey"], ["🦁", "Lion"], ["🐯", "Tiger"], ["🐰", "Bunny"], ["🐻", "Bear"], ["🐱", "Cat"], ["🐶", "Dog"], ["🐧", "Penguin"]];
   var ANIMALS = CHARACTERS.slice(0,8).map(function(c){return c[0];});
@@ -129,15 +130,15 @@
   if (me) users.push([me, "you"]);
   if (host && nameKey(host) !== nameKey(me)) users.push([host, "host"]);
   var noName = !users.length;
-  var voiceHtml = '<div id="gnVoice"><div id="gnFaces">' + (noName ? '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">pick your name in Game Night</a> and your animal shows here.</div>' : users.map(function(u,i){
+  var voiceHtml = '<div id="gnVoice"><div id="gnFaces">' + (noName ? '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">type your name</a> and pick a character.</div>' : users.map(function(u,i){
       return '<div class="gnFace" id="gnFace'+i+'" data-vname="'+esc(u[0])+'"><span class="animal">'+animalFor(u[0])+'<span class="mouth"></span></span><div class="nm">'+esc(u[0])+(u[1]==="host"?" 👑":"")+'</div></div>';
     }).join("")) + '</div>' +
-    '<button id="gnCharBtn" aria-haspopup="true" aria-expanded="false">🎭 Character: <span id="gnCharCur">' + myAnimal() + " " + charName(myAnimal()) + '</span> ▾</button>' +
+    '<button id="gnCharBtn" aria-haspopup="true" aria-expanded="false">🎭 Your character: <span id="gnCharCur">' + myAnimal() + " " + charName(myAnimal()) + '</span> ▾</button>' +
     '<div id="gnCharGrid" role="menu" aria-label="Pick your character" hidden>' +
     CHARACTERS.map(function(c){var sel=c[0]===myAnimal();
       return '<button role="menuitemradio" aria-checked="'+sel+'" data-char="'+c[0]+'" class="'+(sel?'sel':'')+'" aria-label="'+c[1]+'"><span class="ce">'+c[0]+'</span>'+c[1]+'</button>';}).join("") +
     '</div><div id="gnVoiceBtns"><button id="gnMic" disabled>🔇 Muted</button><button id="gnCamBtn">📷 Camera</button></div>' +
-    '<video id="gnCam" autoplay muted playsinline></video><div id="gnVoiceMsg">Tap the green 📞 phone (top right) to join the call. You start muted — tap the mic to talk.</div></div>';
+    '<div id="gnVideoTiles" aria-label="Video call"></div><video id="gnCam" autoplay muted playsinline hidden></video><div id="gnVoiceMsg">Tap Call at the top to join. You start muted. Tap Mic to talk.</div></div>';
   function friendRow(name, on) {
     return '<div class="fr"><span class="dot ' + (on ? "on" : "off") + '"></span>' +
       esc(name) + '<span class="st">' + (on ? "In party" : "Not in this party") + "</span></div>"; /* gn-friendsflow honest presence */
@@ -155,12 +156,12 @@
   panel.id = "gnPanel"; panel.setAttribute("aria-label", "Game Night menu and party");
   panel.innerHTML =
     '<div style="display:flex;gap:7px;align-self:flex-end;align-items:center"><button id="gnMinBtn" aria-label="Minimize speaking panel" title="Minimize">– Min</button><button id="gnMaxBtn" aria-label="Maximize panel" title="Maximize" style="display:none">⤢ Max</button><button id="gnClose" aria-label="Close menu">✕</button></div>' +
-    "<h2>♢ Game Night</h2><div class=\"sub\">Hang out here. Party stays with you, every game.</div>" +
+    "<h2>♢ Game Night</h2><div class=\"sub\">Your party and chat stay here in every game.</div>" +
     '<div id="gnActions" style="display:flex;gap:8px;margin:0 0 12px">' +
-    '<button id="gnChatBtn" style="flex:1;border:0;border-radius:12px;padding:12px 6px;font:900 16px system-ui;cursor:pointer;background:rgba(255,255,255,.14);color:#fff">💬 Chat</button>' +
+    '<button id="gnChatBtn" style="flex:1;border:0;border-radius:12px;padding:12px 6px;font:900 16px system-ui;cursor:pointer;background:rgba(255,255,255,.14);color:#fff">💬 Party chat</button>' +
     '<button id="gnInviteBtn" style="flex:1;border:0;border-radius:12px;padding:12px 6px;font:900 16px system-ui;cursor:pointer;background:#ffd75e;color:#07281a">📤 Share</button></div>' +
     partyHtml + voiceHtml + friendsHtml +'<div id="gnChatPin" style="display:flex;gap:7px;margin:0 0 12px"><input id="gnChatIn" maxlength="180" placeholder="Chat…" aria-label="Chat with your party" style="flex:1;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:#fff;padding:10px;font-size:15px"><button id="gnChatSend" style="background:#ffd75e;color:#07281a;border:0;border-radius:10px;padding:0 14px;font:900 15px system-ui;cursor:pointer">Send</button></div>' +
-    '<div class="gnAppsH" style="font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffd75e;margin:2px 0 7px">Apps under Game Night</div><nav aria-label="Apps under Game Night">' + GAMES.map(function (g) {
+    '<div class="gnAppsH" style="font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffd75e;margin:2px 0 7px">Games</div><nav aria-label="Games">' + GAMES.map(function (g) {
       var cur = here === g[1] ? ' class="cur"' : "";
       return '<a' + cur + ' href="' + href(g[1]) + '"><span class="ic">' + g[2] + "</span>" + g[0] + "</a>";
     }).join("") + "</nav>" + chatHtml + '<div class="gnFoot" style="margin-top:16px;opacity:.75;font-size:13px">♢ Game Night · Cullen Bond<br>No bots in party games — practice only.</div>';
@@ -258,7 +259,7 @@
         return '<div class="gnFace" data-vname="' + esc(u[0]) + '"><span class="animal">' +
           animalFor(u[0]) + '<span class="mouth"></span></span><div class="nm">' + esc(u[0]) +
           (u[1] === "host" ? " 👑" : u[1] === "you" ? " (you)" : "") + "</div></div>";
-      }).join("") : '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">pick your name in Game Night</a> and your animal shows here.</div>';
+      }).join("") : '<div style="font-size:14px;line-height:1.45">No name yet — <a href="/gamenight/" style="color:#ffd75e;font-weight:900">type your name</a> and pick a character.</div>';
     }
   }
   function gnInvite(btn) { /* gn-noaddme-20261224 simple share */
@@ -378,13 +379,14 @@
      never opens a live mic; tap again to talk. No TURN server yet, so
      some strict NATs may fail to connect (said honestly in the panel). */
   var vRoom = null, vStream = null, vMuted = true, vJoined = false, vJoining = false, vListenOnly = false; /*gn-voicefix-20261222*/
-  var vPeers = {}; // sessionId -> {pc,name,el,an,muted}
+  var vPeers = {}; // sessionId -> {pc,name,el,an,muted,camOn,videoStream,vSender}
+  var vCamStream = null; /*gn-video-20261224 real peer video, was local preview only*/
   var vChunks = {}; // from|id -> {parts:[],n,kind}
   var vSendQ = [], vSendTimes = [], vSeq = 0;
   var micBtn = panel.querySelector("#gnMic"), camBtn = panel.querySelector("#gnCamBtn");
   var pill = document.createElement("div"); pill.id = "gnCallPill"; pill.setAttribute("aria-label", "Voice call");
   pill.innerHTML = '<button id="gnCallBtn" aria-label="Join voice call" title="Join voice call"><span class="ph">📞</span></button>'
-    + '<button id="gnPillMic" class="off" aria-label="Pause / mute microphone" title="Pause (mute)">🔇</button>'
+    + '<button id="gnPillMic" class="off" aria-label="Mute mic" title="Mute mic">🔇</button>'
     + '<button id="gnPillExpand" aria-label="Expand panel" title="Expand">⤢</button>';
   document.body.appendChild(pill);
   var callBtn = pill.querySelector("#gnCallBtn"), pillMic = pill.querySelector("#gnPillMic");
@@ -432,6 +434,32 @@
     face.classList.toggle("talking", v > 0.7);
   }
   var vCtx = null;
+  /*gn-video2 mouth: drive from RTC stats audioLevel — the WebAudio
+    analyser reads silence for remote WebRTC streams on iOS and for
+    the muted-by-default local track, so mouths never moved. Stats
+    work both ways; analyser stays as a secondary local source.*/
+  var vMouthTimer = null;
+  function mouthPoll() {
+    if (!vJoined) { vMouthTimer = null; return; }
+    var mine = vMe().me;
+    Object.keys(vPeers).forEach(function (sid) {
+      var pr = vPeers[sid]; if (!pr.pc) return;
+      pr.pc.getStats().then(function (rep) {
+        var inLvl = 0, outLvl = 0;
+        rep.forEach(function (st) {
+          if (st.kind !== "audio" && st.mediaType !== "audio") return;
+          if (st.type === "inbound-rtp" && typeof st.audioLevel === "number")
+            inLvl = Math.max(inLvl, st.audioLevel);
+          if (st.type === "media-source" && typeof st.audioLevel === "number")
+            outLvl = Math.max(outLvl, st.audioLevel);
+        });
+        setMouthEl(faceOf(pr.name), Math.min(2.4, 0.35 + inLvl * 6));
+        if (!vMuted) setMouthEl(faceOf(mine), Math.min(2.4, 0.35 + outLvl * 6));
+        window.__gnMouth = { remote: inLvl, local: outLvl };
+      }).catch(function () {});
+    });
+    vMouthTimer = setTimeout(mouthPoll, 140);
+  }
   function analyserFor(stream, faceName) {
     try {
       vCtx = vCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -504,12 +532,36 @@
       return vPeers[k].pc && vPeers[k].pc.connectionState === "connected";
     }).length;
     if (!vJoined) return;
-    msg.textContent = (vListenOnly ? "🎧 Listening only (no mic). Tap mic to try your microphone. "
-                        : vMuted ? "🔇 You're muted. " : "🎤 You're live. ") +
+    msg.textContent = (vListenOnly ? "🎧 Listening only (no mic). Tap Mic to try again. "
+                        : vMuted ? "🔇 You're muted. " : "🎤 Your mic is on. ") +
       (names.length ? "In voice: " + names.join(", ") + (connected ? " · connected ✓" : " · connecting…")
-                    : "You're first in the call — friends tap the green 📞 phone to join.");
+                    : "You're first in the call — friends tap Call to join.");
     window.__gnVoice = { joined: vJoined, muted: vMuted, listenOnly: vListenOnly, peers: names, connected: connected,
       states: Object.keys(vPeers).map(function (k) { return vPeers[k].pc ? vPeers[k].pc.connectionState : "?"; }) };
+  }
+  function renderVideoTiles() {
+    var box = panel.querySelector("#gnVideoTiles"); if (!box) return;
+    var tiles = [];
+    if (vCamStream) tiles.push({ name: (vMe().me || "You") + " (you)", stream: vCamStream, local: true });
+    Object.keys(vPeers).forEach(function (k) {
+      var pr = vPeers[k];
+      if (pr.camOn && pr.videoStream) tiles.push({ name: pr.name, stream: pr.videoStream, local: false });
+      else if (vJoined && pr.pc) tiles.push({ name: pr.name, stream: null, local: false, animal: pr.animal || animalFor(pr.name) });
+    });
+    box.innerHTML = tiles.map(function (t, i) {
+      return '<div class="gnTile' + (t.local ? " local" : "") + '" data-tile="' + i + '" data-name="' + esc(t.name) + '">' +
+        (t.stream ? '<video autoplay playsinline' + (t.local ? " muted" : "") + '></video>'
+                  : '<div class="off">' + esc(t.animal || "🐸") + "</div>") +
+        '<span class="tn">' + esc(t.name) + (t.stream ? "" : " · camera off") + "</span></div>";
+    }).join("");
+    tiles.forEach(function (t, i) {
+      if (!t.stream) return;
+      var v = box.querySelector('[data-tile="' + i + '"] video');
+      if (v) { v.srcObject = t.stream; v.play().catch(function () {}); }
+    });
+    window.__gnVideo = { camOn: !!vCamStream,
+      remoteVideo: tiles.filter(function (t) { return !t.local && t.stream; }).map(function (t) { return t.name; }),
+      tiles: tiles.map(function (t) { return t.name; }) };
   }
   function refreshVoiceFaces() {
     var mine = vMe().me;
@@ -518,26 +570,77 @@
       if (nameKey(vPeers[k].name) === nameKey(mine)) return; // ghost of self
       list.push({ id: k, name: vPeers[k].name, muted: vPeers[k].muted !== false, animal: vPeers[k].animal });
     });
-    renderFaces(list); vStatus();
+    renderFaces(list); renderVideoTiles(); vStatus();
+  }
+  /*gn-video2 TURN: STUN alone fails strict NAT / carrier CGNAT (other
+    person's video never arrives). ICE servers come from the voice
+    server GET /ice (TURN_* env on Railway, his tap) or a gn_turn
+    localStorage override; STUN-only fallback is labelled in status.*/
+  var vIce = null, vTurnOn = false;
+  function iceServersNow() {
+    if (vIce) return vIce;
+    try { var t = JSON.parse(store("gn_turn") || "null");
+      if (Array.isArray(t) && t.length) { vTurnOn = true; return t; } } catch (e) {}
+    return [{ urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun.cloudflare.com:3478" }];
+  }
+  function fetchIce(server) {
+    var http = String(server || "").replace(/^wss:/, "https:").replace(/^ws:/, "http:");
+    if (!/^https?:/.test(http) || !window.fetch) return Promise.resolve();
+    return withTimeout(fetch(http + "/ice").then(function (r) { return r.json(); }),
+      4000, "ice-timeout").then(function (j) {
+        if (j && Array.isArray(j.iceServers) && j.iceServers.length) {
+          vIce = j.iceServers; vTurnOn = !!j.turnConfigured;
+          window.__gnIce = { turnConfigured: vTurnOn, servers: vIce.length };
+        }
+      }).catch(function () { window.__gnIce = { turnConfigured: false, servers: 0 }; });
   }
   function makePeer(sid, name) {
-    var pc = new RTCPeerConnection({ iceServers: [
-      { urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] });
-    var peer = { pc: pc, name: name, muted: true, el: null };
+    var pc = new RTCPeerConnection({ iceServers: iceServersNow(),
+      iceCandidatePoolSize: 4 });
+    var peer = { pc: pc, name: name, muted: true, el: null, camOn: false, videoStream: null, vSender: null };
     vPeers[sid] = peer;
-    if (vStream) vStream.getTracks().forEach(function (tr) { pc.addTrack(tr, vStream); });
+    if (vStream) vStream.getAudioTracks().forEach(function (tr) { pc.addTrack(tr, vStream); });
     else { try { pc.addTransceiver("audio", { direction: "recvonly" }); } catch (e) {} } /*gn-voicefix listen-only can hear*/
+    /*gn-video-20261224: always a sendrecv video m-line (same order both
+      sides) so camera on/off is replaceTrack, no renegotiation. Before
+      this the camera was a local mirror never added to any peer — the
+      other person was never sent and never shown.*/
+    try {
+      var vTrack = vCamStream && vCamStream.getVideoTracks()[0];
+      if (vTrack) peer.vSender = pc.addTrack(vTrack, vCamStream);
+      else peer.vSender = pc.addTransceiver("video", { direction: "sendrecv" }).sender;
+    } catch (e) {}
     pc.ontrack = function (ev) {
-      var stream = ev.streams[0];
-      var el = document.createElement("audio");
-      el.autoplay = true; el.playsInline = true; el.srcObject = stream;
-      el.style.display = "none"; panel.appendChild(el); peer.el = el;
-      el.play().catch(function () {});
+      var stream = ev.streams[0] || new MediaStream([ev.track]);
+      if (ev.track.kind === "video") {
+        peer.videoStream = stream; peer.camOn = true;
+        ev.track.onmute = function () { peer.camOn = false; renderVideoTiles(); };
+        ev.track.onunmute = function () { peer.camOn = true; renderVideoTiles(); };
+        ev.track.onended = function () { peer.camOn = false; peer.videoStream = null; renderVideoTiles(); };
+        renderVideoTiles(); vStatus(); return;
+      }
+      if (!peer.el) {
+        var el = document.createElement("audio");
+        el.autoplay = true; el.playsInline = true; el.style.display = "none";
+        panel.appendChild(el); peer.el = el;
+      }
+      peer.el.srcObject = stream;
+      peer.el.play().catch(function () {});
       analyserFor(stream, name);
     };
     pc.onconnectionstatechange = function () {
-      if (pc.connectionState === "failed")
-        msg.textContent = "Voice couldn't connect to " + name + " (network blocks it). Chat still works.";
+      if (pc.connectionState === "failed") {
+        msg.textContent = "Call couldn't connect to " + name + " (network blocks it" +
+          (vTurnOn ? "" : " — no TURN relay set up yet") + "). Chat still works.";
+        /*gn-video2: one ICE restart from the offerer (lower sessionId)*/
+        if (vRoom && vRoom.sessionId < sid && !peer.restarted) {
+          peer.restarted = true;
+          setTimeout(function () { if (vJoined && vPeers[sid] === peer) offerTo(sid, name, true); }, 800);
+        }
+      }
+      if (pc.connectionState === "connected") peer.restarted = false;
       vStatus();
     };
     return peer;
@@ -546,11 +649,11 @@
     var p = vPeers[sid]; if (!p) return;
     try { p.pc.close(); } catch (e) {}
     if (p.el) p.el.remove();
-    delete vPeers[sid];
+    delete vPeers[sid]; renderVideoTiles();
   }
-  function offerTo(sid, name) {
+  function offerTo(sid, name, restart) {
     var peer = (vPeers[sid] && vPeers[sid].pc) ? vPeers[sid] : makePeer(sid, name);
-    peer.pc.createOffer().then(function (o) { return peer.pc.setLocalDescription(o); })
+    peer.pc.createOffer(restart ? { iceRestart: true } : undefined).then(function (o) { return peer.pc.setLocalDescription(o); })
       .then(function () { return waitIce(peer.pc); })
       .then(function () { return packSdp(peer.pc.localDescription.sdp); })
       .then(function (data) { vSignal(sid, "o", data); vStatus(); })
@@ -558,22 +661,28 @@
   }
   function onSignal(from, name, kind, data) {
     if (kind === "m") { if (vPeers[from]) { vPeers[from].muted = data === "1"; refreshVoiceFaces(); } return; }
+    if (kind === "v") { if (vPeers[from]) { vPeers[from].camOn = data === "1" && !!vPeers[from].videoStream; renderVideoTiles(); } return; } /*gn-video-20261224*/
     if (kind === "c") { if (vPeers[from] && charName(data)) { vPeers[from].animal = data;
       try{var cm={};try{cm=JSON.parse(store("gn_chars")||"{}")||{};}catch(x){}cm[name]=data;localStorage.setItem("gn_chars",JSON.stringify(cm));}catch(x){}
       refreshVoiceFaces(); } return; }
     unpackSdp(data).then(function (sdp) {
       var peer = (vPeers[from] && vPeers[from].pc) ? vPeers[from] : makePeer(from, name);
       if (kind === "o") {
-        peer.pc.setRemoteDescription({ type: "offer", sdp: sdp })
+        /*gn-video2 perfect-negotiation lite: cam-on renegotiation can
+          glare; higher sessionId rolls back and answers.*/
+        var pre = (peer.pc.signalingState !== "stable" && vRoom && vRoom.sessionId > from)
+          ? peer.pc.setLocalDescription({ type: "rollback" }).catch(function () {})
+          : Promise.resolve();
+        pre.then(function () { return peer.pc.setRemoteDescription({ type: "offer", sdp: sdp }); })
           .then(function () { return peer.pc.createAnswer(); })
           .then(function (a) { return peer.pc.setLocalDescription(a); })
           .then(function () { return waitIce(peer.pc); })
           .then(function () { return packSdp(peer.pc.localDescription.sdp); })
-          .then(function (d) { vSignal(from, "a", d); vSignal(from, "m", vMuted ? "1" : "0"); vSignal(from, "c", myAnimal()); refreshVoiceFaces(); })
+          .then(function (d) { vSignal(from, "a", d); vSignal(from, "m", vMuted ? "1" : "0"); vSignal(from, "v", vCamStream ? "1" : "0"); vSignal(from, "c", myAnimal()); refreshVoiceFaces(); })
           .catch(function () {});
       } else if (kind === "a") {
         peer.pc.setRemoteDescription({ type: "answer", sdp: sdp })
-          .then(function () { vSignal(from, "m", vMuted ? "1" : "0"); vSignal(from, "c", myAnimal()); refreshVoiceFaces(); })
+          .then(function () { vSignal(from, "m", vMuted ? "1" : "0"); vSignal(from, "v", vCamStream ? "1" : "0"); vSignal(from, "c", myAnimal()); refreshVoiceFaces(); })
           .catch(function () {});
       }
     }).catch(function () {});
@@ -589,7 +698,7 @@
   function setMicBtn() {
     micBtn.classList.toggle("on", vJoined && !vMuted);
     micBtn.disabled = !vJoined;
-    micBtn.textContent = !vJoined ? "🔇 Muted" : vListenOnly ? "🎧 Listening only · tap for mic"
+    micBtn.textContent = !vJoined ? "🔇 Muted" : vListenOnly ? "🎧 Listening only · tap Mic"
       : (vMuted ? "🔇 Muted · tap to talk" : "🎤 Talking · tap to mute");
     callBtn.classList.toggle("incall", vJoined);
     callBtn.classList.toggle("joining", !!vJoining); /*gn-voicefix yellow while joining*/
@@ -599,16 +708,19 @@
     pillMic.classList.toggle("off", !vJoined);
     pillMic.classList.toggle("live", vJoined && !vMuted);
     pillMic.title = !vJoined ? "Join the call first" : vListenOnly ? "Tap to try your microphone"
-      : (vMuted ? "Tap to talk" : "Pause (mute)");
+      : (vMuted ? "Tap to talk" : "Mute mic");
   }
   function leaveVoice() {
     Object.keys(vPeers).forEach(dropPeer);
     if (vStream) vStream.getTracks().forEach(function (t) { t.stop(); });
     vStream = null;
+    if (vCamStream) vCamStream.getTracks().forEach(function (t) { t.stop(); }); /*gn-video hang up = camera off*/
+    vCamStream = null; camBtn.classList.remove("on"); camBtn.textContent = "📷 Camera";
+    renderVideoTiles();
     if (vRoom) { try { vRoom.leave(); } catch (e) {} vRoom = null; }
     vJoined = false; vMuted = true; vSendQ = []; vListenOnly = false; vJoining = false;
-    setMicBtn(); msg.textContent = "Call ended. Tap the green 📞 phone to join again.";
-    showVoiceToast("Call ended. Tap the green 📞 phone to join again.", 3200);
+    setMicBtn(); msg.textContent = "Call ended. Tap Call to join again.";
+    showVoiceToast("Call ended. Tap Call to join again.", 3200);
     window.__gnVoice = { joined: false, muted: true, listenOnly: false, peers: [], connected: 0, states: [] };
   }
   function joinVoice() {
@@ -646,6 +758,10 @@
         return withTimeout(loadColyseus(), 10000, "sdk-timeout"); })
       .then(function () {
         var server = store("gn_voice_server") || "wss://colyseus-server-production-41edf067.up.railway.app";
+        window.__gnVoiceStage = "ice";
+        return fetchIce(server).then(function () { return server; });
+      })
+      .then(function (server) {
         window.__gnVoiceStage = "join";
         function tryJoin() {
           var client = new window.Colyseus.Client(server);
@@ -659,6 +775,7 @@
       .then(function (room) {
         vRoom = room; vJoined = true; vJoining = false;
         setMicBtn(); refreshVoiceFaces();
+        if (!vMouthTimer) mouthPoll(); /*gn-video2*/
         showVoiceToast(vListenOnly
           ? "🎧 You're in the call, listening only. Tap the mic to try your microphone."
           : "📞 You're in the call — muted. Tap the mic to talk.", 5200);
@@ -697,7 +814,7 @@
           refreshVoiceFaces();
         }
         room.onStateChange(syncRoster); syncRoster();
-        room.onLeave(function () { if (vJoined) { leaveVoice(); msg.textContent = "Call disconnected — tap the green 📞 phone to rejoin."; } });
+        room.onLeave(function () { if (vJoined) { leaveVoice(); msg.textContent = "Call disconnected — tap Call to rejoin."; } });
       })
       .catch(function (e) {
         vJoining = false; vJoined = false; vListenOnly = false;
@@ -705,8 +822,8 @@
         setMicBtn();
         var why = (window.__gnVoiceStage || "?") + ": " +
           String((e && e.message) || e || "error").slice(0, 90);
-        msg.textContent = "Couldn't join the call (" + why + ") — tap the green 📞 phone again.";
-        showVoiceToast("Couldn't join the call (" + why + ") — tap the green 📞 phone again.", 8000);
+        msg.textContent = "Couldn't join the call (" + why + ") — tap Call again.";
+        showVoiceToast("Couldn't join the call (" + why + ") — tap Call again.", 8000);
         window.__gnVoice = { joined: false, muted: true, listenOnly: false, peers: [], connected: 0, states: [] };
       });
   }
@@ -788,17 +905,48 @@
   window.addEventListener("gn-character", syncCharUI);
   window.addEventListener("storage", function(ev){ if (ev.key === "gn_animal" || ev.key === "gn_chars") syncCharUI(); });
   syncCharUI();
-  camBtn.onclick = function(){
-    var vid = panel.querySelector("#gnCam");
-    if (camBtn.classList.contains("on")) {
-      stopStream("video"); vid.style.display="none"; vid.srcObject=null;
-      camBtn.classList.remove("on"); camBtn.textContent="📷 Camera"; return;
+  camBtn.onclick = function(){ /*gn-video-20261224*/
+    if (vCamStream) {
+      vCamStream.getTracks().forEach(function (t) { t.stop(); }); vCamStream = null;
+      Object.keys(vPeers).forEach(function (sid) {
+        var pr = vPeers[sid];
+        if (pr.vSender) pr.vSender.replaceTrack(null).catch(function () {});
+        vSignal(sid, "v", "0");
+      });
+      camBtn.classList.remove("on"); camBtn.textContent = "📷 Camera";
+      renderVideoTiles(); msg.textContent = "📷 Camera off — friends see your animal.";
+      return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent="Camera not available in this browser."; return; }
-    navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}}).then(function(s){
-      stream = s; vid.srcObject=s; vid.style.display="block";
-      camBtn.classList.add("on"); camBtn.textContent="📷 On";
-    }).catch(function(){ msg.textContent="Camera blocked — allow camera to show your face."; });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      msg.textContent = "Camera not available in this browser — friends see your animal.";
+      showVoiceToast("📷 No camera here — friends see your animal."); return;
+    }
+    camBtn.textContent = "📷 …";
+    withTimeout(navigator.mediaDevices.getUserMedia(
+      { video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } } }),
+      8000, "cam-timeout").then(function (s2) {
+      vCamStream = s2;
+      camBtn.classList.add("on"); camBtn.textContent = "📷 On · tap off";
+      var track = s2.getVideoTracks()[0];
+      Object.keys(vPeers).forEach(function (sid) {
+        var pr = vPeers[sid];
+        if (pr.vSender) pr.vSender.replaceTrack(track).catch(function () {});
+        else if (pr.pc) { try { pr.vSender = pr.pc.addTrack(track, s2); } catch (e) {} }
+        /*gn-video: answerer with cam off sent no msid, so offerer never
+          got ontrack. Renegotiate now that a real track exists.*/
+        if (pr.pc) offerTo(sid, pr.name);
+        vSignal(sid, "v", "1");
+      });
+      renderVideoTiles();
+      msg.textContent = vJoined ? "📷 Camera on — your party can see you."
+        : "📷 Camera on — tap Call to join so friends see you.";
+      showVoiceToast(vJoined ? "📷 Camera on — your party can see you."
+        : "📷 Camera on — tap Call so friends see you.");
+    }).catch(function () {
+      camBtn.classList.remove("on"); camBtn.textContent = "📷 Camera";
+      msg.textContent = "📷 Camera blocked — allow camera in your browser settings, then tap Camera again. Friends see your animal for now.";
+      showVoiceToast("📷 Camera blocked — allow it in browser settings, then tap Camera again.", 7000);
+    });
   };
 })();
 
