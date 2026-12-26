@@ -1989,11 +1989,11 @@ window.__oct={get pos(){return[pos.x,pos.y,pos.z]},get hp(){return hp},get ko(){
     if(q.get('chat')==='collapsed'){chatAuto=true;chatUnread=2;renderChatFold()}else bumpChatActivity(true)}});
   document.querySelector('#maplabel').textContent=demo.toUpperCase()+' · '+(mode==='duel'?'⚔️ DUEL first to '+DUEL_ROUND_TARGET:'FFA first to '+koTarget)+(demo==='splash'?' · NO BOTS':(mode==='duel'?' · SOLO vs BOT':' · SOLO vs BOTS'))}}
 window.__octTest={state:()=>({started,map,ko,bots:bots.length,pos:{x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2)},yaw:+yaw.toFixed(3),ammo:document.querySelector('#bigammo .n')?.textContent,pad:document.querySelector('#pad')?.textContent}),winNearly:()=>{ko=koTarget;checkWin()}}; /*oct-controller-20261224 labelled QA hook*/
-</script><script src="/gn-menu.js?v=20261225webfix" defer></script><!-- gn-menu-20261222-party -->
+</script><script src="/gn-menu.js?v=20261225partyfix" defer></script><!-- gn-menu-20261222-party -->
 
 <!-- gn-icons-20261224 staged -->
 <link rel="stylesheet" href="/gn-icons.css?v=20261224">
-<script src="/gn-icons.js?v=20261225webfix" defer></script>
-<link rel="stylesheet" href="/gn-simple.css?v=20261225webfix">
+<script src="/gn-icons.js?v=20261225partyfix" defer></script>
+<link rel="stylesheet" href="/gn-simple.css?v=20261225partyfix">
 <script src="/gn-simple.js?v=20261225webfix" defer></script>
 </body></html>

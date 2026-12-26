@@ -34,7 +34,9 @@
   }
   function fix(root) {
     (root || document).querySelectorAll("button,[role='button']").forEach(function (el) {
-      if (el.id === "gsGear" || el.hasAttribute("data-gn-no-label")) {
+      if (el.id === "gsGear" || el.hasAttribute("data-gn-no-label") ||
+          (el.classList && el.classList.contains("remove")) || el.hasAttribute("data-remove") ||
+          el.hasAttribute("data-unfriend") || /^Remove\b/.test(el.getAttribute("aria-label") || "")) { /*gn-partyfix-20261225 x button stays icon-only, no wrapped "Remove Name"*/
         /* gn-nogear-20261225: ⚙ icon only, no visible word. Strip any
            label an older cached gn-icons already added. */
         el.querySelectorAll(".gn-icon-label").forEach(function (s) { s.remove(); });
@@ -80,5 +82,5 @@
     requestAnimationFrame(function () { pending = false; run(); });
   }).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(run, 700); /* gn-menu re-renders its pill; labels must come back */
-  window.__gnIcons = "gn-icons-20261224";
+  window.__gnIcons = "gn-icons-20261224+gn-partyfix-20261225";
 })();

@@ -9,31 +9,31 @@ body{padding-bottom:84px!important}
  background:rgba(3,26,14,.98);border-top:2px solid rgba(245,196,81,.55);
  padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 #gnSimpleBar button{flex:1 1 0;min-width:0;min-height:60px;border:0;border-radius:14px;
- background:transparent;color:#fff8ea;font:900 15px system-ui;cursor:pointer;
+ background:transparent;color:#fff8ea;font:900 0.9375rem system-ui;cursor:pointer;
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px}
-#gnSimpleBar button .gi{font-size:24px;line-height:1.1}
+#gnSimpleBar button .gi{font-size:1.5rem;line-height:1.1}
 #gnSimpleBar button.on{background:rgba(245,196,81,.25);outline:2px solid #f5c451}
 #gnSimpleBar button:active{background:rgba(245,196,81,.4)}
 #gnGearSheet{position:fixed;inset:auto 0 0 0;z-index:61;background:#07301b;color:#fff8ea;
  border-top:3px solid #f5c451;border-radius:22px 22px 0 0;padding:16px 18px 96px;
  max-height:82dvh;overflow-y:auto;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
 #gnGearSheet[hidden]{display:none!important}
-#gnGearSheet h2{margin:0 0 4px;font-size:26px}
-#gnGearSheet .gsub{color:#b7d8bb;font-size:16px;margin:0 0 12px}
+#gnGearSheet h2{margin:0 0 4px;font-size:1.625rem}
+#gnGearSheet .gsub{color:#b7d8bb;font-size:1rem;margin:0 0 12px}
 #gnGearSheet .grow{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
 #gnGearSheet .grow button,#gnGearSheet .grow a{flex:1 1 140px;min-height:56px;border-radius:14px;
  border:2px solid rgba(245,196,81,.55);background:rgba(255,248,234,.1);color:#fff8ea;
- font:900 17px system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;
+ font:900 1.0625rem system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;
  text-decoration:none;padding:8px;text-align:center}
 #gnGearClose{width:100%;min-height:58px;border:0;border-radius:14px;background:#f5c451;
- color:#231a02;font:900 19px system-ui;cursor:pointer;margin-top:12px}
+ color:#231a02;font:900 1.1875rem system-ui;cursor:pointer;margin-top:12px}
 /* Home: name + Create + Join only. Tagline/chips/animals move to Gear. */
 #scr-home .tag{display:none!important}
 #scr-home .chips{display:none!important}
 #scr-home .logo{width:88px;height:97px}
-#scr-home h1{font-size:40px;margin:6px 0 14px}
+#scr-home h1{font-size:2.5rem;margin:6px 0 14px}
 footer{display:none!important}
-@media (max-width:480px){#gnSimpleBar button{font-size:14px}}
+@media (max-width:480px){#gnSimpleBar button{font-size:0.875rem}}
 #friendsLink,#scr-home .hint,#scr-home .rowlinks{display:none!important}
 #gnSimpleBar button{overflow-wrap:normal!important;word-break:keep-all}
 
@@ -43,8 +43,8 @@ footer{display:none!important}
 #gnFrameWrap{bottom:76px!important;height:auto!important}
 #gnSimpleBar{z-index:100001}
 #gnGearSheet{z-index:100002}
-#gnFrameBack{min-height:56px!important;font-size:17px!important;padding:10px 16px!important}
-#backLobby{display:flex!important;align-items:center;justify-content:center;min-height:56px;font-size:19px;font-weight:900}
+#gnFrameBack{min-height:56px!important;font-size:1.0625rem!important;padding:10px 16px!important}
+#backLobby{display:flex!important;align-items:center;justify-content:center;min-height:56px;font-size:1.1875rem;font-weight:900}
 
 /* gn-ultra-20261224: home = name + Play/Friends/Join only. */
 body.guSimple #gnSimpleBar{display:none!important}
@@ -54,14 +54,14 @@ body.guSimple{padding-bottom:0!important}
 #gnUltraHome{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 .guBtn{min-height:72px;border:0;border-radius:18px;cursor:pointer;
  background:linear-gradient(180deg,#fff8ea,#e8dcc0);color:#231a02;
- font:900 26px system-ui;padding:12px;width:100%}
+ font:900 1.625rem system-ui;padding:12px;width:100%}
 .guBtn.guPlay{background:linear-gradient(180deg,#ffd75e,#f5c451)}
 .guBtn:active{filter:brightness(.92)}
-.guNote{color:#d8ecd9;font:700 17px/1.45 system-ui;text-align:center;margin:4px 6px}
+.guNote{color:#d8ecd9;font:700 1.0625rem/1.45 system-ui;text-align:center;margin:4px 6px}
 #guAddMe{background:rgba(0,0,0,.3);border:2px solid rgba(245,196,81,.55);
  border-radius:18px;padding:14px;margin-bottom:14px;text-align:center}
-.guAddTitle{font:900 20px system-ui;color:#fff8ea}
-.guAddCode{font:900 30px system-ui;color:#f5c451;letter-spacing:2px;margin:6px 0 12px;overflow-wrap:anywhere}
+.guAddTitle{font:900 1.25rem system-ui;color:#fff8ea}
+.guAddCode{font:900 1.875rem system-ui;color:#f5c451;letter-spacing:2px;margin:6px 0 12px;overflow-wrap:anywhere}
 #scr-join .guNote{margin:10px 6px}
 #guLobbyNote{background:rgba(245,196,81,.16);border:1px solid rgba(245,196,81,.5);
  border-radius:14px;padding:10px 12px}
@@ -69,38 +69,38 @@ body.guSimple{padding-bottom:0!important}
 #scr-friends #myCode{display:none!important}
 
 /* gn-friends-20261224 */
-.gfHead{font:900 19px system-ui;color:#fff8ea;margin:16px 0 8px;text-align:left}
+.gfHead{font:900 1.1875rem system-ui;color:#fff8ea;margin:16px 0 8px;text-align:left}
 .gfRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(0,0,0,.3);
  border:1px solid rgba(255,255,255,.2);border-radius:15px;padding:10px 12px;margin-bottom:8px;
- color:#fff8ea;font:700 17px system-ui;text-align:left}
+ color:#fff8ea;font:700 1.0625rem system-ui;text-align:left}
 .gfRow>span{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
-.gfRow small{color:#b7d8bb;font-size:14px}
+.gfRow small{color:#b7d8bb;font-size:0.875rem}
 .gfMini{min-height:52px;border:0;border-radius:13px;padding:8px 14px;cursor:pointer;
- background:rgba(255,248,234,.92);color:#231a02;font:900 16px system-ui}
+ background:rgba(255,248,234,.92);color:#231a02;font:900 1rem system-ui}
 .gfMini.gfGo,.gfBtn.gfGo{background:linear-gradient(180deg,#ffd75e,#f5c451)}
 #gfPop{position:fixed;inset:0;z-index:100010;background:rgba(0,0,0,.55);
  display:flex;align-items:center;justify-content:center;padding:18px}
 .gfCard{background:#07301b;color:#fff8ea;border:3px solid #f5c451;border-radius:22px;
- padding:20px;max-width:380px;width:100%;text-align:center;font:700 18px/1.45 system-ui}
-.gfCard h2{margin:0 0 8px;font-size:27px}
+ padding:20px;max-width:380px;width:100%;text-align:center;font:700 1.125rem/1.45 system-ui}
+.gfCard h2{margin:0 0 8px;font-size:1.6875rem}
 .gfBtn{display:block;width:100%;min-height:64px;border:0;border-radius:16px;margin-top:10px;
- background:rgba(255,248,234,.92);color:#231a02;font:900 21px system-ui;cursor:pointer}
+ background:rgba(255,248,234,.92);color:#231a02;font:900 1.3125rem system-ui;cursor:pointer}
 
 /* gn-friendsflow-20261224: 3 distinct cards, handle card, DM, banners */
 #gfFlow{display:flex;flex-direction:column;gap:12px;margin:10px 0}
 .gfCardBox{background:rgba(0,0,0,.3);border:2px solid rgba(245,196,81,.55);border-radius:18px;padding:14px;text-align:left;min-width:0}
-.gfCardBox h2{font:900 22px system-ui;color:#fff8ea;margin:0 0 8px;overflow-wrap:anywhere}
-.gfNote{color:#d8ecd9;font:700 16px/1.45 system-ui;margin:6px 0;overflow-wrap:anywhere}
+.gfCardBox h2{font:900 1.375rem system-ui;color:#fff8ea;margin:0 0 8px;overflow-wrap:anywhere}
+.gfNote{color:#d8ecd9;font:700 1rem/1.45 system-ui;margin:6px 0;overflow-wrap:anywhere}
 #gfCard1 .addrow,#gfDmBox .addrow{display:flex;gap:8px;flex-wrap:wrap}
-#gfCard1 .addrow input,#gfDmBox .addrow input{flex:1 1 160px;min-width:0;min-height:56px;border-radius:14px;border:2px solid rgba(245,196,81,.55);padding:10px 12px;font:800 17px system-ui}
-#gfCard1 .addbtn,#gfDmBox .addbtn{min-height:56px;border:0;border-radius:14px;padding:10px 16px;background:linear-gradient(180deg,#ffd75e,#f5c451);color:#231a02;font:900 17px system-ui;cursor:pointer}
+#gfCard1 .addrow input,#gfDmBox .addrow input{flex:1 1 160px;min-width:0;min-height:56px;border-radius:14px;border:2px solid rgba(245,196,81,.55);padding:10px 12px;font:800 1.0625rem system-ui}
+#gfCard1 .addbtn,#gfDmBox .addbtn{min-height:56px;border:0;border-radius:14px;padding:10px 16px;background:linear-gradient(180deg,#ffd75e,#f5c451);color:#231a02;font:900 1.0625rem system-ui;cursor:pointer}
 #guAddMe{margin-bottom:0}
-.gfHandleName{font:900 26px system-ui;color:#fff8ea;overflow-wrap:anywhere}
-#gfJoinPending{background:rgba(245,196,81,.2);border:2px solid #f5c451;border-radius:16px;padding:14px;margin:12px 0;color:#fff8ea;font:800 17px/1.45 system-ui;text-align:center;overflow-wrap:anywhere}
-#gfFriendLanding{background:rgba(0,0,0,.35);border:2px solid #f5c451;border-radius:18px;padding:16px;margin:12px 0;color:#fff8ea;font:700 17px/1.45 system-ui;text-align:center}
-.gfLandTitle{font:900 24px system-ui;overflow-wrap:anywhere}
+.gfHandleName{font:900 1.625rem system-ui;color:#fff8ea;overflow-wrap:anywhere}
+#gfJoinPending{background:rgba(245,196,81,.2);border:2px solid #f5c451;border-radius:16px;padding:14px;margin:12px 0;color:#fff8ea;font:800 1.0625rem/1.45 system-ui;text-align:center;overflow-wrap:anywhere}
+#gfFriendLanding{background:rgba(0,0,0,.35);border:2px solid #f5c451;border-radius:18px;padding:16px;margin:12px 0;color:#fff8ea;font:700 1.0625rem/1.45 system-ui;text-align:center}
+.gfLandTitle{font:900 1.5rem system-ui;overflow-wrap:anywhere}
 #gfDmThread{display:flex;flex-direction:column;gap:8px;margin:8px 0}
-.gfDmMsg{background:rgba(255,248,234,.14);color:#fff8ea;border-radius:14px;padding:10px 12px;font:700 17px/1.4 system-ui;max-width:92%;overflow-wrap:anywhere;align-self:flex-start}
+.gfDmMsg{background:rgba(255,248,234,.14);color:#fff8ea;border-radius:14px;padding:10px 12px;font:700 1.0625rem/1.4 system-ui;max-width:92%;overflow-wrap:anywhere;align-self:flex-start}
 .gfDmMsg.mine{background:rgba(245,196,81,.35);align-self:flex-end}
 .gfRow .gfMini{flex:0 1 auto}
 #scr-friends{overflow-y:auto}
@@ -112,8 +112,8 @@ body.guSimple{padding-top:0!important}
 #gnSimpleBar{top:0;bottom:auto;border-top:0;border-bottom:2px solid rgba(245,196,81,.55);
  padding:calc(4px + env(safe-area-inset-top)) 6px 4px;justify-content:flex-end;gap:4px;background:rgba(3,26,14,.92)}
 #gnSimpleBar button{flex:0 0 auto;min-height:44px;min-width:44px;padding:4px 8px;font-size:0;flex-direction:row;gap:6px}
-#gnSimpleBar button .gi{font-size:20px}
-#gnSimpleBar button.on{font-size:15px;background:rgba(245,196,81,.3)}
+#gnSimpleBar button .gi{font-size:1.25rem}
+#gnSimpleBar button.on{font-size:0.9375rem;background:rgba(245,196,81,.3)}
 #gnFrameWrap{bottom:0!important;top:54px!important}
 #gnGearSheet{padding-bottom:24px}
 
@@ -195,13 +195,13 @@ html.gn-layout #gnSimpleBar,html.gn-layout body.guSimple #gnSimpleBar{
  height:var(--gnTop);box-sizing:border-box}
 html.gn-layout #gnSimpleBar button{flex:0 0 auto;min-width:44px;
  min-height:44px;font-size:0}
-html.gn-layout #gnSimpleBar button.on{font-size:13px}
+html.gn-layout #gnSimpleBar button.on{font-size:0.8125rem}
 html.gn-layout #gnSimpleBar #gsPlay{order:-1;margin-right:auto;
- font-size:17px!important;font-weight:900;min-width:108px;
+ font-size:1.0625rem!important;font-weight:900;min-width:108px;
  padding:4px 18px;border-radius:12px;color:#231a02!important;
  background:linear-gradient(180deg,#ffd75e,#f5c451)!important;
  outline:2px solid rgba(255,248,234,.65)}
-html.gn-layout #gnSimpleBar #gsPlay .gi{font-size:18px}
+html.gn-layout #gnSimpleBar #gsPlay .gi{font-size:1.125rem}
 /* Chat column: always open, .min renders identical to .open so
    gn-menu's setMin(true) on game start cannot hide/shrink it. */
 html.gn-layout #gnPanel,html.gn-layout #gnPanel.min,
@@ -240,8 +240,8 @@ html.gn-layout #gnPanel nav{order:10}
 html.gn-layout #gnPanel .gnFoot{order:11}
 html.gn-layout #gnFaces{flex-wrap:wrap!important;gap:6px}
 html.gn-layout .gnFace{width:44px;max-width:44px}
-html.gn-layout .gnFace .animal{font-size:28px}
-html.gn-layout .gnFace .nm{font-size:11px;white-space:normal;
+html.gn-layout .gnFace .animal{font-size:1.75rem}
+html.gn-layout .gnFace .nm{font-size:0.6875rem;white-space:normal;
  overflow-wrap:anywhere}
 /* Game frame = left column only; chat stays right of it.
    No display set here: gn-menu inline display shows/hides it. */
@@ -253,21 +253,21 @@ html.gn-layout #gnVoiceToast{right:calc(var(--gnChatW) + 8px)}
 /* Phone: narrower chat column, everything in it shrinks to fit. */
 @media(max-width:899px){
  html.gn-layout #gnPanel{padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important}
- html.gn-layout #gnPanel h2{font-size:17px}
- html.gn-layout #gnPanel .sub{font-size:11px}
- html.gn-layout #gnPanel .code{font-size:18px;letter-spacing:1px}
- html.gn-layout #gnPanel .who{font-size:13px}
+ html.gn-layout #gnPanel h2{font-size:1.0625rem}
+ html.gn-layout #gnPanel .sub{font-size:0.6875rem}
+ html.gn-layout #gnPanel .code{font-size:1.125rem;letter-spacing:1px}
+ html.gn-layout #gnPanel .who{font-size:0.8125rem}
  html.gn-layout #gnPanel nav{grid-template-columns:1fr}
- html.gn-layout #gnPanel nav a{font-size:13px;padding:6px;min-height:44px}
- html.gn-layout #gnChat .m{font-size:13px;padding:6px 7px}
+ html.gn-layout #gnPanel nav a{font-size:0.8125rem;padding:6px;min-height:44px}
+ html.gn-layout #gnChat .m{font-size:0.8125rem;padding:6px 7px}
  html.gn-layout #gnChatPin{flex-direction:column}
- html.gn-layout #gnChatIn{flex:none!important;width:100%;box-sizing:border-box;font-size:14px}
+ html.gn-layout #gnChatIn{flex:none!important;width:100%;box-sizing:border-box;font-size:0.875rem}
  html.gn-layout #gnChatSend{min-height:44px}
- html.gn-layout #gnVoiceBtns button{flex:1 1 64px;padding:7px 4px;font-size:13px}
- html.gn-layout #gnActions button{font-size:14px!important;padding:10px 4px!important}
+ html.gn-layout #gnVoiceBtns button{flex:1 1 64px;padding:7px 4px;font-size:0.8125rem}
+ html.gn-layout #gnActions button{font-size:0.875rem!important;padding:10px 4px!important}
  html.gn-layout .gnFace{width:38px;max-width:38px}
- html.gn-layout .gnFace .animal{font-size:24px}
- html.gn-layout .gnFace .nm{font-size:10px}
+ html.gn-layout .gnFace .animal{font-size:1.5rem}
+ html.gn-layout .gnFace .nm{font-size:0.625rem}
  html.gn-layout #gnSimpleBar #gsPlay{min-width:92px;padding:4px 12px}
 }
 /* gn-layout frame header fits the left column (no letter wrap). */
@@ -277,7 +277,7 @@ html.gn-layout #gnFrameTitle{white-space:nowrap;overflow:hidden;
 @media(max-width:899px){
  html.gn-layout #gnFrameWrap>div>span:last-child{display:none}
  html.gn-layout #gnFrameBack{min-height:48px!important;
-  font-size:15px!important;padding:8px 10px!important}
+  font-size:0.9375rem!important;padding:8px 10px!important}
 }
 
 /* gn-fix-sim-bugs-20261224 (sim QA): chat input clipped right,
@@ -292,7 +292,7 @@ html.gn-layout #gnChatPin{width:100%!important;min-width:0!important;
  box-sizing:border-box!important;flex-wrap:nowrap!important}
 html.gn-layout #gnChatIn{flex:1 1 0!important;min-width:0!important;
  width:auto!important;max-width:100%!important;box-sizing:border-box!important;
- font-size:16px!important}
+ font-size:1rem!important}
 html.gn-layout #gnChatSend{flex:0 0 auto!important;max-width:100%!important;
  box-sizing:border-box!important}
 html.gn-layout #scr-lobby .addrow{flex-wrap:nowrap!important;min-width:0}
@@ -305,7 +305,7 @@ html.gn-layout #modeRow,html.gn-layout #scr-lobby div:has(>#shareBtn){
  margin-right:0!important;max-width:100%!important}
 html.gn-layout #modeRow{gap:8px!important}
 html.gn-layout #modeRow button{flex:1 1 0!important;min-width:0!important;
- white-space:normal!important;padding:6px 4px!important;font-size:14px!important}
+ white-space:normal!important;padding:6px 4px!important;font-size:0.875rem!important}
 @media(max-width:899px){
  html.gn-layout #gnChatPin{flex-direction:column!important}
  html.gn-layout #gnChatIn{flex:none!important;width:100%!important}
@@ -346,7 +346,7 @@ html.gn-layout.gn-chat-hidden body{padding-right:0!important}
 #gnVoiceToast{pointer-events:none!important;max-width:min(92vw,420px)}
 html.gn-layout #gnVideoTiles{grid-template-columns:1fr 1fr!important}
 html.gn-layout .gnTile{min-height:64px!important}
-html.gn-layout #gsChat{font-size:13px!important;min-width:64px}
+html.gn-layout #gsChat{font-size:0.8125rem!important;min-width:64px}
 html.gn-layout #gsPlay{min-width:132px}
 
 /*gn-panel-20261225 Cullen: UI bad, no longer full screen, no way to
@@ -368,7 +368,7 @@ html.gn-layout #gnPanel.open{width:min(340px,88vw)!important;
  box-shadow:-14px 0 38px rgba(0,0,0,.55)!important}
 html.gn-layout.gn-panel-collapsed #gnPanel,
 html.gn-layout.gn-chat-hidden #gnPanel{display:none!important}
-html.gn-layout #gsChat{font-size:14px!important;min-width:82px;
+html.gn-layout #gsChat{font-size:0.875rem!important;min-width:82px;
  min-height:48px;white-space:nowrap}
 #gsPanelTab{display:none}
 html.gn-layout.gn-panel-collapsed #gsPanelTab{display:flex!important;
@@ -377,13 +377,13 @@ html.gn-layout.gn-panel-collapsed #gsPanelTab{display:flex!important;
  min-height:148px;padding:14px 8px;border:3px solid #f5c451;
  border-right:0;border-radius:16px 0 0 16px;cursor:pointer;
  background:rgba(3,26,14,.97);color:#ffd75e;
- font:900 17px system-ui;box-shadow:-6px 6px 22px rgba(0,0,0,.5);
+ font:900 1.0625rem system-ui;box-shadow:-6px 6px 22px rgba(0,0,0,.5);
  touch-action:manipulation}
 html.gn-layout.gn-panel-collapsed #gsPanelTab:active{background:#f5c451;color:#231a02}
 #gsPanelMin{order:0!important;flex:0 0 auto;width:100%;min-height:56px!important;
  margin:0 0 12px;border:0;border-radius:14px;cursor:pointer;
  background:linear-gradient(180deg,#ffd75e,#f5c451);color:#231a02;
- font:900 19px system-ui;touch-action:manipulation;
+ font:900 1.1875rem system-ui;touch-action:manipulation;
  overflow-wrap:anywhere;white-space:normal}
 #gsPanelMin:active{filter:brightness(.92)}
 
@@ -408,7 +408,7 @@ html.gn-layout.gn-panel-collapsed #gsPanelTab:active{background:#f5c451;color:#2
   right:14px;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));
   writing-mode:horizontal-tb;min-width:148px;min-height:58px;height:58px!important;box-sizing:border-box;
   padding:10px 16px;border:3px solid #f5c451;border-radius:999px;
-  font-size:18px;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+  font-size:1.125rem;box-shadow:0 10px 28px rgba(0,0,0,.55)}
 }
 @media(min-width:900px){
  /* web: side drawer exactly as gn-panel (flush right, edge tab) */
@@ -422,9 +422,9 @@ html.gn-layout.gn-panel-collapsed #gsPanelTab:active{background:#f5c451;color:#2
   Gear stays icon-only (no Gear word). Phone: Chat pill narrower +
   bottom padding so it stops covering Invite to party; chat input
   and Send stay side by side instead of Send full-width. */
-html.gn-layout #gnSimpleBar button{font-size:13px!important}
+html.gn-layout #gnSimpleBar button{font-size:0.8125rem!important}
 html.gn-layout #gnSimpleBar #gsGear{font-size:0!important}
-html.gn-layout #gnSimpleBar #gsGear .gi{font-size:20px}
+html.gn-layout #gnSimpleBar #gsGear .gi{font-size:1.25rem}
 @media(min-width:900px){
  html.gn-layout main{max-width:640px!important;margin:0 auto!important}
  html.gn-layout #gnGearSheet{left:50%!important;right:auto!important;
@@ -443,11 +443,16 @@ html.gn-layout #gnSimpleBar #gsGear .gi{font-size:20px}
 }
 /*gn-webfix-20261225b phone top bar fit + web drawer no cover*/
 @media(max-width:899px){
- html.gn-layout #gnSimpleBar button{font-size:12px!important;padding:4px 3px!important;min-width:38px}
- html.gn-layout #gnSimpleBar button .gi{font-size:16px}
+ html.gn-layout #gnSimpleBar button{font-size:0.75rem!important;padding:4px 3px!important;min-width:38px}
+ html.gn-layout #gnSimpleBar button .gi{font-size:1rem}
  html.gn-layout #gnSimpleBar #gsPlay{min-width:76px!important}
  html.gn-layout #gnSimpleBar #gsGear{min-width:38px}
 }
 @media(min-width:900px){
  html.gn-layout:not(.gn-panel-collapsed) main{margin-right:360px!important}
 }
+
+/*gn-partyfix-20261225*/
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+.remove{white-space:nowrap;overflow:hidden}
+.remove .gn-icon-label{display:none!important}
